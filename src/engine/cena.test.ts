@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { escalar } from "./auxiliares-teste";
-import { criarCena, MS_POR_TICK, PASSOS_POR_TICK } from "./cena";
+import { criarCena, MS_POR_TICK, PASSOS_DO_CHUTE, PASSOS_POR_TICK } from "./cena";
 import { simularPartida } from "./partida";
 import { TICKS_POR_PARTIDA } from "./tipos-partida";
 
@@ -27,6 +27,17 @@ describe("criarCena", () => {
     expect(cena.tickEm(-10)).toBe(0);
     expect(cena.tickEm(cena.inicioDoTickMs(3) + 1)).toBe(3);
     expect(cena.tickEm(cena.duracaoMs * 2)).toBe(TICKS_POR_PARTIDA - 1);
+  });
+
+  it("dá mais tempo aos ticks de chute", () => {
+    const chutes = resultado.ticks.flatMap((registro, tick) =>
+      registro.lance.tipo === "CHUTE" ? [tick] : [],
+    );
+    expect(chutes.length).toBeGreaterThan(5);
+    for (const tick of chutes) {
+      const duracao = cena.inicioDoTickMs(tick + 1) - cena.inicioDoTickMs(tick);
+      expect(duracao).toBeCloseTo((PASSOS_DO_CHUTE * MS_POR_TICK) / PASSOS_POR_TICK, 5);
+    }
   });
 
   it("é reproduzível com a mesma seed", () => {

@@ -17,6 +17,8 @@ import {
 /** Duração de um tick na velocidade 1x. */
 export const MS_POR_TICK = 1000;
 export const PASSOS_POR_TICK = 30;
+/** O tick de chute dura mais: passe, chute e desfecho precisam de tempo para aparecer. */
+export const PASSOS_DO_CHUTE = 82;
 
 const MS_POR_PASSO = MS_POR_TICK / PASSOS_POR_TICK;
 const DT = 1 / PASSOS_POR_TICK;
@@ -542,8 +544,10 @@ export function criarCena(
     return agente;
   };
 
-  /** Passos de cada tick. Por ora todos iguais; os lances longos (gol, chute) vão mudar isso. */
-  const passosPorTick = resultado.ticks.map(() => PASSOS_POR_TICK);
+  /** Passos de cada tick: 30 nos normais, mais nos lances longos. */
+  const passosPorTick = resultado.ticks.map((registro) =>
+    registro.lance.tipo === "CHUTE" ? PASSOS_DO_CHUTE : PASSOS_POR_TICK,
+  );
   const passoInicialDoTick: number[] = [];
   let totalPassos = 0;
   for (const passos of passosPorTick) {
