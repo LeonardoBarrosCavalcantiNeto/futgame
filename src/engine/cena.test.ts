@@ -211,3 +211,37 @@ describe("encenação das perdas de bola", () => {
     expect(perdas.filter((p) => p.lance.causa === "PASSE_INTERCEPTADO").length).toBeGreaterThan(10);
   });
 });
+
+const chutes = resultado.ticks.flatMap((registro, tick) =>
+  registro.lance.tipo === "CHUTE" ? [{ registro, tick, lance: registro.lance }] : [],
+);
+
+describe("encenação dos chutes", () => {
+  it("leva a bola para dentro das traves no gol", () => {
+    const gols = chutes.filter((c) => c.lance.resultado === "GOL");
+    expect(gols.length).toBeGreaterThan(0);
+
+    for (const { registro, tick } of gols) {
+      const atacanteEhCasa = registro.posse === "FORA";
+      const { bola } = cena.quadroEm(cena.inicioDoTickMs(tick) + 50 * MS_POR_PASSO);
+      const x = bola.x * CAMPO_X;
+      expect(atacanteEhCasa ? x > CAMPO_X : x < 0).toBe(true);
+      expect(Math.abs(bola.y * CAMPO_Y - CAMPO_Y / 2)).toBeLessThan(3.66);
+    }
+  });
+
+  it("mantém a bola dentro do campo quando o goleiro defende", () => {
+    const defesas = chutes.filter((c) => c.lance.resultado === "DEFESA");
+    expect(defesas.length).toBeGreaterThan(0);
+
+    for (const { tick } of defesas) {
+      for (let passo = 0; passo <= PASSOS_DO_CHUTE; passo++) {
+        const { bola } = cena.quadroEm(cena.inicioDoTickMs(tick) + passo * MS_POR_PASSO);
+        expect(bola.x).toBeGreaterThanOrEqual(-0.001);
+        expect(bola.x).toBeLessThanOrEqual(1.001);
+        expect(bola.y).toBeGreaterThanOrEqual(-0.001);
+        expect(bola.y).toBeLessThanOrEqual(1.001);
+      }
+    }
+  });
+});

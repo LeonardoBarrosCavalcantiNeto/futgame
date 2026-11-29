@@ -10,6 +10,7 @@ import {
   type Lado,
   type Lance,
   type RegistroTick,
+  type ResultadoChute,
   type ResultadoPartida,
   type Zona,
 } from "./tipos-partida";
@@ -45,6 +46,14 @@ const PASSO_REPOSICAO = 22;
 const PASSO_FIM_DA_ESPERA = 26;
 const PASSOS_DA_REPOSICAO = 4;
 const FORA_DA_LINHA = 1.2;
+
+/** Chute (82 passos): passe até o chutador (8 a 25), ajuste (26 a 33), chute (34 a 45), bola parada no alvo (46 a 57), bola vai à reposição (58 a 73), espera (74 a 77), captura (78 a 81). */
+const PASSO_FIM_DO_PASSE_AO_CHUTADOR = 26;
+const PASSO_DO_CHUTE = 34;
+const PASSO_FIM_DO_CHUTE = 46;
+const PASSO_SAIDA_DO_ALVO = 58;
+const PASSO_BOLA_NA_REPOSICAO = 74;
+const PASSO_CAPTURA_DO_CHUTE = 78;
 
 const CAMPO_X = 105;
 const CAMPO_Y = 68;
@@ -107,6 +116,18 @@ interface PontosDaBolaFora {
   reposicao: Ponto;
 }
 
+interface PontosDoChute {
+  /** Onde a bola chega com o chute (rede, mãos do goleiro, fora do gramado). */
+  alvo: Ponto;
+  /** Onde ela é reposta depois (centro, bandeira de escanteio, tiro de meta ou saída do goleiro). */
+  reposicao: Ponto;
+}
+
+interface DadosDoChute {
+  chutador: Agente;
+  pontos: PontosDoChute;
+}
+
 interface ContextoDoTick {
   registro: RegistroTick;
   quemTinha: Agente;
@@ -116,6 +137,8 @@ interface ContextoDoTick {
   /** Companheiro a quem o passe interceptado era endereçado. */
   receptor: Agente | null;
   pontosFora: PontosDaBolaFora | null;
+  /** Preenchido nos ticks de chute. */
+  chute: DadosDoChute | null;
   /** Quem recupera a bola no tick seguinte e já se aproxima da jogada. */
   antecipando: Agente | null;
 }
@@ -353,6 +376,43 @@ function pontosDaBolaFora(agente: Agente, zonaOrigem: Zona): PontosDaBolaFora {
   };
 }
 
+/** Alvo e reposição da bola num chute. O time que ataca é o do chutador; o gol dele fica no fundo do lado de ataque. */
+function dadosDoChute(resultado: ResultadoChute, chutador: Agente): DadosDoChute {
+  const sentido = sentidoDeAtaque(chutador.lado);
+  const fundo = chutador.lado === "CASA" ? CAMPO_X : 0;
+  const lado = chutador.y < CAMPO_Y / 2 ? -1 : 1;
+  const meio = CAMPO_Y / 2;
+
+  let pontos: PontosDoChute;
+  switch (resultado) {
+    case "GOL":
+      pontos = {
+        alvo: { x: fundo + sentido * 0.8, y: meio + lado * 2.6 },
+        reposicao: { x: CAMPO_X / 2, y: meio },
+      };
+      break;
+    case "DEFESA":
+      pontos = {
+        alvo: { x: fundo - sentido * 2.5, y: meio + lado * 1.8 },
+        reposicao: { x: fundo - sentido * 16, y: meio - lado * 14 },
+      };
+      break;
+    case "ESCANTEIO":
+      pontos = {
+        alvo: { x: fundo + sentido * FORA_DA_LINHA, y: meio + lado * 5.5 },
+        reposicao: { x: fundo - sentido * 0.6, y: lado < 0 ? 0.6 : CAMPO_Y - 0.6 },
+      };
+      break;
+    case "PARA_FORA":
+      pontos = {
+        alvo: { x: fundo + sentido * FORA_DA_LINHA, y: meio + lado * 8.5 },
+        reposicao: { x: fundo - sentido * 5.5, y: meio + lado * 6 },
+      };
+      break;
+  }
+  return { chutador, pontos };
+}
+
 /** Decide para onde cada jogador vai e com que velocidade, conforme o lance do tick. */
 function decidirMovimento(
   agente: Agente,
@@ -363,7 +423,7 @@ function decidirMovimento(
   estado: EstadoDoLance,
   reforcoGeral: number,
 ): Movimento {
-  const { quemTinha, quemFicou, causa, receptor, pontosFora } = contexto;
+  const { quemTinha, quemFicou, causa, receptor, pontosFora, chute } = contexto;
 
   let alvo = base;
   let reforco = reforcoGeral;
@@ -431,6 +491,37 @@ function decidirMovimento(
         reforco *= REFORCO_CONDUCAO;
       }
     }
+  } else if (chute) {
+    const inicioDaCorrida =
+      agente === chute.chutador ? PASSO_DO_CHUTE : agente === quemTinha ? PASSO_INICIO_VOO : 0;
+    if (agente === quemFicou && passo >= inicioDaCorrida) {
+      if (passo < PASSO_CAPTURA_DO_CHUTE) {
+        alvo = chute.pontos.reposicao;
+        const restante = Math.max((PASSO_BOLA_NA_REPOSICAO - passo) * DT, DT);
+        const necessaria = (distancia(agente, chute.pontos.reposicao) / restante) * 1.3;
+        velocidade = Math.min(
+          VELOCIDADE_MAXIMA_DE_ARRANQUE,
+          Math.max(agente.velocidadeMax * REFORCO_CONDUCAO, necessaria),
+        );
+        aceleracao = ACELERACAO_MAX * MULTIPLICADOR_ARRANQUE;
+      } else {
+        alvo = alvoCorrendoComABola(agente);
+        reforco *= REFORCO_CONDUCAO;
+      }
+    } else if (agente === quemTinha && passo < PASSO_INICIO_VOO) {
+      alvo = alvoCorrendoComABola(agente);
+      reforco *= REFORCO_CONDUCAO;
+    } else if (agente === chute.chutador) {
+      if (passo < PASSO_FIM_DO_PASSE_AO_CHUTADOR) {
+        alvo = misturarPontos(alvo, bola, 0.5);
+        reforco *= REFORCO_RECEPCAO;
+      } else if (passo < PASSO_DO_CHUTE) {
+        alvo = alvoCorrendoComABola(agente);
+        reforco *= REFORCO_CONDUCAO;
+      } else {
+        alvo = { x: agente.x, y: agente.y };
+      }
+    }
   } else if (agente === quemTinha && passo < PASSO_INICIO_VOO) {
     alvo = alvoCorrendoComABola(agente);
     reforco *= REFORCO_CONDUCAO;
@@ -454,7 +545,36 @@ function posicaoDaBola(
   estado: EstadoDoLance,
   bola: Ponto,
 ): Ponto {
-  const { quemTinha, quemFicou, causa, receptor, pontosFora } = contexto;
+  const { quemTinha, quemFicou, causa, receptor, pontosFora, chute } = contexto;
+
+  if (chute) {
+    const { chutador, pontos } = chute;
+    if (passo < PASSO_INICIO_VOO) return posicaoDaBolaConduzida(quemTinha);
+    if (passo < PASSO_FIM_DO_PASSE_AO_CHUTADOR) {
+      if (passo === PASSO_INICIO_VOO) estado.inicioDoVoo = { x: bola.x, y: bola.y };
+      const u =
+        (passo - PASSO_INICIO_VOO + 1) / (PASSO_FIM_DO_PASSE_AO_CHUTADOR - PASSO_INICIO_VOO);
+      return misturarPontos(estado.inicioDoVoo, posicaoDaBolaConduzida(chutador), u);
+    }
+    if (passo < PASSO_DO_CHUTE) return posicaoDaBolaConduzida(chutador);
+    if (passo < PASSO_FIM_DO_CHUTE) {
+      if (passo === PASSO_DO_CHUTE) estado.inicioDoVoo = { x: bola.x, y: bola.y };
+      const u = (passo - PASSO_DO_CHUTE + 1) / (PASSO_FIM_DO_CHUTE - PASSO_DO_CHUTE);
+      return misturarPontos(estado.inicioDoVoo, pontos.alvo, u);
+    }
+    if (passo < PASSO_SAIDA_DO_ALVO) return pontos.alvo;
+    if (passo < PASSO_BOLA_NA_REPOSICAO) {
+      const u = (passo - PASSO_SAIDA_DO_ALVO + 1) / (PASSO_BOLA_NA_REPOSICAO - PASSO_SAIDA_DO_ALVO);
+      return misturarPontos(pontos.alvo, pontos.reposicao, u);
+    }
+    if (passo < PASSO_CAPTURA_DO_CHUTE) return pontos.reposicao;
+    return capturar(
+      pontos.reposicao,
+      quemFicou,
+      passo - PASSO_CAPTURA_DO_CHUTE + 1,
+      PASSOS_DA_REPOSICAO,
+    );
+  }
 
   if (causa === "DESARME") {
     if (
@@ -626,6 +746,10 @@ export function criarCena(
         perda && causa === "BOLA_FORA" ? pontosDaBolaFora(quemTinha, perda.zonaOrigem) : null,
       antecipando:
         proximo && proximo.lance.tipo === "PERDA" ? buscar(proximo.jogadorComBolaId) : null,
+      chute:
+        registro.lance.tipo === "CHUTE"
+          ? dadosDoChute(registro.lance.resultado, buscar(registro.lance.chutadorId))
+          : null,
     };
 
     const estado: EstadoDoLance = {
