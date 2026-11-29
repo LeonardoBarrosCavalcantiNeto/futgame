@@ -80,6 +80,8 @@ export interface Cena {
   readonly duracaoMs: number;
   /** Tick em andamento no instante informado (limitado ao primeiro e ao último). */
   tickEm(tempoMs: number): number;
+  /** Instante (ms, no 1x) em que o tick começa. Com `totalTicks`, devolve o fim da cena. */
+  inicioDoTickMs(tick: number): number;
   /** Posições dos jogadores e da bola no instante informado. */
   quadroEm(tempoMs: number): PosicoesTick;
 }
@@ -683,6 +685,11 @@ export function criarCena(
     return baixo;
   };
 
+  const inicioDoTickMs = (tick: number): number => {
+    const passo = tick >= totalTicks ? totalPassos : (passoInicialDoTick[Math.max(0, tick)] ?? 0);
+    return (passo * MS_POR_TICK) / PASSOS_POR_TICK;
+  };
+
   const quadroEm = (tempoMs: number): PosicoesTick => {
     const posicao = limitar(tempoMs / MS_POR_PASSO, 0, totalPassos);
     const indice = Math.min(Math.floor(posicao), totalPassos - 1);
@@ -707,6 +714,7 @@ export function criarCena(
     totalTicks,
     duracaoMs: (totalPassos * MS_POR_TICK) / PASSOS_POR_TICK,
     tickEm,
+    inicioDoTickMs,
     quadroEm,
   };
 }

@@ -11,17 +11,21 @@ const resultado = simularPartida(casa, fora, 11);
 const cena = criarCena(resultado, escalacoes);
 
 const MS_POR_PASSO = MS_POR_TICK / PASSOS_POR_TICK;
-const TOTAL_PASSOS = TICKS_POR_PARTIDA * PASSOS_POR_TICK;
-const PASSO_DA_SAIDA_DO_2O_TEMPO = (TICKS_POR_PARTIDA / 2) * PASSOS_POR_TICK;
+const TOTAL_PASSOS = Math.round(cena.duracaoMs / MS_POR_PASSO);
+const PASSO_DA_SAIDA_DO_2O_TEMPO = Math.round(
+  cena.inicioDoTickMs(TICKS_POR_PARTIDA / 2) / MS_POR_PASSO,
+);
 const CAMPO_X = 105;
 const CAMPO_Y = 68;
 
 describe("criarCena", () => {
   it("dura o número de ticks vezes a duração de cada tick", () => {
     expect(cena.totalTicks).toBe(TICKS_POR_PARTIDA);
-    expect(cena.duracaoMs).toBe(TICKS_POR_PARTIDA * MS_POR_TICK);
+    expect(cena.duracaoMs).toBeGreaterThanOrEqual(TICKS_POR_PARTIDA * MS_POR_TICK);
+    expect(cena.inicioDoTickMs(0)).toBe(0);
+    expect(cena.inicioDoTickMs(TICKS_POR_PARTIDA)).toBe(cena.duracaoMs);
     expect(cena.tickEm(-10)).toBe(0);
-    expect(cena.tickEm(MS_POR_TICK * 3 + 1)).toBe(3);
+    expect(cena.tickEm(cena.inicioDoTickMs(3) + 1)).toBe(3);
     expect(cena.tickEm(cena.duracaoMs * 2)).toBe(TICKS_POR_PARTIDA - 1);
   });
 
@@ -75,7 +79,7 @@ describe("criarCena", () => {
   it("termina cada tick com a bola junto de quem a recebeu", () => {
     let maiorDistancia = 0;
     resultado.ticks.forEach((registro, tick) => {
-      const quadro = cena.quadroEm((tick + 1) * MS_POR_TICK);
+      const quadro = cena.quadroEm(cena.inicioDoTickMs(tick + 1));
       const portador = quadro.jogadores.find((j) => j.id === registro.jogadorComBolaId);
       if (!portador) throw new Error("Portador não encontrado.");
       const distancia = Math.hypot(
@@ -146,7 +150,7 @@ describe("encenação das perdas de bola", () => {
     for (const { registro, tick, lance } of desarmes) {
       let menor = Number.POSITIVE_INFINITY;
       for (let passo = 0; passo <= PASSOS_POR_TICK; passo++) {
-        const quadro = cena.quadroEm(tick * MS_POR_TICK + passo * MS_POR_PASSO);
+        const quadro = cena.quadroEm(cena.inicioDoTickMs(tick) + passo * MS_POR_PASSO);
         const perdedor = quadro.jogadores.find((j) => j.id === lance.perdedorId);
         const ladrao = quadro.jogadores.find((j) => j.id === registro.jogadorComBolaId);
         if (perdedor && ladrao) menor = Math.min(menor, distanciaEmMetros(perdedor, ladrao));
@@ -164,12 +168,12 @@ describe("encenação das perdas de bola", () => {
     for (const { tick, lance } of foras) {
       let saiu = false;
       for (let passo = 0; passo <= PASSOS_POR_TICK; passo++) {
-        const { bola } = cena.quadroEm(tick * MS_POR_TICK + passo * MS_POR_PASSO);
+        const { bola } = cena.quadroEm(cena.inicioDoTickMs(tick) + passo * MS_POR_PASSO);
         if (bola.x < 0 || bola.x > 1 || bola.y < 0 || bola.y > 1) saiu = true;
       }
       expect(saiu).toBe(true);
 
-      const parada = cena.quadroEm(tick * MS_POR_TICK + 25 * MS_POR_PASSO).bola;
+      const parada = cena.quadroEm(cena.inicioDoTickMs(tick) + 25 * MS_POR_PASSO).bola;
       if (lance.zonaOrigem === "ATAQUE") {
         const x = parada.x * CAMPO_X;
         expect(Math.min(Math.abs(x - 5.5), Math.abs(x - 99.5))).toBeLessThan(0.05);
@@ -185,7 +189,7 @@ describe("encenação das perdas de bola", () => {
     resultado.ticks.forEach((registro, tick) => {
       if (registro.lance.tipo === "PERDA" && registro.lance.causa === "BOLA_FORA") return;
       for (let passo = 0; passo <= PASSOS_POR_TICK; passo++) {
-        const { bola } = cena.quadroEm(tick * MS_POR_TICK + passo * MS_POR_PASSO);
+        const { bola } = cena.quadroEm(cena.inicioDoTickMs(tick) + passo * MS_POR_PASSO);
         if (bola.x < -0.001 || bola.x > 1.001 || bola.y < -0.001 || bola.y > 1.001) violacoes += 1;
       }
     });
