@@ -540,7 +540,14 @@ export function criarCena(
     return agente;
   };
 
-  const totalPassos = totalTicks * PASSOS_POR_TICK;
+  /** Passos de cada tick. Por ora todos iguais; os lances longos (gol, chute) vão mudar isso. */
+  const passosPorTick = resultado.ticks.map(() => PASSOS_POR_TICK);
+  const passoInicialDoTick: number[] = [];
+  let totalPassos = 0;
+  for (const passos of passosPorTick) {
+    passoInicialDoTick.push(totalPassos);
+    totalPassos += passos;
+  }
   const larguraQuadro = agentes.length * 2 + 2;
   const quadros = new Float32Array((totalPassos + 1) * larguraQuadro);
   const bola: Ponto = { x: CAMPO_X / 2, y: CAMPO_Y / 2 };
@@ -621,7 +628,8 @@ export function criarCena(
       inicioDaCaptura: { x: bola.x, y: bola.y },
     };
 
-    for (let passo = 0; passo < PASSOS_POR_TICK; passo++) {
+    const passosDesteTick = passosPorTick[tick] ?? PASSOS_POR_TICK;
+    for (let passo = 0; passo < passosDesteTick; passo++) {
       tempoSimulado += DT;
       const bolaNoCampo: Ponto = {
         x: limitar(bola.x, 0, CAMPO_X),
@@ -656,12 +664,24 @@ export function criarCena(
       bola.x = novaBola.x;
       bola.y = novaBola.y;
 
-      gravar(tick * PASSOS_POR_TICK + passo + 1);
+      gravar((passoInicialDoTick[tick] ?? 0) + passo + 1);
     }
   }
 
-  const tickEm = (tempoMs: number): number =>
-    Math.min(totalTicks - 1, Math.max(0, Math.floor(tempoMs / MS_POR_TICK)));
+  const tickEm = (tempoMs: number): number => {
+    const passo = Math.floor(tempoMs / MS_POR_PASSO);
+    let baixo = 0;
+    let alto = totalTicks - 1;
+    while (baixo < alto) {
+      const meio = Math.ceil((baixo + alto) / 2);
+      if ((passoInicialDoTick[meio] ?? 0) <= passo) {
+        baixo = meio;
+      } else {
+        alto = meio - 1;
+      }
+    }
+    return baixo;
+  };
 
   const quadroEm = (tempoMs: number): PosicoesTick => {
     const posicao = limitar(tempoMs / MS_POR_PASSO, 0, totalPassos);
@@ -683,5 +703,10 @@ export function criarCena(
     };
   };
 
-  return { totalTicks, duracaoMs: totalTicks * MS_POR_TICK, tickEm, quadroEm };
+  return {
+    totalTicks,
+    duracaoMs: (totalPassos * MS_POR_TICK) / PASSOS_POR_TICK,
+    tickEm,
+    quadroEm,
+  };
 }
