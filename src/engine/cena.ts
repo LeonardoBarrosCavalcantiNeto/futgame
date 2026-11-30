@@ -80,6 +80,14 @@ const FASES_DO_GOL: FasesDoChute = {
   captura: 200,
 };
 
+/** Falta: o autor chega à vítima e o jogo para por um instante. */
+export const PASSOS_DA_FALTA = 60;
+const PASSO_FIM_DA_PERSEGUICAO_DA_FALTA = 45;
+/** Distância do autor à vítima em que a falta acontece (contato). */
+const DISTANCIA_DO_AUTOR_DA_FALTA = 3.4;
+/** Distância que os adversários mantêm da bola parada (falta e escanteio). */
+const DISTANCIA_DA_BARREIRA = 9.15;
+
 /** Escanteio: a bola espera na bandeira (passos 74 a 125) enquanto o time se posiciona na área. */
 const PASSOS_DO_ESCANTEIO = 130;
 const FASES_DO_ESCANTEIO: FasesDoChute = {
@@ -194,8 +202,10 @@ interface ContextoDoTick {
   pontosFora: PontosDaBolaFora | null;
   /** Preenchido nos ticks de chute. */
   chute: DadosDoChute | null;
-  /** O tick anterior terminou em escanteio: quem tem a bola está na bandeira e vai cobrar. */
-  cobrancaDeEscanteio: boolean;
+  /** O tick anterior terminou em escanteio ou falta: a bola está parada e quem a tem vai cobrar. */
+  bolaParadaNoInicio: boolean;
+  /** Quem cometeu a falta (só nos ticks de falta). */
+  autorDaFalta: Agente | null;
   /** Quem recupera a bola no tick seguinte e já se aproxima da jogada. */
   antecipando: Agente | null;
 }
@@ -227,6 +237,17 @@ function misturarPontos(a: Ponto, b: Ponto, t: number): Ponto {
 
 function distancia(a: Ponto, b: Ponto): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+/** Se o ponto está a menos de `raio` do centro, leva-o para a borda do círculo; senão, devolve-o igual. */
+function afastarDe(ponto: Ponto, centro: Ponto, raio: number): Ponto {
+  const dx = ponto.x - centro.x;
+  const dy = ponto.y - centro.y;
+  const d = Math.hypot(dx, dy);
+  if (d >= raio) return ponto;
+  const ux = d < 0.001 ? 1 : dx / d;
+  const uy = d < 0.001 ? 0 : dy / d;
+  return { x: centro.x + ux * raio, y: centro.y + uy * raio };
 }
 
 function sentidoDeAtaque(lado: Lado): number {
@@ -321,7 +342,7 @@ function mover(agente: Agente, alvo: Ponto, velocidadeMax: number, aceleracaoMax
 }
 
 /** Afasta jogadores que ficaram perto demais uns dos outros. */
-function separar(agentes: Agente[]): void {
+function separar(agentes: Agente[], fixo: Agente | null): void {
   for (let i = 0; i < agentes.length; i++) {
     const a = agentes[i];
     if (!a) continue;
@@ -337,10 +358,12 @@ function separar(agentes: Agente[]): void {
       const ux = separacao < 0.001 ? 1 : dx / separacao;
       const uy = separacao < 0.001 ? 0 : dy / separacao;
       const empurrao = (DISTANCIA_MINIMA - separacao) / 2;
-      a.x -= ux * empurrao;
-      a.y -= uy * empurrao;
-      b.x += ux * empurrao;
-      b.y += uy * empurrao;
+      const empurraoDeA = a === fixo ? 0 : b === fixo ? empurrao * 2 : empurrao;
+      const empurraoDeB = b === fixo ? 0 : a === fixo ? empurrao * 2 : empurrao;
+      a.x -= ux * empurraoDeA;
+      a.y -= uy * empurraoDeA;
+      b.x += ux * empurraoDeB;
+      b.y += uy * empurraoDeB;
       manterNoCampo(a);
       manterNoCampo(b);
     }
@@ -511,7 +534,20 @@ function decidirMovimento(
   let velocidade: number | null = null;
 
   if (contexto.parado && agente === quemFicou) {
-    alvo = { x: agente.x, y: agente.y };
+    if (estado.contato === null) {
+      alvo = alvoCorrendoComABola(agente);
+      reforco *= REFORCO_CONDUCAO;
+    } else {
+      alvo = { x: agente.x, y: agente.y };
+    }
+  } else if (contexto.parado && agente === contexto.autorDaFalta) {
+    aceleracao = ACELERACAO_MAX * MULTIPLICADOR_ARRANQUE;
+    if (estado.contato === null) {
+      alvo = { x: quemFicou.x + quemFicou.vx * 0.2, y: quemFicou.y + quemFicou.vy * 0.2 };
+      reforco *= REFORCO_PERSEGUICAO;
+    } else {
+      alvo = { x: agente.x, y: agente.y };
+    }
   } else if (causa === "DESARME") {
     if (agente === quemFicou) {
       if (estado.contato === null) {
@@ -642,8 +678,15 @@ function decidirMovimento(
     }
   }
 
-  if (contexto.cobrancaDeEscanteio && agente === quemTinha && passo < PASSO_INICIO_VOO) {
+  if (contexto.bolaParadaNoInicio && agente === quemTinha && passo < PASSO_INICIO_VOO) {
     alvo = { x: agente.x, y: agente.y };
+  }
+
+  const bolaParada =
+    (contexto.parado && estado.contato !== null) ||
+    (contexto.bolaParadaNoInicio && passo < PASSO_INICIO_VOO);
+  if (bolaParada && agente.lado !== quemTinha.lado && agente.setor !== "goleiro") {
+    alvo = afastarDe(alvo, bola, DISTANCIA_DA_BARREIRA);
   }
 
   return { alvo, velocidade: velocidade ?? agente.velocidadeMax * reforco, aceleracao };
@@ -680,6 +723,20 @@ function posicaoDaBola(
     }
     if (passo < fases.captura) return pontos.reposicao;
     return capturar(pontos.reposicao, quemFicou, passo - fases.captura + 1, PASSOS_DA_REPOSICAO);
+  }
+
+  if (contexto.parado) {
+    const autor = contexto.autorDaFalta;
+    if (
+      estado.contato === null &&
+      passo >= PASSO_CONTATO_MINIMO &&
+      (!autor ||
+        distancia(autor, quemFicou) < DISTANCIA_DO_AUTOR_DA_FALTA ||
+        passo >= PASSO_FIM_DA_PERSEGUICAO_DA_FALTA)
+    ) {
+      estado.contato = passo;
+    }
+    return posicaoDaBolaConduzida(quemFicou);
   }
 
   if (causa === "DESARME") {
@@ -774,7 +831,9 @@ export function criarCena(
   const passosPorTick = resultado.ticks.map((registro) =>
     registro.lance.tipo === "CHUTE"
       ? PASSOS_POR_RESULTADO[registro.lance.resultado]
-      : PASSOS_POR_TICK,
+      : registro.lance.tipo === "FALTA"
+        ? PASSOS_DA_FALTA
+        : PASSOS_POR_TICK,
   );
   const passoInicialDoTick: number[] = [];
   let totalPassos = 0;
@@ -853,10 +912,17 @@ export function criarCena(
         causa === "PASSE_INTERCEPTADO" ? escolherReceptor(quemTinha, agentes, aleatorio) : null,
       pontosFora:
         perda && causa === "BOLA_FORA" ? pontosDaBolaFora(quemTinha, perda.zonaOrigem) : null,
-      cobrancaDeEscanteio:
-        anteriorLance?.tipo === "CHUTE" && anteriorLance.resultado === "ESCANTEIO",
+      bolaParadaNoInicio:
+        anteriorLance?.tipo === "FALTA" ||
+        (anteriorLance?.tipo === "CHUTE" && anteriorLance.resultado === "ESCANTEIO"),
+      autorDaFalta:
+        registro.lance.tipo === "FALTA" ? (porId.get(registro.lance.autorId) ?? null) : null,
       antecipando:
-        proximo && proximo.lance.tipo === "PERDA" ? buscar(proximo.jogadorComBolaId) : null,
+        proximo && proximo.lance.tipo === "PERDA"
+          ? buscar(proximo.jogadorComBolaId)
+          : proximo && proximo.lance.tipo === "FALTA"
+            ? buscar(proximo.lance.autorId)
+            : null,
       chute:
         registro.lance.tipo === "CHUTE"
           ? dadosDoChute(
@@ -903,7 +969,12 @@ export function criarCena(
         mover(agente, movimento.alvo, movimento.velocidade, movimento.aceleracao);
       });
 
-      separar(agentes);
+      const fixo = contexto.parado
+        ? quemFicou
+        : contexto.bolaParadaNoInicio && passo < PASSO_INICIO_VOO
+          ? quemTinha
+          : null;
+      separar(agentes, fixo);
 
       const novaBola = posicaoDaBola(passo, contexto, estado, bola);
       bola.x = novaBola.x;

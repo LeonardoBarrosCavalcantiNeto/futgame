@@ -3,6 +3,7 @@ import { escalar } from "./auxiliares-teste";
 import {
   criarCena,
   MS_POR_TICK,
+  PASSOS_DA_FALTA,
   PASSOS_DO_CHUTE,
   PASSOS_POR_RESULTADO,
   PASSOS_POR_TICK,
@@ -335,4 +336,45 @@ describe("encenação do escanteio", () => {
 
     expect(verificados).toBeGreaterThan(0);
   }, 30000);
+});
+
+const faltas = resultado.ticks.flatMap((registro, tick) =>
+  registro.lance.tipo === "FALTA" ? [{ registro, tick, lance: registro.lance }] : [],
+);
+
+describe("encenação das faltas", () => {
+  it("dá mais tempo ao tick de falta", () => {
+    expect(faltas.length).toBeGreaterThan(5);
+    for (const { tick } of faltas) {
+      const duracao = cena.inicioDoTickMs(tick + 1) - cena.inicioDoTickMs(tick);
+      expect(duracao).toBeCloseTo((PASSOS_DA_FALTA * MS_POR_TICK) / PASSOS_POR_TICK, 5);
+    }
+  });
+
+  it("faz o autor chegar perto da vítima", () => {
+    let comContato = 0;
+    for (const { tick, lance } of faltas) {
+      let menor = Number.POSITIVE_INFINITY;
+      for (let passo = 0; passo <= PASSOS_DA_FALTA; passo++) {
+        const quadro = cena.quadroEm(cena.inicioDoTickMs(tick) + passo * MS_POR_PASSO);
+        const autor = quadro.jogadores.find((j) => j.id === lance.autorId);
+        const vitima = quadro.jogadores.find((j) => j.id === lance.vitimaId);
+        if (autor && vitima) menor = Math.min(menor, distanciaEmMetros(autor, vitima));
+      }
+      if (menor < 4) comContato += 1;
+    }
+    expect(comContato / faltas.length).toBeGreaterThan(0.85);
+  });
+
+  it("deixa a vítima parada depois do contato, sem ser empurrada", () => {
+    for (const { tick, lance } of faltas) {
+      const inicio = cena.inicioDoTickMs(tick);
+      const vitimaEm = (passo: number) =>
+        cena.quadroEm(inicio + passo * MS_POR_PASSO).jogadores.find((j) => j.id === lance.vitimaId);
+      const antes = vitimaEm(58);
+      const depois = vitimaEm(59);
+      if (!antes || !depois) throw new Error("Vítima não encontrada.");
+      expect(distanciaEmMetros(antes, depois)).toBeLessThan(0.2);
+    }
+  });
 });
