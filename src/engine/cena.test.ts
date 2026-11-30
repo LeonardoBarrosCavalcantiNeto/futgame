@@ -257,3 +257,31 @@ describe("encenação dos chutes", () => {
     }
   });
 });
+
+describe("encenação do escanteio", () => {
+  it("leva a bola para fora pela linha de fundo e a repõe na bandeira", () => {
+    let verificados = 0;
+
+    for (let seed = 1; seed <= 20 && verificados < 3; seed++) {
+      const partida = simularPartida(casa, fora, seed);
+      const cenaDaPartida = criarCena(partida, escalacoes);
+
+      partida.ticks.forEach((registro, tick) => {
+        if (registro.lance.tipo !== "CHUTE" || registro.lance.resultado !== "ESCANTEIO") return;
+        verificados += 1;
+
+        const inicio = cenaDaPartida.inicioDoTickMs(tick);
+        const saida = cenaDaPartida.quadroEm(inicio + 50 * MS_POR_PASSO).bola;
+        expect(saida.x < 0 || saida.x > 1).toBe(true);
+
+        const parada = cenaDaPartida.quadroEm(inicio + 76 * MS_POR_PASSO).bola;
+        const x = parada.x * CAMPO_X;
+        const y = parada.y * CAMPO_Y;
+        expect(Math.min(Math.abs(x - 0.6), Math.abs(x - (CAMPO_X - 0.6)))).toBeLessThan(0.05);
+        expect(Math.min(Math.abs(y - 0.6), Math.abs(y - (CAMPO_Y - 0.6)))).toBeLessThan(0.05);
+      });
+    }
+
+    expect(verificados).toBeGreaterThan(0);
+  }, 30000);
+});

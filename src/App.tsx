@@ -24,7 +24,7 @@ const estilos = new Map<number, EstiloJogador>([
 function App() {
   return (
     <main style={{ position: "fixed", inset: 0, padding: 16, boxSizing: "border-box" }}>
-      <PartidaCampo reprodutor={cena} estilos={estilos} velocidade={4} />
+      <PartidaCampo reprodutor={cena} estilos={estilos} velocidade={2} />
     </main>
   );
 }
