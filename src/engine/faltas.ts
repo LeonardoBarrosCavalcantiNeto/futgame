@@ -3,8 +3,8 @@ import { setorDaPosicao } from "./forca-time";
 import { adversario, type ContextoTick, type EstadoBola } from "./tick";
 import type { Zona } from "./tipos-partida";
 
-/** Cerca de 25 faltas por jogo (540 ticks), somando os dois times. */
-export const CHANCE_FALTA_POR_TICK = 0.046;
+/** Cerca de 16 faltas por jogo (540 ticks), somando os dois times. */
+export const CHANCE_FALTA_POR_TICK = 0.03;
 const CHANCE_AMARELO = 0.17;
 const CHANCE_VERMELHO_DIRETO = 0.004;
 /** Quem já tem amarelo tenta evitar a falta: chance de o sorteio do autor ser repetido uma vez. */

@@ -39,7 +39,7 @@ const AUTORES_POR_ZONA: [Zona, number[]][] = [
 ];
 
 describe("sortearFalta", () => {
-  it("acontece em cerca de 4,6% dos ticks", () => {
+  it("acontece em cerca de 3% dos ticks", () => {
     const contexto = criarContexto(1);
     const total = 20000;
     let faltas = 0;
@@ -189,10 +189,10 @@ describe("calibração de faltas e cartões (lote de partidas)", () => {
     };
     console.log("Faltas e cartões por jogo:", medias);
 
-    expect(medias.faltasPorJogo).toBeGreaterThan(22);
-    expect(medias.faltasPorJogo).toBeLessThan(28);
-    expect(medias.amarelosPorJogo).toBeGreaterThan(3.4);
-    expect(medias.amarelosPorJogo).toBeLessThan(5);
+    expect(medias.faltasPorJogo).toBeGreaterThan(14);
+    expect(medias.faltasPorJogo).toBeLessThan(19);
+    expect(medias.amarelosPorJogo).toBeGreaterThan(2.2);
+    expect(medias.amarelosPorJogo).toBeLessThan(3.5);
     expect(medias.vermelhosPorJogo).toBeGreaterThan(0.05);
     expect(medias.vermelhosPorJogo).toBeLessThan(0.7);
   }, 60000);
