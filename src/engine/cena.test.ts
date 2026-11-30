@@ -230,6 +230,18 @@ describe("encenação dos chutes", () => {
     }
   });
 
+  it("faz o goleiro chegar perto da bola na defesa", () => {
+    const defesas = chutes.filter((c) => c.lance.resultado === "DEFESA");
+    expect(defesas.length).toBeGreaterThan(0);
+
+    for (const { tick, lance } of defesas) {
+      const quadro = cena.quadroEm(cena.inicioDoTickMs(tick) + 50 * MS_POR_PASSO);
+      const goleiro = quadro.jogadores.find((j) => j.id === lance.goleiroId);
+      if (!goleiro) throw new Error("Goleiro não encontrado.");
+      expect(distanciaEmMetros(goleiro, quadro.bola)).toBeLessThan(2);
+    }
+  });
+
   it("mantém a bola dentro do campo quando o goleiro defende", () => {
     const defesas = chutes.filter((c) => c.lance.resultado === "DEFESA");
     expect(defesas.length).toBeGreaterThan(0);

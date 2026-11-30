@@ -54,6 +54,7 @@ const PASSO_FIM_DO_CHUTE = 46;
 const PASSO_SAIDA_DO_ALVO = 58;
 const PASSO_BOLA_NA_REPOSICAO = 74;
 const PASSO_CAPTURA_DO_CHUTE = 78;
+const PASSO_INICIO_DO_MERGULHO = 26;
 
 const CAMPO_X = 105;
 const CAMPO_Y = 68;
@@ -125,6 +126,8 @@ interface PontosDoChute {
 
 interface DadosDoChute {
   chutador: Agente;
+  goleiro: Agente | null;
+  resultado: ResultadoChute;
   pontos: PontosDoChute;
 }
 
@@ -377,7 +380,11 @@ function pontosDaBolaFora(agente: Agente, zonaOrigem: Zona): PontosDaBolaFora {
 }
 
 /** Alvo e reposição da bola num chute. O time que ataca é o do chutador; o gol dele fica no fundo do lado de ataque. */
-function dadosDoChute(resultado: ResultadoChute, chutador: Agente): DadosDoChute {
+function dadosDoChute(
+  resultado: ResultadoChute,
+  chutador: Agente,
+  goleiro: Agente | null,
+): DadosDoChute {
   const sentido = sentidoDeAtaque(chutador.lado);
   const fundo = chutador.lado === "CASA" ? CAMPO_X : 0;
   const lado = chutador.y < CAMPO_Y / 2 ? -1 : 1;
@@ -410,7 +417,23 @@ function dadosDoChute(resultado: ResultadoChute, chutador: Agente): DadosDoChute
       };
       break;
   }
-  return { chutador, pontos };
+  return { chutador, goleiro, resultado, pontos };
+}
+
+/** Até onde o goleiro vai: às mãos da bola na defesa, só parte do caminho nos outros casos. */
+function pontoDoMergulho(chute: DadosDoChute, goleiro: Agente): Ponto {
+  const meio = CAMPO_Y / 2;
+  const { alvo } = chute.pontos;
+  switch (chute.resultado) {
+    case "DEFESA":
+      return alvo;
+    case "GOL":
+      return { x: goleiro.x, y: meio + (alvo.y - meio) * 0.6 };
+    case "ESCANTEIO":
+      return { x: goleiro.x, y: meio + (alvo.y - meio) * 0.5 };
+    case "PARA_FORA":
+      return { x: goleiro.x, y: meio + (alvo.y - meio) * 0.2 };
+  }
 }
 
 /** Decide para onde cada jogador vai e com que velocidade, conforme o lance do tick. */
@@ -521,6 +544,21 @@ function decidirMovimento(
       } else {
         alvo = { x: agente.x, y: agente.y };
       }
+    } else if (
+      agente === chute.goleiro &&
+      passo >= PASSO_INICIO_DO_MERGULHO &&
+      passo < PASSO_SAIDA_DO_ALVO
+    ) {
+      alvo = pontoDoMergulho(chute, agente);
+      const restante = Math.max((PASSO_FIM_DO_CHUTE - passo) * DT, DT);
+      velocidade = Math.min(
+        VELOCIDADE_MAXIMA_DE_ARRANQUE,
+        Math.max(
+          agente.velocidadeMax * REFORCO_CONDUCAO,
+          (distancia(agente, alvo) / restante) * 1.3,
+        ),
+      );
+      aceleracao = ACELERACAO_MAX * MULTIPLICADOR_ARRANQUE;
     }
   } else if (agente === quemTinha && passo < PASSO_INICIO_VOO) {
     alvo = alvoCorrendoComABola(agente);
@@ -748,7 +786,11 @@ export function criarCena(
         proximo && proximo.lance.tipo === "PERDA" ? buscar(proximo.jogadorComBolaId) : null,
       chute:
         registro.lance.tipo === "CHUTE"
-          ? dadosDoChute(registro.lance.resultado, buscar(registro.lance.chutadorId))
+          ? dadosDoChute(
+              registro.lance.resultado,
+              buscar(registro.lance.chutadorId),
+              registro.lance.goleiroId === null ? null : buscar(registro.lance.goleiroId),
+            )
           : null,
     };
 
