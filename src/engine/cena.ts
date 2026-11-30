@@ -50,7 +50,7 @@ const FORA_DA_LINHA = 1.2;
 /** Chute (82 passos): passe até o chutador (8 a 25), ajuste (26 a 33), chute (34 a 45), bola parada no alvo (46 a 57), bola vai à reposição (58 a 73), espera (74 a 77), captura (78 a 81). */
 const PASSO_FIM_DO_PASSE_AO_CHUTADOR = 26;
 const PASSO_DO_CHUTE = 34;
-const PASSO_FIM_DO_CHUTE = 46;
+export const PASSO_FIM_DO_CHUTE = 46;
 interface FasesDoChute {
   /** Passo em que quem repõe a bola começa a correr até o ponto de reposição. */
   corridaDoReposto: number;
