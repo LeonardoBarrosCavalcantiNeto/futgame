@@ -79,6 +79,30 @@ const FASES_DO_GOL: FasesDoChute = {
   bolaNaReposicao: 176,
   captura: 200,
 };
+
+/** Escanteio: a bola espera na bandeira (passos 74 a 125) enquanto o time se posiciona na área. */
+const PASSOS_DO_ESCANTEIO = 130;
+const FASES_DO_ESCANTEIO: FasesDoChute = {
+  corridaDoReposto: 0,
+  saidaDoAlvo: 58,
+  bolaNaReposicao: 74,
+  captura: 126,
+};
+
+const FASES_POR_RESULTADO: Record<ResultadoChute, FasesDoChute> = {
+  GOL: FASES_DO_GOL,
+  ESCANTEIO: FASES_DO_ESCANTEIO,
+  DEFESA: FASES_DO_CHUTE,
+  PARA_FORA: FASES_DO_CHUTE,
+};
+
+/** Duração do tick de chute, conforme o desfecho. */
+export const PASSOS_POR_RESULTADO: Record<ResultadoChute, number> = {
+  GOL: PASSOS_DO_GOL,
+  ESCANTEIO: PASSOS_DO_ESCANTEIO,
+  DEFESA: PASSOS_DO_CHUTE,
+  PARA_FORA: PASSOS_DO_CHUTE,
+};
 const PASSO_INICIO_DO_MERGULHO = 26;
 
 const CAMPO_X = 105;
@@ -170,6 +194,8 @@ interface ContextoDoTick {
   pontosFora: PontosDaBolaFora | null;
   /** Preenchido nos ticks de chute. */
   chute: DadosDoChute | null;
+  /** O tick anterior terminou em escanteio: quem tem a bola está na bandeira e vai cobrar. */
+  cobrancaDeEscanteio: boolean;
   /** Quem recupera a bola no tick seguinte e já se aproxima da jogada. */
   antecipando: Agente | null;
 }
@@ -445,7 +471,7 @@ function dadosDoChute(
       };
       break;
   }
-  const fases = resultado === "GOL" ? FASES_DO_GOL : FASES_DO_CHUTE;
+  const fases = FASES_POR_RESULTADO[resultado];
   const comemoracao: Ponto | null =
     resultado === "GOL" ? { x: fundo - sentido * 3, y: lado < 0 ? 3 : CAMPO_Y - 3 } : null;
   return { fases, chutador, goleiro, resultado, pontos: { ...pontos, comemoracao } };
@@ -616,6 +642,10 @@ function decidirMovimento(
     }
   }
 
+  if (contexto.cobrancaDeEscanteio && agente === quemTinha && passo < PASSO_INICIO_VOO) {
+    alvo = { x: agente.x, y: agente.y };
+  }
+
   return { alvo, velocidade: velocidade ?? agente.velocidadeMax * reforco, aceleracao };
 }
 
@@ -743,9 +773,7 @@ export function criarCena(
   /** Passos de cada tick: 30 nos normais, mais nos lances longos. */
   const passosPorTick = resultado.ticks.map((registro) =>
     registro.lance.tipo === "CHUTE"
-      ? registro.lance.resultado === "GOL"
-        ? PASSOS_DO_GOL
-        : PASSOS_DO_CHUTE
+      ? PASSOS_POR_RESULTADO[registro.lance.resultado]
       : PASSOS_POR_TICK,
   );
   const passoInicialDoTick: number[] = [];
@@ -814,6 +842,7 @@ export function criarCena(
     const causa = perda ? perda.causa : null;
     const proximo = resultado.ticks[tick + 1];
 
+    const anteriorLance = tick > 0 ? resultado.ticks[tick - 1]?.lance : undefined;
     const contexto: ContextoDoTick = {
       registro,
       quemTinha,
@@ -824,6 +853,8 @@ export function criarCena(
         causa === "PASSE_INTERCEPTADO" ? escolherReceptor(quemTinha, agentes, aleatorio) : null,
       pontosFora:
         perda && causa === "BOLA_FORA" ? pontosDaBolaFora(quemTinha, perda.zonaOrigem) : null,
+      cobrancaDeEscanteio:
+        anteriorLance?.tipo === "CHUTE" && anteriorLance.resultado === "ESCANTEIO",
       antecipando:
         proximo && proximo.lance.tipo === "PERDA" ? buscar(proximo.jogadorComBolaId) : null,
       chute:

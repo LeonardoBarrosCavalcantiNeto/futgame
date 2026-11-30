@@ -6,7 +6,7 @@ import { PartidaCampo, type EstiloJogador } from "./ui/campo/PartidaCampo";
 
 const casa = escalar(() => 74, 1, 0);
 const fora = escalar(() => 70, 2, 100);
-const resultado = simularPartida(casa, fora, 2026);
+const resultado = simularPartida(casa, fora, 2027);
 const cena = criarCena(resultado, { CASA: casa, FORA: fora });
 
 function estilosDoTime(escalacao: Escalacao, primaria: string, secundaria: string) {

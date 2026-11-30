@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { escalar } from "./auxiliares-teste";
-import { criarCena, MS_POR_TICK, PASSOS_DO_CHUTE, PASSOS_DO_GOL, PASSOS_POR_TICK } from "./cena";
+import {
+  criarCena,
+  MS_POR_TICK,
+  PASSOS_DO_CHUTE,
+  PASSOS_POR_RESULTADO,
+  PASSOS_POR_TICK,
+} from "./cena";
 import { simularPartida } from "./partida";
 import { TICKS_POR_PARTIDA } from "./tipos-partida";
 
@@ -37,8 +43,7 @@ describe("criarCena", () => {
     for (const tick of chutes) {
       const duracao = cena.inicioDoTickMs(tick + 1) - cena.inicioDoTickMs(tick);
       const lance = resultado.ticks[tick]?.lance;
-      const passos =
-        lance?.tipo === "CHUTE" && lance.resultado === "GOL" ? PASSOS_DO_GOL : PASSOS_DO_CHUTE;
+      const passos = lance?.tipo === "CHUTE" ? PASSOS_POR_RESULTADO[lance.resultado] : 0;
       expect(duracao).toBeCloseTo((passos * MS_POR_TICK) / PASSOS_POR_TICK, 5);
     }
   });
@@ -279,6 +284,32 @@ describe("encenação dos chutes", () => {
 });
 
 describe("encenação do escanteio", () => {
+  it("faz o cobrador esperar parado na bandeira antes de cruzar a bola", () => {
+    let verificados = 0;
+
+    for (let seed = 1; seed <= 20 && verificados < 3; seed++) {
+      const partida = simularPartida(casa, fora, seed);
+      const cenaDaPartida = criarCena(partida, escalacoes);
+
+      partida.ticks.forEach((registro, tick) => {
+        if (registro.lance.tipo !== "CHUTE" || registro.lance.resultado !== "ESCANTEIO") return;
+        const proximo = partida.ticks[tick + 1];
+        if (!proximo || proximo.lance.tipo !== "PASSE") return;
+        verificados += 1;
+
+        const inicio = cenaDaPartida.inicioDoTickMs(tick + 1);
+        const cobradorEm = (tempo: number) =>
+          cenaDaPartida.quadroEm(tempo).jogadores.find((j) => j.id === registro.jogadorComBolaId);
+        const antes = cobradorEm(inicio);
+        const depois = cobradorEm(inicio + 7 * MS_POR_PASSO);
+        if (!antes || !depois) throw new Error("Cobrador não encontrado.");
+        expect(distanciaEmMetros(antes, depois)).toBeLessThan(0.3);
+      });
+    }
+
+    expect(verificados).toBeGreaterThan(0);
+  }, 30000);
+
   it("leva a bola para fora pela linha de fundo e a repõe na bandeira", () => {
     let verificados = 0;
 
