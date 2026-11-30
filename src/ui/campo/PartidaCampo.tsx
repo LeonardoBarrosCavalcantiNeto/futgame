@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { desenharBola } from "./desenhar-bola";
 import { desenharCampo, PROPORCAO_CANVAS } from "./desenhar-campo";
 import { desenharJogadores, type JogadorNoCampo } from "./desenhar-jogadores";
+import { avancarTempo } from "./relogio";
 import type { Reprodutor } from "./reprodutor";
 
 export interface EstiloJogador {
@@ -15,11 +16,29 @@ interface PartidaCampoProps {
   /** Número e cores de cada jogador, pelo id. */
   estilos: ReadonlyMap<number, EstiloJogador>;
   velocidade?: number;
+  pausado?: boolean;
+  /** Chamado a cada quadro com o tempo da partida (ms no 1x). */
+  onTempo?: (tempoMs: number) => void;
 }
 
-export function PartidaCampo({ reprodutor, estilos, velocidade = 1 }: PartidaCampoProps) {
+export function PartidaCampo({
+  reprodutor,
+  estilos,
+  velocidade = 1,
+  pausado = false,
+  onTempo,
+}: PartidaCampoProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const velocidadeRef = useRef(velocidade);
+  const pausadoRef = useRef(pausado);
+  const onTempoRef = useRef(onTempo);
+
+  useEffect(() => {
+    velocidadeRef.current = velocidade;
+    pausadoRef.current = pausado;
+    onTempoRef.current = onTempo;
+  });
 
   useEffect(() => {
     const container = containerRef.current;
@@ -49,12 +68,22 @@ export function PartidaCampo({ reprodutor, estilos, velocidade = 1 }: PartidaCam
       ctx.setTransform(densidade, 0, 0, densidade, 0, 0);
     };
 
-    const inicio = performance.now();
+    let ultimo = performance.now();
+    let tempo = 0;
     let quadroId = 0;
 
     const desenharQuadro = (agora: number) => {
+      tempo = avancarTempo(
+        tempo,
+        agora - ultimo,
+        velocidadeRef.current,
+        pausadoRef.current,
+        reprodutor.duracaoMs,
+      );
+      ultimo = agora;
+      onTempoRef.current?.(tempo);
+
       if (largura > 0) {
-        const tempo = Math.min((agora - inicio) * velocidade, reprodutor.duracaoMs);
         const quadro = reprodutor.quadroEm(tempo);
 
         const jogadores: JogadorNoCampo[] = [];
@@ -81,7 +110,7 @@ export function PartidaCampo({ reprodutor, estilos, velocidade = 1 }: PartidaCam
       cancelAnimationFrame(quadroId);
       observador.disconnect();
     };
-  }, [reprodutor, estilos, velocidade]);
+  }, [reprodutor, estilos]);
 
   return (
     <div
