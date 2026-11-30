@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { escalar } from "./auxiliares-teste";
-import { criarCena, MS_POR_TICK, PASSOS_DO_CHUTE, PASSOS_POR_TICK } from "./cena";
+import { criarCena, MS_POR_TICK, PASSOS_DO_CHUTE, PASSOS_DO_GOL, PASSOS_POR_TICK } from "./cena";
 import { simularPartida } from "./partida";
 import { TICKS_POR_PARTIDA } from "./tipos-partida";
 
@@ -36,7 +36,10 @@ describe("criarCena", () => {
     expect(chutes.length).toBeGreaterThan(5);
     for (const tick of chutes) {
       const duracao = cena.inicioDoTickMs(tick + 1) - cena.inicioDoTickMs(tick);
-      expect(duracao).toBeCloseTo((PASSOS_DO_CHUTE * MS_POR_TICK) / PASSOS_POR_TICK, 5);
+      const lance = resultado.ticks[tick]?.lance;
+      const passos =
+        lance?.tipo === "CHUTE" && lance.resultado === "GOL" ? PASSOS_DO_GOL : PASSOS_DO_CHUTE;
+      expect(duracao).toBeCloseTo((passos * MS_POR_TICK) / PASSOS_POR_TICK, 5);
     }
   });
 

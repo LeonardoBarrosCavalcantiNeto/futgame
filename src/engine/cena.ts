@@ -51,9 +51,33 @@ const FORA_DA_LINHA = 1.2;
 const PASSO_FIM_DO_PASSE_AO_CHUTADOR = 26;
 const PASSO_DO_CHUTE = 34;
 const PASSO_FIM_DO_CHUTE = 46;
-const PASSO_SAIDA_DO_ALVO = 58;
-const PASSO_BOLA_NA_REPOSICAO = 74;
-const PASSO_CAPTURA_DO_CHUTE = 78;
+interface FasesDoChute {
+  /** Passo em que quem repõe a bola começa a correr até o ponto de reposição. */
+  corridaDoReposto: number;
+  /** Passo em que a bola sai do alvo rumo à reposição. */
+  saidaDoAlvo: number;
+  /** Passo em que a bola chega ao ponto de reposição. */
+  bolaNaReposicao: number;
+  /** Passo em que quem repõe pega a bola. */
+  captura: number;
+}
+
+const FASES_DO_CHUTE: FasesDoChute = {
+  corridaDoReposto: 0,
+  saidaDoAlvo: 58,
+  bolaNaReposicao: 74,
+  captura: 78,
+};
+
+/** Gol: a comemoração ocupa os passos 46 a 109, e a bola só volta ao centro depois. */
+export const PASSOS_DO_GOL = 204;
+const PASSO_FIM_DA_COMEMORACAO = 110;
+const FASES_DO_GOL: FasesDoChute = {
+  corridaDoReposto: PASSO_FIM_DA_COMEMORACAO,
+  saidaDoAlvo: 120,
+  bolaNaReposicao: 176,
+  captura: 200,
+};
 const PASSO_INICIO_DO_MERGULHO = 26;
 
 const CAMPO_X = 105;
@@ -125,6 +149,7 @@ interface PontosDoChute {
 }
 
 interface DadosDoChute {
+  fases: FasesDoChute;
   chutador: Agente;
   goleiro: Agente | null;
   resultado: ResultadoChute;
@@ -417,7 +442,8 @@ function dadosDoChute(
       };
       break;
   }
-  return { chutador, goleiro, resultado, pontos };
+  const fases = resultado === "GOL" ? FASES_DO_GOL : FASES_DO_CHUTE;
+  return { fases, chutador, goleiro, resultado, pontos };
 }
 
 /** Até onde o goleiro vai: às mãos da bola na defesa, só parte do caminho nos outros casos. */
@@ -517,10 +543,10 @@ function decidirMovimento(
   } else if (chute) {
     const inicioDaCorrida =
       agente === chute.chutador ? PASSO_DO_CHUTE : agente === quemTinha ? PASSO_INICIO_VOO : 0;
-    if (agente === quemFicou && passo >= inicioDaCorrida) {
-      if (passo < PASSO_CAPTURA_DO_CHUTE) {
+    if (agente === quemFicou && passo >= Math.max(inicioDaCorrida, chute.fases.corridaDoReposto)) {
+      if (passo < chute.fases.captura) {
         alvo = chute.pontos.reposicao;
-        const restante = Math.max((PASSO_BOLA_NA_REPOSICAO - passo) * DT, DT);
+        const restante = Math.max((chute.fases.bolaNaReposicao - passo) * DT, DT);
         const necessaria = (distancia(agente, chute.pontos.reposicao) / restante) * 1.3;
         velocidade = Math.min(
           VELOCIDADE_MAXIMA_DE_ARRANQUE,
@@ -547,7 +573,7 @@ function decidirMovimento(
     } else if (
       agente === chute.goleiro &&
       passo >= PASSO_INICIO_DO_MERGULHO &&
-      passo < PASSO_SAIDA_DO_ALVO
+      passo < chute.fases.saidaDoAlvo
     ) {
       alvo = pontoDoMergulho(chute, agente);
       const restante = Math.max((PASSO_FIM_DO_CHUTE - passo) * DT, DT);
@@ -586,7 +612,7 @@ function posicaoDaBola(
   const { quemTinha, quemFicou, causa, receptor, pontosFora, chute } = contexto;
 
   if (chute) {
-    const { chutador, pontos } = chute;
+    const { chutador, pontos, fases } = chute;
     if (passo < PASSO_INICIO_VOO) return posicaoDaBolaConduzida(quemTinha);
     if (passo < PASSO_FIM_DO_PASSE_AO_CHUTADOR) {
       if (passo === PASSO_INICIO_VOO) estado.inicioDoVoo = { x: bola.x, y: bola.y };
@@ -600,18 +626,13 @@ function posicaoDaBola(
       const u = (passo - PASSO_DO_CHUTE + 1) / (PASSO_FIM_DO_CHUTE - PASSO_DO_CHUTE);
       return misturarPontos(estado.inicioDoVoo, pontos.alvo, u);
     }
-    if (passo < PASSO_SAIDA_DO_ALVO) return pontos.alvo;
-    if (passo < PASSO_BOLA_NA_REPOSICAO) {
-      const u = (passo - PASSO_SAIDA_DO_ALVO + 1) / (PASSO_BOLA_NA_REPOSICAO - PASSO_SAIDA_DO_ALVO);
+    if (passo < fases.saidaDoAlvo) return pontos.alvo;
+    if (passo < fases.bolaNaReposicao) {
+      const u = (passo - fases.saidaDoAlvo + 1) / (fases.bolaNaReposicao - fases.saidaDoAlvo);
       return misturarPontos(pontos.alvo, pontos.reposicao, u);
     }
-    if (passo < PASSO_CAPTURA_DO_CHUTE) return pontos.reposicao;
-    return capturar(
-      pontos.reposicao,
-      quemFicou,
-      passo - PASSO_CAPTURA_DO_CHUTE + 1,
-      PASSOS_DA_REPOSICAO,
-    );
+    if (passo < fases.captura) return pontos.reposicao;
+    return capturar(pontos.reposicao, quemFicou, passo - fases.captura + 1, PASSOS_DA_REPOSICAO);
   }
 
   if (causa === "DESARME") {
@@ -704,7 +725,11 @@ export function criarCena(
 
   /** Passos de cada tick: 30 nos normais, mais nos lances longos. */
   const passosPorTick = resultado.ticks.map((registro) =>
-    registro.lance.tipo === "CHUTE" ? PASSOS_DO_CHUTE : PASSOS_POR_TICK,
+    registro.lance.tipo === "CHUTE"
+      ? registro.lance.resultado === "GOL"
+        ? PASSOS_DO_GOL
+        : PASSOS_DO_CHUTE
+      : PASSOS_POR_TICK,
   );
   const passoInicialDoTick: number[] = [];
   let totalPassos = 0;
