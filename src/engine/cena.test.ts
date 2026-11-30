@@ -245,6 +245,23 @@ describe("encenação dos chutes", () => {
     }
   });
 
+  it("faz o artilheiro comemorar perto da bandeira de escanteio", () => {
+    const gols = chutes.filter((c) => c.lance.resultado === "GOL");
+    expect(gols.length).toBeGreaterThan(0);
+
+    for (const { registro, tick, lance } of gols) {
+      const quadro = cena.quadroEm(cena.inicioDoTickMs(tick) + 105 * MS_POR_PASSO);
+      const artilheiro = quadro.jogadores.find((j) => j.id === lance.chutadorId);
+      if (!artilheiro) throw new Error("Artilheiro não encontrado.");
+
+      const x = artilheiro.x * CAMPO_X;
+      const y = artilheiro.y * CAMPO_Y;
+      const fundo = registro.posse === "FORA" ? CAMPO_X : 0;
+      expect(Math.abs(x - fundo)).toBeLessThan(8);
+      expect(Math.min(y, CAMPO_Y - y)).toBeLessThan(8);
+    }
+  });
+
   it("mantém a bola dentro do campo quando o goleiro defende", () => {
     const defesas = chutes.filter((c) => c.lance.resultado === "DEFESA");
     expect(defesas.length).toBeGreaterThan(0);

@@ -72,6 +72,7 @@ const FASES_DO_CHUTE: FasesDoChute = {
 /** Gol: a comemoração ocupa os passos 46 a 109, e a bola só volta ao centro depois. */
 export const PASSOS_DO_GOL = 204;
 const PASSO_FIM_DA_COMEMORACAO = 110;
+const PASSO_INICIO_DA_COMEMORACAO_DOS_COLEGAS = 52;
 const FASES_DO_GOL: FasesDoChute = {
   corridaDoReposto: PASSO_FIM_DA_COMEMORACAO,
   saidaDoAlvo: 120,
@@ -146,6 +147,8 @@ interface PontosDoChute {
   alvo: Ponto;
   /** Onde ela é reposta depois (centro, bandeira de escanteio, tiro de meta ou saída do goleiro). */
   reposicao: Ponto;
+  /** Onde o artilheiro comemora (só no gol). */
+  comemoracao: Ponto | null;
 }
 
 interface DadosDoChute {
@@ -415,7 +418,7 @@ function dadosDoChute(
   const lado = chutador.y < CAMPO_Y / 2 ? -1 : 1;
   const meio = CAMPO_Y / 2;
 
-  let pontos: PontosDoChute;
+  let pontos: Omit<PontosDoChute, "comemoracao">;
   switch (resultado) {
     case "GOL":
       pontos = {
@@ -443,7 +446,9 @@ function dadosDoChute(
       break;
   }
   const fases = resultado === "GOL" ? FASES_DO_GOL : FASES_DO_CHUTE;
-  return { fases, chutador, goleiro, resultado, pontos };
+  const comemoracao: Ponto | null =
+    resultado === "GOL" ? { x: fundo - sentido * 3, y: lado < 0 ? 3 : CAMPO_Y - 3 } : null;
+  return { fases, chutador, goleiro, resultado, pontos: { ...pontos, comemoracao } };
 }
 
 /** Até onde o goleiro vai: às mãos da bola na defesa, só parte do caminho nos outros casos. */
@@ -567,9 +572,21 @@ function decidirMovimento(
       } else if (passo < PASSO_DO_CHUTE) {
         alvo = alvoCorrendoComABola(agente);
         reforco *= REFORCO_CONDUCAO;
-      } else {
+      } else if (passo < PASSO_FIM_DO_CHUTE || !chute.pontos.comemoracao) {
         alvo = { x: agente.x, y: agente.y };
+      } else if (passo < PASSO_FIM_DA_COMEMORACAO) {
+        alvo = chute.pontos.comemoracao;
+        reforco *= REFORCO_PERSEGUICAO;
       }
+    } else if (
+      chute.pontos.comemoracao &&
+      agente.lado === chute.chutador.lado &&
+      agente.setor !== "goleiro" &&
+      passo >= PASSO_INICIO_DA_COMEMORACAO_DOS_COLEGAS &&
+      passo < PASSO_FIM_DA_COMEMORACAO
+    ) {
+      alvo = { x: chute.chutador.x, y: chute.chutador.y };
+      reforco *= REFORCO_CONDUCAO;
     } else if (
       agente === chute.goleiro &&
       passo >= PASSO_INICIO_DO_MERGULHO &&
