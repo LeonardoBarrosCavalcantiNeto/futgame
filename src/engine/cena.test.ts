@@ -240,7 +240,9 @@ describe("encenação dos chutes", () => {
   });
 
   it("faz o goleiro chegar perto da bola na defesa", () => {
-    const defesas = chutes.filter((c) => c.lance.resultado === "DEFESA");
+    const defesas = chutes.filter(
+      (c) => c.lance.resultado === "DEFESA" || c.lance.resultado === "ESCANTEIO",
+    );
     expect(defesas.length).toBeGreaterThan(0);
 
     for (const { tick, lance } of defesas) {
@@ -311,7 +313,7 @@ describe("encenação do escanteio", () => {
     expect(verificados).toBeGreaterThan(0);
   }, 30000);
 
-  it("leva a bola para fora pela linha de fundo e a repõe na bandeira", () => {
+  it("faz o goleiro desviar a bola e a repõe na bandeira", () => {
     let verificados = 0;
 
     for (let seed = 1; seed <= 20 && verificados < 3; seed++) {
@@ -323,8 +325,11 @@ describe("encenação do escanteio", () => {
         verificados += 1;
 
         const inicio = cenaDaPartida.inicioDoTickMs(tick);
-        const saida = cenaDaPartida.quadroEm(inicio + 50 * MS_POR_PASSO).bola;
-        expect(saida.x < 0 || saida.x > 1).toBe(true);
+        const quadro = cenaDaPartida.quadroEm(inicio + 50 * MS_POR_PASSO);
+        const { goleiroId } = registro.lance;
+        const goleiro = quadro.jogadores.find((j) => j.id === goleiroId);
+        if (!goleiro) throw new Error("Goleiro não encontrado.");
+        expect(distanciaEmMetros(goleiro, quadro.bola)).toBeLessThan(2);
 
         const parada = cenaDaPartida.quadroEm(inicio + 76 * MS_POR_PASSO).bola;
         const x = parada.x * CAMPO_X;

@@ -483,7 +483,7 @@ function dadosDoChute(
       break;
     case "ESCANTEIO":
       pontos = {
-        alvo: { x: fundo + sentido * FORA_DA_LINHA, y: meio + lado * 5.5 },
+        alvo: { x: fundo - sentido * 2.5, y: meio + lado * 3 },
         reposicao: { x: fundo - sentido * 0.6, y: lado < 0 ? 0.6 : CAMPO_Y - 0.6 },
       };
       break;
@@ -506,11 +506,10 @@ function pontoDoMergulho(chute: DadosDoChute, goleiro: Agente): Ponto {
   const { alvo } = chute.pontos;
   switch (chute.resultado) {
     case "DEFESA":
+    case "ESCANTEIO":
       return alvo;
     case "GOL":
       return { x: goleiro.x, y: meio + (alvo.y - meio) * 0.6 };
-    case "ESCANTEIO":
-      return { x: goleiro.x, y: meio + (alvo.y - meio) * 0.5 };
     case "PARA_FORA":
       return { x: goleiro.x, y: meio + (alvo.y - meio) * 0.2 };
   }
