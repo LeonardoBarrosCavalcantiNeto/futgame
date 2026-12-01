@@ -1,4 +1,4 @@
-export const VELOCIDADES = [1, 2, 4] as const;
+export const VELOCIDADES = [1, 2, 4, 8] as const;
 export type Velocidade = (typeof VELOCIDADES)[number];
 
 /** Maior intervalo real (ms) que conta de um quadro para o outro. */

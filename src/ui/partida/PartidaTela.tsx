@@ -6,8 +6,6 @@ import type { EventoPartida, Lado, TipoEvento } from "../../engine/tipos-partida
 import { PartidaCampo, type EstiloJogador } from "../campo/PartidaCampo";
 import { VELOCIDADES, type Velocidade } from "../campo/relogio";
 
-const MAXIMO_NO_FEED = 14;
-
 interface PartidaTelaProps {
   cena: Cena;
   eventos: readonly EventoPartida[];
@@ -53,7 +51,9 @@ const estiloCorpo: CSSProperties = { display: "flex", gap: 12, flex: 1, minHeigh
 const estiloCampo: CSSProperties = { flex: 1, minWidth: 0, minHeight: 0 };
 
 const estiloFeed: CSSProperties = {
-  width: 280,
+  width: 260,
+  height: "min(260px, 40vh)",
+  flexShrink: 0,
   overflowY: "auto",
   padding: 8,
   boxSizing: "border-box",
@@ -110,10 +110,7 @@ export function PartidaTela({ cena, eventos, estilos, nomes, nomesDosTimes }: Pa
     [cena, eventos],
   );
 
-  const recentes = useMemo(
-    () => situacao.eventos.slice(-MAXIMO_NO_FEED).reverse(),
-    [situacao.eventos],
-  );
+  const recentes = useMemo(() => [...situacao.eventos].reverse(), [situacao.eventos]);
 
   return (
     <div style={estiloTela}>
