@@ -270,6 +270,22 @@ describe("encenação dos chutes", () => {
     }
   });
 
+  it("faz todos voltarem ao próprio campo antes da saída de bola", () => {
+    const gols = chutes.filter((c) => c.lance.resultado === "GOL");
+    expect(gols.length).toBeGreaterThan(0);
+
+    for (const { registro, tick } of gols) {
+      const quadro = cena.quadroEm(cena.inicioDoTickMs(tick) + 235 * MS_POR_PASSO);
+      for (const jogador of quadro.jogadores) {
+        if (jogador.id === registro.jogadorComBolaId) continue;
+        const x = jogador.x * CAMPO_X;
+        const naMetadeDaCasa = x < CAMPO_X / 2 + 6;
+        const naMetadeDoFora = x > CAMPO_X / 2 - 6;
+        expect(jogador.lado === "CASA" ? naMetadeDaCasa : naMetadeDoFora).toBe(true);
+      }
+    }
+  });
+
   it("mantém a bola dentro do campo quando o goleiro defende", () => {
     const defesas = chutes.filter((c) => c.lance.resultado === "DEFESA");
     expect(defesas.length).toBeGreaterThan(0);

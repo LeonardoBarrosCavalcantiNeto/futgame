@@ -70,14 +70,16 @@ const FASES_DO_CHUTE: FasesDoChute = {
 };
 
 /** Gol: a comemoração ocupa os passos 46 a 109, e a bola só volta ao centro depois. */
-export const PASSOS_DO_GOL = 204;
+export const PASSOS_DO_GOL = 240;
 const PASSO_FIM_DA_COMEMORACAO = 110;
+/** Depois da comemoração, todos voltam correndo à formação da saída de bola. */
+const REFORCO_VOLTA_DO_GOL = 1.6;
 const PASSO_INICIO_DA_COMEMORACAO_DOS_COLEGAS = 52;
 const FASES_DO_GOL: FasesDoChute = {
   corridaDoReposto: PASSO_FIM_DA_COMEMORACAO,
   saidaDoAlvo: 120,
   bolaNaReposicao: 176,
-  captura: 200,
+  captura: 236,
 };
 
 /** Falta: o autor chega à vítima e o jogo para por um instante. */
@@ -681,6 +683,10 @@ function decidirMovimento(
     alvo = { x: agente.x, y: agente.y };
   }
 
+  if (chute?.resultado === "GOL" && passo >= PASSO_FIM_DA_COMEMORACAO) {
+    reforco *= REFORCO_VOLTA_DO_GOL;
+  }
+
   const bolaParada =
     (contexto.parado && estado.contato !== null) ||
     (contexto.bolaParadaNoInicio && passo < PASSO_INICIO_VOO);
@@ -913,7 +919,8 @@ export function criarCena(
         perda && causa === "BOLA_FORA" ? pontosDaBolaFora(quemTinha, perda.zonaOrigem) : null,
       bolaParadaNoInicio:
         anteriorLance?.tipo === "FALTA" ||
-        (anteriorLance?.tipo === "CHUTE" && anteriorLance.resultado === "ESCANTEIO"),
+        (anteriorLance?.tipo === "CHUTE" &&
+          (anteriorLance.resultado === "ESCANTEIO" || anteriorLance.resultado === "GOL")),
       autorDaFalta:
         registro.lance.tipo === "FALTA" ? (porId.get(registro.lance.autorId) ?? null) : null,
       antecipando:
