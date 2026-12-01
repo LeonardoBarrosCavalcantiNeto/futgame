@@ -2,9 +2,17 @@ import { useCallback, useMemo, useRef, useState, type CSSProperties } from "reac
 import type { Cena } from "../../engine/cena";
 import { descreverEvento } from "../../engine/descrever-evento";
 import { formatarRelogio, situacaoDoPainel, type SituacaoDoPainel } from "../../engine/painel";
-import type { EventoPartida, Lado, TipoEvento } from "../../engine/tipos-partida";
+import {
+  TICKS_POR_PARTIDA,
+  type EventoPartida,
+  type Lado,
+  type TipoEvento,
+} from "../../engine/tipos-partida";
 import { PartidaCampo, type EstiloJogador } from "../campo/PartidaCampo";
 import { VELOCIDADES, type Velocidade } from "../campo/relogio";
+
+/** Duração do intervalo, em ms de partida (6 s no 1x, menos nas velocidades maiores). */
+const ESPERA_DO_INTERVALO_MS = 6000;
 
 interface PartidaTelaProps {
   cena: Cena;
@@ -91,21 +99,38 @@ function estiloDoEvento(tipo: TipoEvento): CSSProperties {
   }
 }
 
+function textoDoRelogio(situacao: SituacaoDoPainel, emIntervalo: boolean): string {
+  if (situacao.fim) return "Fim de jogo";
+  if (emIntervalo) return "Intervalo";
+  const tempo = situacao.tick < TICKS_POR_PARTIDA / 2 ? "1º tempo" : "2º tempo";
+  return `${formatarRelogio(situacao.segundos)} · ${tempo}`;
+}
+
 export function PartidaTela({ cena, eventos, estilos, nomes, nomesDosTimes }: PartidaTelaProps) {
   const [velocidade, setVelocidade] = useState<Velocidade>(2);
   const [pausado, setPausado] = useState(false);
   const [situacao, setSituacao] = useState<SituacaoDoPainel>(() =>
     situacaoDoPainel(cena, eventos, 0),
   );
+  const [emIntervalo, setEmIntervalo] = useState(false);
   const ultimaChave = useRef("");
 
+  const intervalo = useMemo(
+    () => ({
+      tempoMs: cena.inicioDoTickMs(TICKS_POR_PARTIDA / 2),
+      esperaMs: ESPERA_DO_INTERVALO_MS,
+    }),
+    [cena],
+  );
+
   const aoAvancar = useCallback(
-    (tempoMs: number) => {
+    (tempoMs: number, noIntervalo: boolean) => {
       const atual = situacaoDoPainel(cena, eventos, tempoMs);
-      const chave = `${Math.floor(atual.segundos)}|${atual.eventos.length}|${atual.fim}`;
+      const chave = `${Math.floor(atual.segundos)}|${atual.eventos.length}|${atual.fim}|${noIntervalo}`;
       if (chave === ultimaChave.current) return;
       ultimaChave.current = chave;
       setSituacao(atual);
+      setEmIntervalo(noIntervalo);
     },
     [cena, eventos],
   );
@@ -120,9 +145,7 @@ export function PartidaTela({ cena, eventos, estilos, nomes, nomesDosTimes }: Pa
           <span style={estiloPlacar}>
             {situacao.placar.casa} x {situacao.placar.fora}
           </span>
-          <span style={estiloRelogio}>
-            {situacao.fim ? "Fim de jogo" : formatarRelogio(situacao.segundos)}
-          </span>
+          <span style={estiloRelogio}>{textoDoRelogio(situacao, emIntervalo)}</span>
         </div>
         <span style={estiloTimeDeFora}>{nomesDosTimes.FORA}</span>
       </header>
@@ -134,6 +157,7 @@ export function PartidaTela({ cena, eventos, estilos, nomes, nomesDosTimes }: Pa
             estilos={estilos}
             velocidade={velocidade}
             pausado={pausado}
+            intervalo={intervalo}
             onTempo={aoAvancar}
           />
         </div>

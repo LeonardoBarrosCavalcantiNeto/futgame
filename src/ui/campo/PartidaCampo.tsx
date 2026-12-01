@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { desenharBola } from "./desenhar-bola";
 import { desenharCampo, PROPORCAO_CANVAS } from "./desenhar-campo";
 import { desenharJogadores, type JogadorNoCampo } from "./desenhar-jogadores";
-import { avancarTempo } from "./relogio";
+import { avancarRelogio, RELOGIO_INICIAL, type ParadaDoRelogio } from "./relogio";
 import type { Reprodutor } from "./reprodutor";
 
 export interface EstiloJogador {
@@ -17,8 +17,10 @@ interface PartidaCampoProps {
   estilos: ReadonlyMap<number, EstiloJogador>;
   velocidade?: number;
   pausado?: boolean;
-  /** Chamado a cada quadro com o tempo da partida (ms no 1x). */
-  onTempo?: (tempoMs: number) => void;
+  /** Instante e duração (ms de partida) do intervalo, em que o relógio para. */
+  intervalo?: ParadaDoRelogio | null;
+  /** Chamado a cada quadro com o tempo da partida (ms no 1x) e se o intervalo está em andamento. */
+  onTempo?: (tempoMs: number, emIntervalo: boolean) => void;
 }
 
 export function PartidaCampo({
@@ -26,17 +28,20 @@ export function PartidaCampo({
   estilos,
   velocidade = 1,
   pausado = false,
+  intervalo = null,
   onTempo,
 }: PartidaCampoProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const velocidadeRef = useRef(velocidade);
   const pausadoRef = useRef(pausado);
+  const intervaloRef = useRef(intervalo);
   const onTempoRef = useRef(onTempo);
 
   useEffect(() => {
     velocidadeRef.current = velocidade;
     pausadoRef.current = pausado;
+    intervaloRef.current = intervalo;
     onTempoRef.current = onTempo;
   });
 
@@ -69,22 +74,23 @@ export function PartidaCampo({
     };
 
     let ultimo = performance.now();
-    let tempo = 0;
+    let relogio = RELOGIO_INICIAL;
     let quadroId = 0;
 
     const desenharQuadro = (agora: number) => {
-      tempo = avancarTempo(
-        tempo,
+      relogio = avancarRelogio(
+        relogio,
         agora - ultimo,
         velocidadeRef.current,
         pausadoRef.current,
         reprodutor.duracaoMs,
+        intervaloRef.current,
       );
       ultimo = agora;
-      onTempoRef.current?.(tempo);
+      onTempoRef.current?.(relogio.tempoMs, relogio.esperaMs > 0);
 
       if (largura > 0) {
-        const quadro = reprodutor.quadroEm(tempo);
+        const quadro = reprodutor.quadroEm(relogio.tempoMs);
 
         const jogadores: JogadorNoCampo[] = [];
         for (const jogador of quadro.jogadores) {
