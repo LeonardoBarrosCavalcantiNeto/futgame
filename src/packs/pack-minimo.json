@@ -16,6 +16,294 @@
       "competicao": "Liga Alfa",
       "jogadores": [
         {
+          "nome": "Henrique Souza",
+          "dataNascimento": "2000-04-09",
+          "nacionalidade": "Brasil",
+          "posicao": "GOL",
+          "pe": "D",
+          "potencial": 72,
+          "atributos": {
+            "elasticidade": 66,
+            "manejo": 65,
+            "chute": 58,
+            "reflexos": 68,
+            "velocidadeGol": 52,
+            "posicionamento": 66
+          }
+        },
+        {
+          "nome": "Bruno Cavalcante",
+          "dataNascimento": "1995-08-14",
+          "nacionalidade": "Brasil",
+          "posicao": "ZAG",
+          "pe": "D",
+          "potencial": 73,
+          "atributos": {
+            "ritmo": 58,
+            "finalizacao": 34,
+            "passe": 60,
+            "drible": 46,
+            "defesa": 76,
+            "fisico": 77
+          }
+        },
+        {
+          "nome": "Éder Monteiro",
+          "dataNascimento": "1998-01-27",
+          "nacionalidade": "Brasil",
+          "posicao": "ZAG",
+          "pe": "E",
+          "potencial": 75,
+          "atributos": {
+            "ritmo": 62,
+            "finalizacao": 32,
+            "passe": 58,
+            "drible": 44,
+            "defesa": 74,
+            "fisico": 75
+          }
+        },
+        {
+          "nome": "Caio Ramalho",
+          "dataNascimento": "2002-06-03",
+          "nacionalidade": "Brasil",
+          "posicao": "ZAG",
+          "pe": "D",
+          "potencial": 80,
+          "atributos": {
+            "ritmo": 64,
+            "finalizacao": 30,
+            "passe": 55,
+            "drible": 45,
+            "defesa": 70,
+            "fisico": 72
+          }
+        },
+        {
+          "nome": "Vitor Nascimento",
+          "dataNascimento": "1993-10-19",
+          "nacionalidade": "Brasil",
+          "posicao": "ZAG",
+          "pe": "D",
+          "potencial": 70,
+          "atributos": {
+            "ritmo": 54,
+            "finalizacao": 30,
+            "passe": 59,
+            "drible": 42,
+            "defesa": 73,
+            "fisico": 74
+          }
+        },
+        {
+          "nome": "Felipe Andrade",
+          "dataNascimento": "1997-03-22",
+          "nacionalidade": "Brasil",
+          "posicao": "LD",
+          "pe": "D",
+          "potencial": 74,
+          "atributos": {
+            "ritmo": 74,
+            "finalizacao": 45,
+            "passe": 66,
+            "drible": 64,
+            "defesa": 68,
+            "fisico": 69
+          }
+        },
+        {
+          "nome": "Jonas Prado",
+          "dataNascimento": "2001-11-11",
+          "nacionalidade": "Brasil",
+          "posicao": "LD",
+          "pe": "D",
+          "potencial": 78,
+          "atributos": {
+            "ritmo": 72,
+            "finalizacao": 40,
+            "passe": 62,
+            "drible": 61,
+            "defesa": 64,
+            "fisico": 66
+          }
+        },
+        {
+          "nome": "Murilo Teixeira",
+          "dataNascimento": "1996-09-05",
+          "nacionalidade": "Brasil",
+          "posicao": "LE",
+          "pe": "E",
+          "potencial": 74,
+          "atributos": {
+            "ritmo": 75,
+            "finalizacao": 44,
+            "passe": 65,
+            "drible": 66,
+            "defesa": 67,
+            "fisico": 68
+          }
+        },
+        {
+          "nome": "Davi Salgado",
+          "dataNascimento": "2003-02-17",
+          "nacionalidade": "Brasil",
+          "posicao": "LE",
+          "pe": "E",
+          "potencial": 79,
+          "atributos": {
+            "ritmo": 73,
+            "finalizacao": 38,
+            "passe": 60,
+            "drible": 62,
+            "defesa": 62,
+            "fisico": 64
+          }
+        },
+        {
+          "nome": "Renato Cardoso",
+          "dataNascimento": "1994-12-08",
+          "nacionalidade": "Brasil",
+          "posicao": "VOL",
+          "pe": "D",
+          "potencial": 73,
+          "atributos": {
+            "ritmo": 58,
+            "finalizacao": 52,
+            "passe": 70,
+            "drible": 56,
+            "defesa": 74,
+            "fisico": 76
+          }
+        },
+        {
+          "nome": "Otávio Neves",
+          "dataNascimento": "2000-07-30",
+          "nacionalidade": "Brasil",
+          "posicao": "VOL",
+          "pe": "D",
+          "potencial": 77,
+          "atributos": {
+            "ritmo": 60,
+            "finalizacao": 50,
+            "passe": 68,
+            "drible": 55,
+            "defesa": 70,
+            "fisico": 72
+          }
+        },
+        {
+          "nome": "Leandro Matos",
+          "dataNascimento": "1996-05-16",
+          "nacionalidade": "Brasil",
+          "posicao": "MC",
+          "pe": "D",
+          "potencial": 75,
+          "atributos": {
+            "ritmo": 64,
+            "finalizacao": 62,
+            "passe": 74,
+            "drible": 68,
+            "defesa": 62,
+            "fisico": 68
+          }
+        },
+        {
+          "nome": "Igor Rezende",
+          "dataNascimento": "1999-09-25",
+          "nacionalidade": "Brasil",
+          "posicao": "MC",
+          "pe": "E",
+          "potencial": 78,
+          "atributos": {
+            "ritmo": 66,
+            "finalizacao": 60,
+            "passe": 72,
+            "drible": 70,
+            "defesa": 58,
+            "fisico": 66
+          }
+        },
+        {
+          "nome": "Samuel Pires",
+          "dataNascimento": "2002-03-04",
+          "nacionalidade": "Brasil",
+          "posicao": "MC",
+          "pe": "D",
+          "potencial": 81,
+          "atributos": {
+            "ritmo": 68,
+            "finalizacao": 56,
+            "passe": 66,
+            "drible": 64,
+            "defesa": 54,
+            "fisico": 62
+          }
+        },
+        {
+          "nome": "Thiago Borges",
+          "dataNascimento": "1998-08-12",
+          "nacionalidade": "Brasil",
+          "posicao": "MEI",
+          "pe": "D",
+          "potencial": 79,
+          "atributos": {
+            "ritmo": 68,
+            "finalizacao": 70,
+            "passe": 76,
+            "drible": 75,
+            "defesa": 40,
+            "fisico": 58
+          }
+        },
+        {
+          "nome": "Wesley Fontes",
+          "dataNascimento": "1999-04-01",
+          "nacionalidade": "Brasil",
+          "posicao": "PON",
+          "pe": "E",
+          "potencial": 77,
+          "atributos": {
+            "ritmo": 79,
+            "finalizacao": 66,
+            "passe": 62,
+            "drible": 76,
+            "defesa": 32,
+            "fisico": 60
+          }
+        },
+        {
+          "nome": "Alan Guedes",
+          "dataNascimento": "2004-01-20",
+          "nacionalidade": "Brasil",
+          "posicao": "PON",
+          "pe": "D",
+          "potencial": 83,
+          "atributos": {
+            "ritmo": 77,
+            "finalizacao": 62,
+            "passe": 58,
+            "drible": 72,
+            "defesa": 28,
+            "fisico": 56
+          }
+        },
+        {
+          "nome": "Matheus Sampaio",
+          "dataNascimento": "1995-06-28",
+          "nacionalidade": "Brasil",
+          "posicao": "ATA",
+          "pe": "D",
+          "potencial": 72,
+          "atributos": {
+            "ritmo": 70,
+            "finalizacao": 74,
+            "passe": 56,
+            "drible": 66,
+            "defesa": 26,
+            "fisico": 72
+          }
+        },
+        {
           "nome": "Marcos Lima",
           "dataNascimento": "1994-03-12",
           "nacionalidade": "Brasil",
@@ -57,6 +345,294 @@
       "reputacao": 65,
       "competicao": "Liga Alfa",
       "jogadores": [
+        {
+          "nome": "Fábio Quintela",
+          "dataNascimento": "1999-02-10",
+          "nacionalidade": "Brasil",
+          "posicao": "GOL",
+          "pe": "D",
+          "potencial": 70,
+          "atributos": {
+            "elasticidade": 64,
+            "manejo": 63,
+            "chute": 56,
+            "reflexos": 66,
+            "velocidadeGol": 50,
+            "posicionamento": 65
+          }
+        },
+        {
+          "nome": "Rodrigo Lacerda",
+          "dataNascimento": "1994-07-07",
+          "nacionalidade": "Brasil",
+          "posicao": "ZAG",
+          "pe": "D",
+          "potencial": 71,
+          "atributos": {
+            "ritmo": 56,
+            "finalizacao": 32,
+            "passe": 58,
+            "drible": 44,
+            "defesa": 74,
+            "fisico": 75
+          }
+        },
+        {
+          "nome": "Cláudio Brandão",
+          "dataNascimento": "1997-12-13",
+          "nacionalidade": "Brasil",
+          "posicao": "ZAG",
+          "pe": "E",
+          "potencial": 73,
+          "atributos": {
+            "ritmo": 60,
+            "finalizacao": 30,
+            "passe": 57,
+            "drible": 43,
+            "defesa": 72,
+            "fisico": 74
+          }
+        },
+        {
+          "nome": "Nilton Esteves",
+          "dataNascimento": "2001-05-29",
+          "nacionalidade": "Brasil",
+          "posicao": "ZAG",
+          "pe": "D",
+          "potencial": 77,
+          "atributos": {
+            "ritmo": 62,
+            "finalizacao": 28,
+            "passe": 54,
+            "drible": 42,
+            "defesa": 68,
+            "fisico": 70
+          }
+        },
+        {
+          "nome": "Yago Miranda",
+          "dataNascimento": "1992-09-18",
+          "nacionalidade": "Brasil",
+          "posicao": "ZAG",
+          "pe": "D",
+          "potencial": 68,
+          "atributos": {
+            "ritmo": 52,
+            "finalizacao": 30,
+            "passe": 56,
+            "drible": 40,
+            "defesa": 71,
+            "fisico": 72
+          }
+        },
+        {
+          "nome": "Ricardo Pacheco",
+          "dataNascimento": "1996-04-24",
+          "nacionalidade": "Brasil",
+          "posicao": "LD",
+          "pe": "D",
+          "potencial": 72,
+          "atributos": {
+            "ritmo": 72,
+            "finalizacao": 42,
+            "passe": 64,
+            "drible": 62,
+            "defesa": 66,
+            "fisico": 67
+          }
+        },
+        {
+          "nome": "Luan Siqueira",
+          "dataNascimento": "2002-10-06",
+          "nacionalidade": "Brasil",
+          "posicao": "LD",
+          "pe": "D",
+          "potencial": 77,
+          "atributos": {
+            "ritmo": 73,
+            "finalizacao": 38,
+            "passe": 60,
+            "drible": 60,
+            "defesa": 62,
+            "fisico": 64
+          }
+        },
+        {
+          "nome": "Gustavo Peixoto",
+          "dataNascimento": "1995-01-31",
+          "nacionalidade": "Brasil",
+          "posicao": "LE",
+          "pe": "E",
+          "potencial": 72,
+          "atributos": {
+            "ritmo": 73,
+            "finalizacao": 43,
+            "passe": 63,
+            "drible": 64,
+            "defesa": 66,
+            "fisico": 66
+          }
+        },
+        {
+          "nome": "Enzo Carvalho",
+          "dataNascimento": "2003-08-15",
+          "nacionalidade": "Brasil",
+          "posicao": "LE",
+          "pe": "E",
+          "potencial": 80,
+          "atributos": {
+            "ritmo": 74,
+            "finalizacao": 36,
+            "passe": 58,
+            "drible": 63,
+            "defesa": 60,
+            "fisico": 62
+          }
+        },
+        {
+          "nome": "Marcelo Tavares",
+          "dataNascimento": "1993-03-09",
+          "nacionalidade": "Brasil",
+          "posicao": "VOL",
+          "pe": "D",
+          "potencial": 71,
+          "atributos": {
+            "ritmo": 56,
+            "finalizacao": 50,
+            "passe": 68,
+            "drible": 54,
+            "defesa": 72,
+            "fisico": 74
+          }
+        },
+        {
+          "nome": "Heitor Bastos",
+          "dataNascimento": "2001-06-21",
+          "nacionalidade": "Brasil",
+          "posicao": "VOL",
+          "pe": "D",
+          "potencial": 78,
+          "atributos": {
+            "ritmo": 60,
+            "finalizacao": 48,
+            "passe": 66,
+            "drible": 54,
+            "defesa": 68,
+            "fisico": 71
+          }
+        },
+        {
+          "nome": "Paulo Vasconcelos",
+          "dataNascimento": "1997-11-02",
+          "nacionalidade": "Brasil",
+          "posicao": "MC",
+          "pe": "D",
+          "potencial": 74,
+          "atributos": {
+            "ritmo": 62,
+            "finalizacao": 60,
+            "passe": 72,
+            "drible": 66,
+            "defesa": 60,
+            "fisico": 66
+          }
+        },
+        {
+          "nome": "Kauã Moreira",
+          "dataNascimento": "2000-02-26",
+          "nacionalidade": "Brasil",
+          "posicao": "MC",
+          "pe": "E",
+          "potencial": 77,
+          "atributos": {
+            "ritmo": 65,
+            "finalizacao": 58,
+            "passe": 70,
+            "drible": 68,
+            "defesa": 56,
+            "fisico": 64
+          }
+        },
+        {
+          "nome": "Danilo Ferraz",
+          "dataNascimento": "2003-12-10",
+          "nacionalidade": "Brasil",
+          "posicao": "MC",
+          "pe": "D",
+          "potencial": 82,
+          "atributos": {
+            "ritmo": 67,
+            "finalizacao": 54,
+            "passe": 64,
+            "drible": 63,
+            "defesa": 52,
+            "fisico": 60
+          }
+        },
+        {
+          "nome": "Eduardo Macedo",
+          "dataNascimento": "1999-05-05",
+          "nacionalidade": "Brasil",
+          "posicao": "MEI",
+          "pe": "E",
+          "potencial": 78,
+          "atributos": {
+            "ritmo": 66,
+            "finalizacao": 68,
+            "passe": 74,
+            "drible": 73,
+            "defesa": 38,
+            "fisico": 56
+          }
+        },
+        {
+          "nome": "Ítalo Rangel",
+          "dataNascimento": "1998-03-17",
+          "nacionalidade": "Brasil",
+          "posicao": "PON",
+          "pe": "D",
+          "potencial": 75,
+          "atributos": {
+            "ritmo": 78,
+            "finalizacao": 64,
+            "passe": 60,
+            "drible": 74,
+            "defesa": 30,
+            "fisico": 58
+          }
+        },
+        {
+          "nome": "Breno Campos",
+          "dataNascimento": "2004-07-12",
+          "nacionalidade": "Brasil",
+          "posicao": "PON",
+          "pe": "E",
+          "potencial": 84,
+          "atributos": {
+            "ritmo": 76,
+            "finalizacao": 60,
+            "passe": 56,
+            "drible": 71,
+            "defesa": 26,
+            "fisico": 54
+          }
+        },
+        {
+          "nome": "Vinícius Aguiar",
+          "dataNascimento": "1996-09-23",
+          "nacionalidade": "Brasil",
+          "posicao": "ATA",
+          "pe": "D",
+          "potencial": 73,
+          "atributos": {
+            "ritmo": 69,
+            "finalizacao": 72,
+            "passe": 54,
+            "drible": 64,
+            "defesa": 24,
+            "fisico": 71
+          }
+        },
         {
           "nome": "Tiago Barros",
           "dataNascimento": "1996-11-02",
