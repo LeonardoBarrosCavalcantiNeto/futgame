@@ -1,8 +1,12 @@
 import { useState } from "react";
 import type { Save } from "./core/modelos/save";
 import { validarPack } from "./core/pack/validar-pack";
+import { jogadorRepositorio } from "./data/repositorios/jogador-repositorio";
 import { recomecarJogo } from "./data/servico-jogo";
+import { montarEscalacao } from "./engine/montar-escalacao";
+import type { Escalacao } from "./engine/tipos-partida";
 import packMinimo from "./packs/pack-minimo.json";
+import { EscalacaoTela } from "./ui/escalacao/EscalacaoTela";
 import { SelecaoClube } from "./ui/selecao/SelecaoClube";
 
 const SLOT_MARCO_1 = 1;
@@ -11,6 +15,7 @@ const validacao = validarPack(JSON.stringify(packMinimo));
 interface CarreiraIniciada {
   save: Save;
   nomeClube: string;
+  escalacao: Escalacao;
 }
 
 function App() {
@@ -48,7 +53,10 @@ function App() {
     setErro(null);
     try {
       const save = await recomecarJogo(SLOT_MARCO_1, pack, nomeTreinador, nomeClube);
-      setCarreira({ save, nomeClube });
+      if (save.clubeId === null) throw new Error("O save não tem clube.");
+      const elenco = await jogadorRepositorio.listarPorClube(save.clubeId);
+      const escalacao = montarEscalacao(elenco, "4-3-3", save.clubeId);
+      setCarreira({ save, nomeClube, escalacao });
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {
@@ -59,16 +67,11 @@ function App() {
   return (
     <main style={estiloPagina}>
       {carreira ? (
-        <div>
-          <h1>Carreira iniciada</h1>
-          <p>
-            Treinador: {carreira.save.nomeTreinador}
-            <br />
-            Clube: {carreira.nomeClube}
-            <br />
-            Data: {carreira.save.dataJogo}
-          </p>
-        </div>
+        <EscalacaoTela
+          nomeTreinador={carreira.save.nomeTreinador}
+          nomeClube={carreira.nomeClube}
+          escalacao={carreira.escalacao}
+        />
       ) : (
         <SelecaoClube
           pack={pack}
