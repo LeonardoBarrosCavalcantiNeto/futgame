@@ -58,3 +58,17 @@ export async function salvarJogo(dataJogo: string): Promise<void> {
   if (getSlotAtivo() === null) throw new Error("Nenhum jogo carregado.");
   await saveRepositorio.atualizarDataJogo(dataJogo);
 }
+
+/** Cria um jogo novo no slot, apagando antes qualquer save que já esteja nele. */
+export async function recomecarJogo(
+  slot: number,
+  pack: Pack,
+  nomeTreinador: string,
+  nomeClube: string,
+): Promise<Save> {
+  await ativarSlot(slot);
+  if (await saveRepositorio.buscarDoSlotAtivo()) {
+    await saveRepositorio.apagarSlot(slot);
+  }
+  return novoJogo(slot, pack, nomeTreinador, nomeClube);
+}
