@@ -73,8 +73,15 @@ describe("montarEscalacao", () => {
       criarJogador(101, "MC", 75),
     ];
     const escalacao = montarEscalacao(elenco, "4-3-3", 1);
-    const reservas = escalacao.reservas.map((j) => j.id);
-    expect(reservas.indexOf(100)).toBeLessThan(reservas.indexOf(1));
+    const comMais = montarEscalacao(
+      [...elenco, criarJogador(102, "MC", 70), criarJogador(103, "MC", 80)],
+      "4-3-3",
+      1,
+    );
+    const reservasMais = comMais.reservas.map((j) => j.id);
+    expect(comMais.titulares.map((j) => j.id)).toEqual(expect.arrayContaining([103, 101]));
+    expect(reservasMais.indexOf(102)).toBeLessThan(reservasMais.indexOf(100));
+    expect(reservasMais.indexOf(100)).toBeLessThan(reservasMais.indexOf(13));
     expect(escalacao.titulares.map((j) => j.id)).toContain(101);
     expect(escalacao.titulares.map((j) => j.id)).toContain(100);
   });
