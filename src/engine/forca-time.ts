@@ -1,5 +1,6 @@
 import type { Posicao } from "../core/modelos/jogador";
 import { calcularOvr } from "../core/ovr/calcular-ovr";
+import { jogadoresEmCampo } from "./em-campo";
 import { FORMACOES } from "./formacoes";
 import type { Escalacao } from "./tipos-partida";
 
@@ -30,7 +31,10 @@ export function setorDaPosicao(posicao: Posicao): Setor {
   }
 }
 
-export function calcularForca(escalacao: Escalacao): ForcaTime {
+export function calcularForca(
+  escalacao: Escalacao,
+  expulsos: ReadonlySet<number> = new Set(),
+): ForcaTime {
   const vagas = FORMACOES[escalacao.formacao];
   if (escalacao.titulares.length !== vagas.length) {
     throw new Error(
@@ -41,13 +45,11 @@ export function calcularForca(escalacao: Escalacao): ForcaTime {
   const somas: Record<Setor, number> = { goleiro: 0, defesa: 0, meio: 0, ataque: 0 };
   const contagens: Record<Setor, number> = { goleiro: 0, defesa: 0, meio: 0, ataque: 0 };
 
-  escalacao.titulares.forEach((jogador, indice) => {
-    const vaga = vagas[indice];
-    if (!vaga) return;
+  for (const { jogador, vaga } of jogadoresEmCampo(escalacao, expulsos)) {
     const setor = setorDaPosicao(vaga.posicao);
     somas[setor] += calcularOvr(jogador);
     contagens[setor] += 1;
-  });
+  }
 
   const media = (setor: Setor) => (contagens[setor] === 0 ? 0 : somas[setor] / contagens[setor]);
 
