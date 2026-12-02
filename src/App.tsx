@@ -7,7 +7,7 @@ import { montarEscalacao } from "./engine/montar-escalacao";
 import type { Escalacao } from "./engine/tipos-partida";
 import packMinimo from "./packs/pack-minimo.json";
 import { EscalacaoTela } from "./ui/escalacao/EscalacaoTela";
-import { PartidaTela } from "./ui/partida/PartidaTela";
+import { PartidaFluxo } from "./ui/partida/PartidaFluxo";
 import { prepararPartida, type PartidaPronta } from "./ui/partida/preparar-partida";
 import { SelecaoClube } from "./ui/selecao/SelecaoClube";
 
@@ -84,13 +84,15 @@ function App() {
     <main style={estiloPagina}>
       {carreira ? (
         partida ? (
-          <PartidaTela
+          <PartidaFluxo
             key={partida.semente}
             cena={partida.cena}
             eventos={partida.eventos}
             estilos={partida.estilos}
             nomes={partida.nomes}
             nomesDosTimes={partida.nomesDosTimes}
+            resultado={partida.resultado}
+            onVoltar={() => setPartida(null)}
           />
         ) : (
           <EscalacaoTela

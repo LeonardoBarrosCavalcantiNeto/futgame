@@ -5,13 +5,14 @@ import { criarCena } from "../../engine/cena";
 import { nomesDosJogadores } from "../../engine/descrever-evento";
 import { montarEscalacao } from "../../engine/montar-escalacao";
 import { simularPartida } from "../../engine/partida";
-import type { Escalacao, EventoPartida, Lado } from "../../engine/tipos-partida";
+import type { Escalacao, EventoPartida, Lado, ResultadoPartida } from "../../engine/tipos-partida";
 import type { EstiloJogador } from "../campo/PartidaCampo";
 
 export interface PartidaPronta {
   semente: number;
   cena: ReturnType<typeof criarCena>;
   eventos: EventoPartida[];
+  resultado: ResultadoPartida;
   estilos: ReadonlyMap<number, EstiloJogador>;
   nomes: ReturnType<typeof nomesDosJogadores>;
   nomesDosTimes: Record<Lado, string>;
@@ -60,6 +61,7 @@ export async function prepararPartida(
     semente,
     cena: criarCena(resultado, escalacoes, semente),
     eventos: resultado.eventos,
+    resultado,
     estilos: new Map<number, EstiloJogador>([
       ...estilosDoTime(escalacaoCasa, clubeCasa.corPrimaria, clubeCasa.corSecundaria),
       ...estilosDoTime(escalacaoFora, clubeFora.corPrimaria, clubeFora.corSecundaria),

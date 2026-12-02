@@ -20,6 +20,7 @@ interface PartidaTelaProps {
   estilos: ReadonlyMap<number, EstiloJogador>;
   nomes: ReadonlyMap<number, string>;
   nomesDosTimes: Record<Lado, string>;
+  onFim: () => void;
 }
 
 const estiloTela: CSSProperties = {
@@ -106,7 +107,14 @@ function textoDoRelogio(situacao: SituacaoDoPainel, emIntervalo: boolean): strin
   return `${formatarRelogio(situacao.segundos)} · ${tempo}`;
 }
 
-export function PartidaTela({ cena, eventos, estilos, nomes, nomesDosTimes }: PartidaTelaProps) {
+export function PartidaTela({
+  cena,
+  eventos,
+  estilos,
+  nomes,
+  nomesDosTimes,
+  onFim,
+}: PartidaTelaProps) {
   const [velocidade, setVelocidade] = useState<Velocidade>(2);
   const [pausado, setPausado] = useState(false);
   const [situacao, setSituacao] = useState<SituacaoDoPainel>(() =>
@@ -196,6 +204,11 @@ export function PartidaTela({ cena, eventos, estilos, nomes, nomesDosTimes }: Pa
             {opcao}x
           </button>
         ))}
+        {situacao.fim && (
+          <button type="button" style={{ ...estiloBotao, ...estiloBotaoAtivo }} onClick={onFim}>
+            Ver resultado
+          </button>
+        )}
       </footer>
     </div>
   );
