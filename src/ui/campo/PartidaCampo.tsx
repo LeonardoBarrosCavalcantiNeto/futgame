@@ -3,7 +3,7 @@ import { desenharBola } from "./desenhar-bola";
 import { desenharCampo, PROPORCAO_CANVAS } from "./desenhar-campo";
 import { desenharJogadores, type JogadorNoCampo } from "./desenhar-jogadores";
 import { avancarRelogio, RELOGIO_INICIAL, type ParadaDoRelogio } from "./relogio";
-import type { Reprodutor } from "./reprodutor";
+import type { Cena } from "../../engine/cena";
 
 export interface EstiloJogador {
   numero: number;
@@ -12,7 +12,7 @@ export interface EstiloJogador {
 }
 
 interface PartidaCampoProps {
-  reprodutor: Reprodutor;
+  reprodutor: Pick<Cena, "duracaoMs" | "quadroEm">;
   /** Número e cores de cada jogador, pelo id. */
   estilos: ReadonlyMap<number, EstiloJogador>;
   velocidade?: number;
