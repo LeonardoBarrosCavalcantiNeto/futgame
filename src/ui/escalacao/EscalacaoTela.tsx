@@ -6,6 +6,9 @@ interface EscalacaoTelaProps {
   nomeTreinador: string;
   nomeClube: string;
   escalacao: Escalacao;
+  ocupado: boolean;
+  erro: string | null;
+  onJogar: () => void;
 }
 
 function Linha({ numero, jogador }: { numero: number; jogador: Jogador }) {
@@ -64,7 +67,14 @@ function Bloco({
   );
 }
 
-export function EscalacaoTela({ nomeTreinador, nomeClube, escalacao }: EscalacaoTelaProps) {
+export function EscalacaoTela({
+  nomeTreinador,
+  nomeClube,
+  escalacao,
+  ocupado,
+  erro,
+  onJogar,
+}: EscalacaoTelaProps) {
   return (
     <div style={{ maxWidth: 720, margin: "0 auto", display: "grid", gap: 16 }}>
       <header>
@@ -75,6 +85,15 @@ export function EscalacaoTela({ nomeTreinador, nomeClube, escalacao }: Escalacao
       </header>
       <Bloco titulo="Titulares" jogadores={escalacao.titulares} primeiroNumero={1} />
       <Bloco titulo="Reservas" jogadores={escalacao.reservas} primeiroNumero={12} />
+      {erro && <p style={{ color: "#f87171", margin: 0 }}>Erro: {erro}</p>}
+      <button
+        type="button"
+        disabled={ocupado}
+        onClick={onJogar}
+        style={{ padding: "10px 16px", fontSize: 16, cursor: ocupado ? "wait" : "pointer" }}
+      >
+        {ocupado ? "Preparando partida..." : "Jogar partida"}
+      </button>
     </div>
   );
 }

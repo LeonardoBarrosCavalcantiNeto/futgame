@@ -7,6 +7,8 @@ import { montarEscalacao } from "./engine/montar-escalacao";
 import type { Escalacao } from "./engine/tipos-partida";
 import packMinimo from "./packs/pack-minimo.json";
 import { EscalacaoTela } from "./ui/escalacao/EscalacaoTela";
+import { PartidaTela } from "./ui/partida/PartidaTela";
+import { prepararPartida, type PartidaPronta } from "./ui/partida/preparar-partida";
 import { SelecaoClube } from "./ui/selecao/SelecaoClube";
 
 const SLOT_MARCO_1 = 1;
@@ -22,6 +24,7 @@ function App() {
   const [carreira, setCarreira] = useState<CarreiraIniciada | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [partida, setPartida] = useState<PartidaPronta | null>(null);
 
   const estiloPagina = {
     position: "fixed",
@@ -64,14 +67,43 @@ function App() {
     }
   }
 
+  async function jogar() {
+    if (!carreira || carreira.save.clubeId === null) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      setPartida(await prepararPartida(pack, carreira.save.clubeId, carreira.escalacao));
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   return (
     <main style={estiloPagina}>
       {carreira ? (
-        <EscalacaoTela
-          nomeTreinador={carreira.save.nomeTreinador}
-          nomeClube={carreira.nomeClube}
-          escalacao={carreira.escalacao}
-        />
+        partida ? (
+          <PartidaTela
+            key={partida.semente}
+            cena={partida.cena}
+            eventos={partida.eventos}
+            estilos={partida.estilos}
+            nomes={partida.nomes}
+            nomesDosTimes={partida.nomesDosTimes}
+          />
+        ) : (
+          <EscalacaoTela
+            nomeTreinador={carreira.save.nomeTreinador}
+            nomeClube={carreira.nomeClube}
+            escalacao={carreira.escalacao}
+            ocupado={ocupado}
+            erro={erro}
+            onJogar={() => {
+              void jogar();
+            }}
+          />
+        )
       ) : (
         <SelecaoClube
           pack={pack}
