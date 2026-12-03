@@ -1,4 +1,4 @@
-import { FORMACOES } from "./formacoes";
+import { jogadoresEmCampo } from "./em-campo";
 import { setorDaPosicao } from "./forca-time";
 import { adversario, type ContextoTick, type EstadoBola } from "./tick";
 import type { Zona } from "./tipos-partida";
@@ -41,17 +41,11 @@ export function sortearFalta(
   if (!aleatorio.chance(CHANCE_FALTA_POR_TICK)) return [];
 
   const escalacao = escalacoes[adversario(estado.posse)];
-  const vagas = FORMACOES[escalacao.formacao];
   const setor = SETOR_DO_DEFENSOR[estado.zona];
 
-  const candidatos = escalacao.titulares.filter((jogador, indice) => {
-    const vaga = vagas[indice];
-    return (
-      vaga !== undefined &&
-      setorDaPosicao(vaga.posicao) === setor &&
-      !disciplina.expulsos.has(jogador.id)
-    );
-  });
+  const candidatos = jogadoresEmCampo(escalacao, disciplina.expulsos)
+    .filter(({ vaga }) => setorDaPosicao(vaga.posicao) === setor)
+    .map(({ jogador }) => jogador);
   if (candidatos.length === 0) return [];
 
   let autor = aleatorio.escolher(candidatos);

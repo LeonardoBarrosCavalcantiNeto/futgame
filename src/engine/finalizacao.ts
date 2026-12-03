@@ -1,5 +1,12 @@
 import { ehGoleiro, type Jogador } from "../core/modelos/jogador";
-import { adversario, sortearPortador, type ContextoTick, type EstadoBola } from "./tick";
+import { jogadoresEmCampo } from "./em-campo";
+import {
+  adversario,
+  expulsosDo,
+  sortearPortador,
+  type ContextoTick,
+  type EstadoBola,
+} from "./tick";
 import type { ResultadoChute, Zona } from "./tipos-partida";
 
 export interface ResultadoFinalizacao {
@@ -42,7 +49,12 @@ function proximoEstado(
     zona = "ATAQUE";
   }
 
-  const portador = sortearPortador(contexto.escalacoes[posse], zona, contexto.aleatorio);
+  const portador = sortearPortador(
+    contexto.escalacoes[posse],
+    zona,
+    contexto.aleatorio,
+    expulsosDo(contexto),
+  );
   return { posse, zona, jogadorComBolaId: portador.id };
 }
 
@@ -51,15 +63,18 @@ export function resolverFinalizacao(
   contexto: ContextoTick,
 ): ResultadoFinalizacao {
   const { escalacoes, aleatorio } = contexto;
+  const expulsos = expulsosDo(contexto);
 
-  const chutador = escalacoes[estado.posse].titulares.find(
-    (jogador) => jogador.id === estado.jogadorComBolaId,
-  );
+  const chutador = jogadoresEmCampo(escalacoes[estado.posse], expulsos).find(
+    ({ jogador }) => jogador.id === estado.jogadorComBolaId,
+  )?.jogador;
   if (!chutador) {
     throw new Error(`O chutador ${estado.jogadorComBolaId} não está em campo.`);
   }
 
-  const goleiro = escalacoes[adversario(estado.posse)].titulares[0];
+  const goleiro = jogadoresEmCampo(escalacoes[adversario(estado.posse)], expulsos).find(
+    ({ vaga }) => vaga.posicao === "GOL",
+  )?.jogador;
   if (!goleiro) {
     throw new Error("O time adversário não tem goleiro em campo.");
   }

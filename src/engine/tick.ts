@@ -1,6 +1,6 @@
 import type { Aleatorio } from "../core/aleatorio";
 import type { Jogador } from "../core/modelos/jogador";
-import { FORMACOES } from "./formacoes";
+import { jogadoresEmCampo } from "./em-campo";
 import { setorDaPosicao, type ForcaTime } from "./forca-time";
 import type { CausaPerda, Escalacao, Lado, RegistroTick, Zona } from "./tipos-partida";
 
@@ -11,6 +11,8 @@ export interface ContextoTick {
   escalacoes: Record<Lado, Escalacao>;
   forcas: Record<Lado, ForcaTime>;
   aleatorio: Aleatorio;
+  /** Ids dos expulsos até agora. Ausente significa ninguém expulso. */
+  expulsos?: ReadonlySet<number>;
 }
 
 export interface ResultadoTick {
@@ -49,6 +51,12 @@ export function adversario(lado: Lado): Lado {
   return lado === "CASA" ? "FORA" : "CASA";
 }
 
+const SEM_EXPULSOS: ReadonlySet<number> = new Set();
+
+export function expulsosDo(contexto: ContextoTick): ReadonlySet<number> {
+  return contexto.expulsos ?? SEM_EXPULSOS;
+}
+
 function limitar(valor: number): number {
   return Math.min(1, Math.max(0, valor));
 }
@@ -83,14 +91,19 @@ function vantagemDoAtacante(zona: Zona, atacante: ForcaTime, defensor: ForcaTime
   return total === 0 ? 0.5 : forcaAtaque / total;
 }
 
-export function sortearPortador(escalacao: Escalacao, zona: Zona, aleatorio: Aleatorio): Jogador {
+export function sortearPortador(
+  escalacao: Escalacao,
+  zona: Zona,
+  aleatorio: Aleatorio,
+  expulsos: ReadonlySet<number> = SEM_EXPULSOS,
+): Jogador {
   const setor = SETOR_DA_ZONA[zona];
-  const vagas = FORMACOES[escalacao.formacao];
-  const candidatos = escalacao.titulares.filter((_, indice) => {
-    const vaga = vagas[indice];
-    return vaga !== undefined && setorDaPosicao(vaga.posicao) === setor;
-  });
-  return aleatorio.escolher(candidatos);
+  const emCampo = jogadoresEmCampo(escalacao, expulsos);
+  const doSetor = emCampo.filter(({ vaga }) => setorDaPosicao(vaga.posicao) === setor);
+  // Se as expulsões esvaziaram o setor, qualquer jogador de linha em campo conduz a bola.
+  const candidatos =
+    doSetor.length > 0 ? doSetor : emCampo.filter(({ vaga }) => vaga.posicao !== "GOL");
+  return aleatorio.escolher(candidatos.map(({ jogador }) => jogador));
 }
 
 export function resolverTick(estado: EstadoBola, contexto: ContextoTick): ResultadoTick {
@@ -119,7 +132,7 @@ export function resolverTick(estado: EstadoBola, contexto: ContextoTick): Result
     }
   }
 
-  const portador = sortearPortador(escalacoes[posse], zona, aleatorio);
+  const portador = sortearPortador(escalacoes[posse], zona, aleatorio, expulsosDo(contexto));
 
   return {
     estado: { posse, zona, jogadorComBolaId: portador.id },
