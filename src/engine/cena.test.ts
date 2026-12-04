@@ -25,6 +25,14 @@ const PASSO_DA_SAIDA_DO_2O_TEMPO = Math.round(
 const CAMPO_X = 105;
 const CAMPO_Y = 68;
 
+/** Quantos jogadores já saíram de campo por cartão vermelho no instante informado. */
+function expulsosAte(tempoMs: number): number {
+  return resultado.eventos.filter(
+    (evento) =>
+      evento.tipo === "CARTAO_VERMELHO" && tempoMs >= cena.inicioDoTickMs(evento.tick + 1),
+  ).length;
+}
+
 describe("criarCena", () => {
   it("dura o número de ticks vezes a duração de cada tick", () => {
     expect(cena.totalTicks).toBe(TICKS_POR_PARTIDA);
@@ -59,7 +67,7 @@ describe("criarCena", () => {
   it("mantém os 22 jogadores dentro do campo", () => {
     for (let tempo = 0; tempo <= cena.duracaoMs; tempo += 250) {
       const quadro = cena.quadroEm(tempo);
-      expect(quadro.jogadores).toHaveLength(22);
+      expect(quadro.jogadores).toHaveLength(22 - expulsosAte(tempo));
       for (const ponto of quadro.jogadores) {
         expect(ponto.x).toBeGreaterThanOrEqual(0);
         expect(ponto.x).toBeLessThanOrEqual(1);
@@ -81,8 +89,8 @@ describe("criarCena", () => {
     for (let k = 1; k <= TOTAL_PASSOS; k++) {
       const atual = cena.quadroEm(k * MS_POR_PASSO);
       if (k - 1 !== PASSO_DA_SAIDA_DO_2O_TEMPO) {
-        atual.jogadores.forEach((jogador, i) => {
-          const antes = anterior.jogadores[i];
+        atual.jogadores.forEach((jogador) => {
+          const antes = anterior.jogadores.find((j) => j.id === jogador.id);
           if (!antes) return;
           const salto = Math.hypot(
             (jogador.x - antes.x) * CAMPO_X,
@@ -139,7 +147,7 @@ describe("criarCena", () => {
       const antes = cena.quadroEm(inicio);
       const depois = cena.quadroEm(inicio + 1000);
       const deslocamentos = depois.jogadores
-        .map((jogador, k) => ({ jogador, antes: antes.jogadores[k] }))
+        .map((jogador) => ({ jogador, antes: antes.jogadores.find((j) => j.id === jogador.id) }))
         .filter(({ jogador }) => jogador.lado === "CASA" && jogador.id !== 0)
         .map(({ jogador, antes: anterior }) => (jogador.x - (anterior?.x ?? jogador.x)) * CAMPO_X);
 

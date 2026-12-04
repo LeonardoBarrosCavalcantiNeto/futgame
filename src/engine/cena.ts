@@ -832,6 +832,14 @@ export function criarCena(
     return agente;
   };
 
+  /** Tick da falta que terminou em cartão vermelho, por jogador. */
+  const tickDaExpulsao = new Map<number, number>();
+  for (const evento of resultado.eventos) {
+    if (evento.tipo === "CARTAO_VERMELHO" && evento.jogadorId !== null) {
+      tickDaExpulsao.set(evento.jogadorId, evento.tick);
+    }
+  }
+
   /** Passos de cada tick: 30 nos normais, mais nos lances longos. */
   const passosPorTick = resultado.ticks.map((registro) =>
     registro.lance.tipo === "CHUTE"
@@ -870,17 +878,25 @@ export function criarCena(
     const quemTinha = buscar(idDeQuemTinha);
     const quemFicou = buscar(registro.jogadorComBolaId);
 
+    // Quem foi expulso em um tick anterior já saiu; no tick da falta ele ainda está em campo.
+    const expulsosNoTick = new Set<number>();
+    tickDaExpulsao.forEach((tickDoVermelho, id) => {
+      if (tickDoVermelho < tick) expulsosNoTick.add(id);
+    });
+    const ativos = agentes.filter((agente) => !expulsosNoTick.has(agente.id));
+
     const comecoDeTempo = tick === 0 || tick === TICKS_POR_PARTIDA / 2;
-    let forma = calcularPosicoes(registro, escalacoes);
+    let forma = calcularPosicoes(registro, escalacoes, expulsosNoTick);
     let reforcoGeral = 1;
 
     if (comecoDeTempo) {
       forma = calcularPosicoes(
         { posse: quemTinha.lado, zona: "MEIO", jogadorComBolaId: idDeQuemTinha },
         escalacoes,
+        expulsosNoTick,
       );
       reforcoGeral = REFORCO_SAIDA_DE_BOLA;
-      if (tick === 0) colocarNaForma(agentes, forma);
+      if (tick === 0) colocarNaForma(ativos, forma);
 
       quemTinha.x = CAMPO_X / 2;
       quemTinha.y = CAMPO_Y / 2;
@@ -893,7 +909,7 @@ export function criarCena(
     }
 
     forma.jogadores.forEach((jogador, k) => {
-      if (agentes[k]?.id !== jogador.id) {
+      if (ativos[k]?.id !== jogador.id) {
         throw new Error("A ordem dos jogadores da cena não bate com a das posições.");
       }
     });
@@ -914,7 +930,7 @@ export function criarCena(
       parado: registro.lance.tipo === "FALTA",
       causa,
       receptor:
-        causa === "PASSE_INTERCEPTADO" ? escolherReceptor(quemTinha, agentes, aleatorio) : null,
+        causa === "PASSE_INTERCEPTADO" ? escolherReceptor(quemTinha, ativos, aleatorio) : null,
       pontosFora:
         perda && causa === "BOLA_FORA" ? pontosDaBolaFora(quemTinha, perda.zonaOrigem) : null,
       bolaParadaNoInicio:
@@ -953,7 +969,7 @@ export function criarCena(
         y: limitar(bola.y, 0, CAMPO_Y),
       };
 
-      agentes.forEach((agente, k) => {
+      ativos.forEach((agente, k) => {
         const alvoDaForma = alvosDaForma[k] ?? { x: agente.x, y: agente.y };
         const base = alvoIndividual(
           agente,
@@ -980,7 +996,7 @@ export function criarCena(
         : contexto.bolaParadaNoInicio && passo < PASSO_INICIO_VOO
           ? quemTinha
           : null;
-      separar(agentes, fixo);
+      separar(ativos, fixo);
 
       const novaBola = posicaoDaBola(passo, contexto, estado, bola);
       bola.x = novaBola.x;
@@ -1010,6 +1026,12 @@ export function criarCena(
     return (passo * MS_POR_TICK) / PASSOS_POR_TICK;
   };
 
+  /** Instante em que cada expulso deixa de aparecer: o fim do tick da falta que levou ao vermelho. */
+  const saidaDoAgenteMs = new Map<number, number>();
+  tickDaExpulsao.forEach((tickDoVermelho, id) => {
+    saidaDoAgenteMs.set(id, inicioDoTickMs(tickDoVermelho + 1));
+  });
+
   const quadroEm = (tempoMs: number): PosicoesTick => {
     const posicao = limitar(tempoMs / MS_POR_PASSO, 0, totalPassos);
     const indice = Math.min(Math.floor(posicao), totalPassos - 1);
@@ -1020,12 +1042,11 @@ export function criarCena(
       misturar(quadros[a + deslocamento] ?? 0, quadros[b + deslocamento] ?? 0, t);
 
     return {
-      jogadores: agentes.map((agente, k) => ({
-        id: agente.id,
-        lado: agente.lado,
-        x: valor(k * 2),
-        y: valor(k * 2 + 1),
-      })),
+      jogadores: agentes.flatMap((agente, k) =>
+        tempoMs >= (saidaDoAgenteMs.get(agente.id) ?? Number.POSITIVE_INFINITY)
+          ? []
+          : [{ id: agente.id, lado: agente.lado, x: valor(k * 2), y: valor(k * 2 + 1) }],
+      ),
       bola: { x: valor(agentes.length * 2), y: valor(agentes.length * 2 + 1) },
     };
   };
