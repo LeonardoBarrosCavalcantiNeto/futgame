@@ -325,7 +325,7 @@ export function gerarPackDesenvolvimento(seed = 1): Pack {
     criarClube(dados, "Série A", reputacaoDoClube(i, 85, 62, aleatorio), aleatorio, nomesUsados),
   );
   const serieB = SERIE_B.map((dados, i) =>
-    criarClube(dados, "Série B", reputacaoDoClube(i, 60, 38, aleatorio), aleatorio, nomesUsados),
+    criarClube(dados, "Série B", reputacaoDoClube(i, 72, 54, aleatorio), aleatorio, nomesUsados),
   );
 
   return {

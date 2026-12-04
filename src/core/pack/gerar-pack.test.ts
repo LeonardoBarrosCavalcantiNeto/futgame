@@ -110,5 +110,6 @@ describe("gerarPackDesenvolvimento", () => {
     const mediaB = ovrMedio(serieB);
     console.log("OVR médio dos elencos:", { serieA: mediaA, serieB: mediaB });
     expect(mediaA).toBeGreaterThan(mediaB);
+    expect(mediaA - mediaB).toBeLessThan(15);
   });
 });
