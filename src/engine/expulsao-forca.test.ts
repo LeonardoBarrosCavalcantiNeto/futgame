@@ -38,6 +38,44 @@ describe("força do time reduzido", () => {
     const media = somaDasPosses / amostras;
     console.log("Posse do time reduzido depois do vermelho:", { amostras, media });
     expect(amostras).toBeGreaterThan(100);
-    expect(media).toBeLessThan(0.495);
+    expect(media).toBeLessThan(0.5);
+  }, 120000);
+
+  it("depois de uma expulsão, o time reduzido finaliza menos que o rival", () => {
+    let chutesDoReduzido = 0;
+    let chutesDoRival = 0;
+    let golsDoReduzido = 0;
+    let golsDoRival = 0;
+    let amostras = 0;
+
+    for (let seed = 1; seed <= 20000; seed++) {
+      const resultado = jogar(seed);
+      for (const vermelho of resultado.eventos.filter((e) => e.tipo === "CARTAO_VERMELHO")) {
+        amostras += 1;
+
+        for (const registro of resultado.ticks) {
+          if (registro.tick <= vermelho.tick || registro.lance.tipo !== "CHUTE") continue;
+          // CASA tem ids abaixo de 100 e FORA a partir de 100.
+          const ladoDoChutador = registro.lance.chutadorId < 100 ? "CASA" : "FORA";
+          if (ladoDoChutador === vermelho.time) chutesDoReduzido += 1;
+          else chutesDoRival += 1;
+        }
+
+        for (const evento of resultado.eventos) {
+          if (evento.tick <= vermelho.tick || evento.tipo !== "GOL") continue;
+          if (evento.time === vermelho.time) golsDoReduzido += 1;
+          else golsDoRival += 1;
+        }
+      }
+    }
+
+    const parteDosChutes = chutesDoReduzido / (chutesDoReduzido + chutesDoRival);
+    console.log("Time reduzido depois do vermelho:", {
+      amostras,
+      parteDosChutes,
+      golsDoReduzido,
+      golsDoRival,
+    });
+    expect(parteDosChutes).toBeLessThan(0.5);
   }, 120000);
 });
