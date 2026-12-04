@@ -1,9 +1,11 @@
 import { Aleatorio } from "../core/aleatorio";
+import { jogadoresEmCampo } from "./em-campo";
 import { criarDisciplina, sortearFalta } from "./faltas";
 import { resolverFinalizacao } from "./finalizacao";
 import { calcularForca } from "./forca-time";
 import {
   adversario,
+  expulsosDo,
   resolverTick,
   sortearPortador,
   type ContextoTick,
@@ -36,15 +38,22 @@ function criarEvento(
 }
 
 function saidaDeBola(lado: Lado, contexto: ContextoTick): EstadoBola {
-  const portador = sortearPortador(contexto.escalacoes[lado], "MEIO", contexto.aleatorio);
+  const portador = sortearPortador(
+    contexto.escalacoes[lado],
+    "MEIO",
+    contexto.aleatorio,
+    expulsosDo(contexto),
+  );
   return { posse: lado, zona: "MEIO", jogadorComBolaId: portador.id };
 }
 
 export function simularPartida(casa: Escalacao, fora: Escalacao, seed: number): ResultadoPartida {
+  const disciplina = criarDisciplina();
   const contexto: ContextoTick = {
     escalacoes: { CASA: casa, FORA: fora },
     forcas: { CASA: calcularForca(casa), FORA: calcularForca(fora) },
     aleatorio: new Aleatorio(seed),
+    expulsos: disciplina.expulsos,
   };
 
   const placar = { casa: 0, fora: 0 };
@@ -54,8 +63,6 @@ export function simularPartida(casa: Escalacao, fora: Escalacao, seed: number): 
     CASA: estatisticasVazias(),
     FORA: estatisticasVazias(),
   };
-  const disciplina = criarDisciplina();
-
   let estado = saidaDeBola("CASA", contexto);
 
   for (let tick = 0; tick < TICKS_POR_PARTIDA; tick++) {
@@ -70,6 +77,9 @@ export function simularPartida(casa: Escalacao, fora: Escalacao, seed: number): 
         eventos.push(criarEvento(tick, faltoso, ocorrencia.tipo, ocorrencia.jogadorId));
       }
       estatisticas[faltoso].faltas += 1;
+      if (ocorrencias.some((o) => o.tipo === "CARTAO_VERMELHO")) {
+        contexto.forcas[faltoso] = calcularForca(contexto.escalacoes[faltoso], disciplina.expulsos);
+      }
 
       const autorId = ocorrencias.find((o) => o.tipo === "FALTA")?.jogadorId ?? -1;
       ticks.push({
@@ -92,7 +102,10 @@ export function simularPartida(casa: Escalacao, fora: Escalacao, seed: number): 
       const atacante = estado.posse;
       const defensor = adversario(atacante);
       const chutadorId = estado.jogadorComBolaId;
-      const goleiroId = contexto.escalacoes[defensor].titulares[0]?.id ?? null;
+      const goleiroId =
+        jogadoresEmCampo(contexto.escalacoes[defensor], disciplina.expulsos).find(
+          ({ vaga }) => vaga.posicao === "GOL",
+        )?.jogador.id ?? null;
       const chute = resolverFinalizacao(estado, contexto);
 
       estatisticas[atacante].finalizacoes += 1;
