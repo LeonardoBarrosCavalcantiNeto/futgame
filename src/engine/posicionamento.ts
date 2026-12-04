@@ -1,4 +1,5 @@
-import { FORMACOES, type Ponto, type Vaga } from "./formacoes";
+import { jogadoresEmCampo } from "./em-campo";
+import type { Ponto, Vaga } from "./formacoes";
 import { adversario } from "./tick";
 import type { Escalacao, Lado, RegistroTick, Zona } from "./tipos-partida";
 
@@ -37,6 +38,7 @@ function posicaoNoCampo(lado: Lado, vaga: Vaga, deslocamento: number): Ponto {
 export function calcularPosicoes(
   registro: Pick<RegistroTick, "posse" | "zona" | "jogadorComBolaId">,
   escalacoes: Record<Lado, Escalacao>,
+  expulsos: ReadonlySet<number> = new Set(),
 ): PosicoesTick {
   const ancora = X_DA_ZONA[registro.zona];
   const deslocamentos: Record<Lado, number> = {
@@ -46,14 +48,10 @@ export function calcularPosicoes(
 
   const jogadores: JogadorPosicionado[] = [];
   for (const lado of ["CASA", "FORA"] as const) {
-    const escalacao = escalacoes[lado];
-    const vagas = FORMACOES[escalacao.formacao];
-    escalacao.titulares.forEach((jogador, indice) => {
-      const vaga = vagas[indice];
-      if (!vaga) return;
+    for (const { jogador, vaga } of jogadoresEmCampo(escalacoes[lado], expulsos)) {
       const ponto = posicaoNoCampo(lado, vaga, deslocamentos[lado]);
       jogadores.push({ id: jogador.id, lado, x: ponto.x, y: ponto.y });
-    });
+    }
   }
 
   const portador = jogadores.find((jogador) => jogador.id === registro.jogadorComBolaId);
