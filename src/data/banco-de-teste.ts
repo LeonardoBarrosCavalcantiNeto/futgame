@@ -1,0 +1,48 @@
+import initSqlJs, { type SqlValue } from "sql.js";
+import schemaInicial from "../../src-tauri/migrations/001_schema_inicial.sql?raw";
+import clubeCompeticao from "../../src-tauri/migrations/002_clube_competicao.sql?raw";
+import atributosOpcionais from "../../src-tauri/migrations/003_atributos_opcionais.sql?raw";
+import type { Banco } from "./banco";
+
+/** Mesmas migrações do app (src-tauri/migrations), na mesma ordem. */
+const MIGRACOES = [schemaInicial, clubeCompeticao, atributosOpcionais];
+
+/** O plugin do Tauri usa $1, $2...; o SQLite aceita os mesmos números como ?1, ?2. */
+function paraNumerados(sql: string): string {
+  return sql.replace(/\$(\d+)/g, "?$1");
+}
+
+/** SQLite em memória, com as migrações reais e chaves estrangeiras ligadas, só para testes. */
+export async function criarBancoDeTeste(): Promise<Banco> {
+  const SQL = await initSqlJs();
+  const db = new SQL.Database();
+  db.run("PRAGMA foreign_keys = ON");
+  for (const migracao of MIGRACOES) {
+    db.exec(migracao);
+  }
+
+  return {
+    async execute(sql, parametros = []) {
+      db.run(paraNumerados(sql), parametros as SqlValue[]);
+      const idInserido = db.exec("SELECT last_insert_rowid()")[0]?.values[0]?.[0];
+      return {
+        rowsAffected: db.getRowsModified(),
+        lastInsertId: typeof idInserido === "number" ? idInserido : undefined,
+      };
+    },
+
+    async select<T>(sql: string, parametros: unknown[] = []): Promise<T> {
+      const consulta = db.prepare(paraNumerados(sql));
+      try {
+        consulta.bind(parametros as SqlValue[]);
+        const linhas: Record<string, SqlValue>[] = [];
+        while (consulta.step()) {
+          linhas.push(consulta.getAsObject());
+        }
+        return linhas as T;
+      } finally {
+        consulta.free();
+      }
+    },
+  };
+}
