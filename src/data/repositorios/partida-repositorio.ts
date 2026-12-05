@@ -1,4 +1,5 @@
 import type { NovaPartida, Partida, StatusPartida } from "../../core/modelos/partida";
+import type { EventoGravado, ResultadoParaGravar } from "../../core/modelos/resultado-partida";
 import type { Banco } from "../banco";
 
 /** Partidas por INSERT: 100 linhas x 5 parâmetros, bem abaixo do limite de variáveis do SQLite. */
@@ -15,6 +16,13 @@ interface LinhaPartida {
   gols_visitante: number | null;
   status: StatusPartida;
   seed: number | null;
+}
+
+interface LinhaEvento {
+  minuto: number;
+  tipo: EventoGravado["tipo"];
+  jogador_id: number | null;
+  clube_id: number;
 }
 
 function paraPartida(linha: LinhaPartida): Partida {
@@ -85,7 +93,69 @@ export function criarPartidaRepositorio(obterBanco: () => Promise<Banco>) {
     return linhas[0] ? paraPartida(linhas[0]) : null;
   }
 
-  return { inserirCalendario, listarDaRodada, listarDaTemporada, buscarPorId };
+  /**
+   * Grava o resultado: primeiro os eventos e, por último, o status FINALIZADA, que "confirma" a gravação.
+   * Se algo falhar no meio, a partida continua AGENDADA e dá para tentar de novo sem duplicar eventos.
+   */
+  async function registrarResultado(
+    partidaId: number,
+    resultado: ResultadoParaGravar,
+  ): Promise<void> {
+    const partida = await buscarPorId(partidaId);
+    if (!partida) throw new Error(`A partida ${partidaId} não existe.`);
+    if (partida.status === "FINALIZADA") {
+      throw new Error(`A partida ${partidaId} já tem resultado.`);
+    }
+
+    const banco = await obterBanco();
+    await banco.execute("DELETE FROM eventos_partida WHERE partida_id = $1", [partidaId]);
+
+    for (let inicio = 0; inicio < resultado.eventos.length; inicio += TAMANHO_DO_LOTE) {
+      const lote = resultado.eventos.slice(inicio, inicio + TAMANHO_DO_LOTE);
+      const parametros: unknown[] = [];
+      const linhas = lote.map((evento, k) => {
+        const base = k * 5;
+        parametros.push(partidaId, evento.minuto, evento.tipo, evento.jogadorId, evento.clubeId);
+        return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5})`;
+      });
+      await banco.execute(
+        `INSERT INTO eventos_partida (partida_id, minuto, tipo, jogador_id, clube_id)
+         VALUES ${linhas.join(", ")}`,
+        parametros,
+      );
+    }
+
+    await banco.execute(
+      `UPDATE partidas
+       SET gols_mandante = $1, gols_visitante = $2, seed = $3, status = 'FINALIZADA'
+       WHERE id = $4`,
+      [resultado.golsMandante, resultado.golsVisitante, resultado.seed, partidaId],
+    );
+  }
+
+  async function listarEventos(partidaId: number): Promise<EventoGravado[]> {
+    const banco = await obterBanco();
+    const linhas = await banco.select<LinhaEvento[]>(
+      `SELECT minuto, tipo, jogador_id, clube_id FROM eventos_partida
+       WHERE partida_id = $1 ORDER BY minuto, id`,
+      [partidaId],
+    );
+    return linhas.map((linha) => ({
+      minuto: linha.minuto,
+      tipo: linha.tipo,
+      jogadorId: linha.jogador_id,
+      clubeId: linha.clube_id,
+    }));
+  }
+
+  return {
+    inserirCalendario,
+    listarDaRodada,
+    listarDaTemporada,
+    buscarPorId,
+    registrarResultado,
+    listarEventos,
+  };
 }
 
 export type PartidaRepositorio = ReturnType<typeof criarPartidaRepositorio>;
