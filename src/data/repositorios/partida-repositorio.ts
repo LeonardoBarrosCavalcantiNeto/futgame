@@ -1,4 +1,5 @@
 import type { NovaPartida, Partida, StatusPartida } from "../../core/modelos/partida";
+import type { ResultadoJogo } from "../../core/competicoes/classificacao";
 import type { EventoGravado, ResultadoParaGravar } from "../../core/modelos/resultado-partida";
 import type { Banco } from "../banco";
 
@@ -133,6 +134,40 @@ export function criarPartidaRepositorio(obterBanco: () => Promise<Banco>) {
     );
   }
 
+  /** Resultados das partidas já finalizadas, no formato que a classificação espera. */
+  async function listarResultados(temporadaId: number): Promise<ResultadoJogo[]> {
+    const banco = await obterBanco();
+    const linhas = await banco.select<
+      {
+        mandante_id: number;
+        visitante_id: number;
+        gols_mandante: number;
+        gols_visitante: number;
+      }[]
+    >(
+      `SELECT mandante_id, visitante_id, gols_mandante, gols_visitante FROM partidas
+       WHERE temporada_id = $1 AND status = 'FINALIZADA' ORDER BY rodada, id`,
+      [temporadaId],
+    );
+    return linhas.map((linha) => ({
+      casa: linha.mandante_id,
+      fora: linha.visitante_id,
+      golsCasa: linha.gols_mandante,
+      golsFora: linha.gols_visitante,
+    }));
+  }
+
+  /** Menor rodada que ainda tem partida agendada, ou null se a temporada acabou. */
+  async function proximaRodadaPendente(temporadaId: number): Promise<number | null> {
+    const banco = await obterBanco();
+    const linhas = await banco.select<{ rodada: number | null }[]>(
+      `SELECT MIN(rodada) AS rodada FROM partidas
+       WHERE temporada_id = $1 AND status = 'AGENDADA'`,
+      [temporadaId],
+    );
+    return linhas[0]?.rodada ?? null;
+  }
+
   async function listarEventos(partidaId: number): Promise<EventoGravado[]> {
     const banco = await obterBanco();
     const linhas = await banco.select<LinhaEvento[]>(
@@ -155,6 +190,8 @@ export function criarPartidaRepositorio(obterBanco: () => Promise<Banco>) {
     buscarPorId,
     registrarResultado,
     listarEventos,
+    listarResultados,
+    proximaRodadaPendente,
   };
 }
 
