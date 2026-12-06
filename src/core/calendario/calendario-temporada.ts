@@ -1,0 +1,136 @@
+import type { Rodada } from "../competicoes/round-robin";
+import type { NovaPartida } from "../modelos/partida";
+import { adicionarDias, compararDatas, montarData, primeiroDiaDaSemanaDoMes } from "./datas";
+
+export type TipoEventoCalendario = "JANELA_ABRE" | "JANELA_FECHA" | "RODADA" | "FIM_TEMPORADA";
+
+export interface EventoCalendario {
+  data: string;
+  tipo: TipoEventoCalendario;
+  /** Só nos eventos do tipo RODADA. */
+  rodada?: number;
+}
+
+export interface JanelaTransferencias {
+  inicio: string;
+  fim: string;
+}
+
+export interface CalendarioTemporada {
+  ano: number;
+  inicio: string;
+  fim: string;
+  datasDasRodadas: readonly string[];
+  janelas: readonly JanelaTransferencias[];
+}
+
+const DOMINGO = 0;
+const MES_DA_PRIMEIRA_RODADA = 4;
+const DIAS_ENTRE_RODADAS = 7;
+
+const ORDEM_DO_TIPO: Record<TipoEventoCalendario, number> = {
+  JANELA_ABRE: 0,
+  JANELA_FECHA: 1,
+  RODADA: 2,
+  FIM_TEMPORADA: 3,
+};
+
+/**
+ * Calendário de uma temporada de liga: rodadas aos domingos, a cada 7 dias, a partir do primeiro
+ * domingo de abril, todos os jogos da rodada no mesmo dia. Janelas de transferência: 1/jan a 31/mar
+ * e 1/jul a 31/ago. A temporada vai de 1/jan a 31/dez.
+ */
+export function criarCalendarioDaTemporada(
+  ano: number,
+  quantidadeDeRodadas: number,
+): CalendarioTemporada {
+  if (!Number.isInteger(quantidadeDeRodadas) || quantidadeDeRodadas < 1) {
+    throw new Error("A temporada precisa de pelo menos uma rodada.");
+  }
+
+  const primeira = primeiroDiaDaSemanaDoMes(ano, MES_DA_PRIMEIRA_RODADA, DOMINGO);
+  const datasDasRodadas = Array.from({ length: quantidadeDeRodadas }, (_, indice) =>
+    adicionarDias(primeira, indice * DIAS_ENTRE_RODADAS),
+  );
+
+  const fim = montarData(ano, 12, 31);
+  const ultima = datasDasRodadas[datasDasRodadas.length - 1] ?? primeira;
+  if (compararDatas(ultima, fim) >= 0) {
+    throw new Error(`${quantidadeDeRodadas} rodadas não cabem na temporada de ${ano}.`);
+  }
+
+  return {
+    ano,
+    inicio: montarData(ano, 1, 1),
+    fim,
+    datasDasRodadas,
+    janelas: [
+      { inicio: montarData(ano, 1, 1), fim: montarData(ano, 3, 31) },
+      { inicio: montarData(ano, 7, 1), fim: montarData(ano, 8, 31) },
+    ],
+  };
+}
+
+export function janelaDeTransferenciasAberta(
+  calendario: CalendarioTemporada,
+  data: string,
+): boolean {
+  return calendario.janelas.some(
+    (janela) => compararDatas(data, janela.inicio) >= 0 && compararDatas(data, janela.fim) <= 0,
+  );
+}
+
+/** Data da rodada (numeradas a partir de 1). */
+export function dataDaRodada(calendario: CalendarioTemporada, rodada: number): string {
+  const data = Number.isInteger(rodada) ? calendario.datasDasRodadas[rodada - 1] : undefined;
+  if (data === undefined) throw new Error(`A rodada ${rodada} não existe nesta temporada.`);
+  return data;
+}
+
+/** Todos os eventos da temporada em ordem de data (no mesmo dia: janela abre, janela fecha, rodada, fim). */
+export function eventosDoCalendario(calendario: CalendarioTemporada): EventoCalendario[] {
+  const eventos: EventoCalendario[] = [];
+  for (const janela of calendario.janelas) {
+    eventos.push({ data: janela.inicio, tipo: "JANELA_ABRE" });
+    eventos.push({ data: janela.fim, tipo: "JANELA_FECHA" });
+  }
+  calendario.datasDasRodadas.forEach((data, indice) => {
+    eventos.push({ data, tipo: "RODADA", rodada: indice + 1 });
+  });
+  eventos.push({ data: calendario.fim, tipo: "FIM_TEMPORADA" });
+
+  return eventos.sort(
+    (a, b) => compararDatas(a.data, b.data) || ORDEM_DO_TIPO[a.tipo] - ORDEM_DO_TIPO[b.tipo],
+  );
+}
+
+/** Primeiro evento com data depois da data informada, ou null se não há mais nenhum. */
+export function proximoEvento(
+  calendario: CalendarioTemporada,
+  dataAtual: string,
+): EventoCalendario | null {
+  return (
+    eventosDoCalendario(calendario).find((evento) => compararDatas(evento.data, dataAtual) > 0) ??
+    null
+  );
+}
+
+/** Transforma as rodadas do round-robin nas partidas a agendar, cada rodada na data do calendário. */
+export function montarPartidasDaTemporada(
+  rodadas: readonly Rodada[],
+  calendario: CalendarioTemporada,
+): NovaPartida[] {
+  if (rodadas.length !== calendario.datasDasRodadas.length) {
+    throw new Error(
+      `A tabela tem ${rodadas.length} rodadas, mas o calendário tem ${calendario.datasDasRodadas.length} datas.`,
+    );
+  }
+  return rodadas.flatMap((rodada, indice) =>
+    rodada.map((confronto) => ({
+      rodada: indice + 1,
+      data: dataDaRodada(calendario, indice + 1),
+      mandanteId: confronto.casa,
+      visitanteId: confronto.fora,
+    })),
+  );
+}
