@@ -1,3 +1,4 @@
+import type { Banco } from "../banco";
 import { getDb } from "../db";
 import type { Jogador, Pe, Posicao } from "../../core/modelos/jogador";
 
@@ -82,8 +83,8 @@ function paraJogador(linha: LinhaJogador): Jogador {
 }
 
 export const jogadorRepositorio = {
-  async listarPorClube(clubeId: number): Promise<Jogador[]> {
-    const db = await getDb();
+  async listarPorClube(clubeId: number, banco?: Banco): Promise<Jogador[]> {
+    const db = banco ?? (await getDb());
     const linhas = await db.select<LinhaJogador[]>(
       `SELECT j.id, j.nome, j.data_nascimento, j.nacionalidade, j.posicao, j.pe, j.potencial,
               a.ritmo, a.finalizacao, a.passe, a.drible, a.defesa, a.fisico,

@@ -1,3 +1,4 @@
+import type { Banco } from "./banco";
 import { getDb } from "./db";
 import type { Pack } from "../core/pack/schema-pack";
 import { contratoDoJogador } from "../core/pack/contrato-padrao";
@@ -9,8 +10,10 @@ export interface ResumoImportacao {
 }
 
 export async function importarPack(pack: Pack): Promise<ResumoImportacao> {
-  const db = await getDb();
+  return importarPackNoBanco(await getDb(), pack);
+}
 
+export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<ResumoImportacao> {
   const nomes = pack.competicoes.map((c) => c.nome);
   const marcadores = nomes.map((_, i) => `$${i + 1}`).join(",");
   const existentes = await db.select<{ nome: string }[]>(
