@@ -1,0 +1,106 @@
+import {
+  criarCalendarioDaTemporada,
+  proximoEvento,
+  type EventoCalendario,
+} from "../core/calendario/calendario-temporada";
+import { compararDatas } from "../core/calendario/datas";
+import type { Competicao } from "../core/modelos/competicao";
+import type { Partida } from "../core/modelos/partida";
+import { jogarRodada, type EscalacaoDoClube, type ResumoDaPartida } from "./servico-rodada";
+import type { RepositoriosDaTemporada, TemporadaIniciada } from "./servico-temporada";
+
+export interface ResultadoDoAvanco {
+  dataAnterior: string;
+  data: string;
+  evento: EventoCalendario;
+  /** Partidas simuladas, por liga (só quando o evento é uma rodada). */
+  rodadas: { competicao: Competicao; resumos: ResumoDaPartida[] }[];
+  /** Partida do clube do jogador que ainda precisa ser jogada (só quando o evento é uma rodada). */
+  partidaDoTreinador: Partida | null;
+}
+
+/** Recarrega as temporadas já criadas do ano (o calendário é refeito a partir do número de clubes). */
+export async function carregarTemporadas(
+  repositorios: RepositoriosDaTemporada,
+  ano: number,
+): Promise<TemporadaIniciada[]> {
+  const { competicoes, temporadas } = repositorios;
+  const ligas = (await competicoes.listar()).filter((competicao) => competicao.tipo === "LIGA");
+
+  const carregadas: TemporadaIniciada[] = [];
+  for (const competicao of ligas) {
+    const temporada = await temporadas.buscar(competicao.id, ano);
+    if (!temporada) throw new Error(`A temporada ${ano} de ${competicao.nome} não foi iniciada.`);
+    const clubes = await competicoes.listarIdsDosClubes(competicao.id);
+    const calendario = criarCalendarioDaTemporada(ano, (clubes.length - 1) * 2);
+    carregadas.push({ competicao, temporada, calendario });
+  }
+  return carregadas;
+}
+
+/** Partida do clube que já devia ter sido jogada (data até hoje) e continua agendada. */
+export async function partidaPendenteDoTreinador(
+  repositorios: RepositoriosDaTemporada,
+  temporadas: readonly TemporadaIniciada[],
+  clubeId: number,
+  dataAtual: string,
+): Promise<Partida | null> {
+  const { partidas } = repositorios;
+  for (const { temporada } of temporadas) {
+    const rodada = await partidas.proximaRodadaPendente(temporada.id);
+    if (rodada === null) continue;
+    const daRodada = await partidas.listarDaRodada(temporada.id, rodada);
+    const pendente = daRodada.find(
+      (partida) =>
+        partida.status === "AGENDADA" &&
+        (partida.mandanteId === clubeId || partida.visitanteId === clubeId) &&
+        compararDatas(partida.data, dataAtual) <= 0,
+    );
+    if (pendente) return pendente;
+  }
+  return null;
+}
+
+/**
+ * Leva o jogo ao próximo evento do calendário. Numa rodada, simula as duas ligas em modo rápido,
+ * menos a partida do clube do jogador. Quem chama grava a data nova no save.
+ */
+export async function avancar(
+  repositorios: RepositoriosDaTemporada,
+  escalacaoDoClube: EscalacaoDoClube,
+  temporadas: readonly TemporadaIniciada[],
+  clubeId: number,
+  dataAtual: string,
+): Promise<ResultadoDoAvanco> {
+  if (await partidaPendenteDoTreinador(repositorios, temporadas, clubeId, dataAtual)) {
+    throw new Error("Jogue a partida do seu clube antes de avançar.");
+  }
+
+  const calendario = temporadas[0]?.calendario;
+  if (!calendario) throw new Error("Não há temporada em andamento.");
+  const evento = proximoEvento(calendario, dataAtual);
+  if (!evento) throw new Error("A temporada acabou: não há próximo compromisso.");
+
+  const rodadas: ResultadoDoAvanco["rodadas"] = [];
+  let partidaDoTreinador: Partida | null = null;
+  if (evento.tipo === "RODADA" && evento.rodada !== undefined) {
+    for (const { competicao, temporada } of temporadas) {
+      const resumos = await jogarRodada(
+        repositorios,
+        escalacaoDoClube,
+        temporada.id,
+        evento.rodada,
+        { exceto: clubeId },
+      );
+      rodadas.push({ competicao, resumos });
+    }
+    partidaDoTreinador = await partidaPendenteDoTreinador(
+      repositorios,
+      temporadas,
+      clubeId,
+      evento.data,
+    );
+  }
+
+  return { dataAnterior: dataAtual, data: evento.data, evento, rodadas, partidaDoTreinador };
+}
