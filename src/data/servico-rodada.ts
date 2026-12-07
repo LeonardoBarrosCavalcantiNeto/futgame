@@ -1,0 +1,125 @@
+import type { Partida } from "../core/modelos/partida";
+import type { StatusTemporada } from "../core/modelos/temporada";
+import { resultadoParaGravar } from "../engine/eventos-para-gravar";
+import { sementeDaPartida } from "../engine/semente-da-partida";
+import { simularPartidaRapida } from "../engine/simulacao-rapida";
+import type { Escalacao, ResultadoPartida } from "../engine/tipos-partida";
+import type { RepositoriosDaTemporada } from "./servico-temporada";
+
+/** Como o serviço obtém a escalação de um clube (no app vem do banco; depois, da tática do jogador). */
+export type EscalacaoDoClube = (clubeId: number) => Promise<Escalacao>;
+
+export interface ResumoDaPartida {
+  partidaId: number;
+  mandanteId: number;
+  visitanteId: number;
+  golsMandante: number;
+  golsVisitante: number;
+}
+
+export interface OpcoesDaRodada {
+  /** Clube cuja partida o jogador vai ver em 2D: fica de fora e continua agendada. */
+  exceto?: number;
+}
+
+type ResultadoGravavel = Pick<ResultadoPartida, "placar" | "eventos">;
+
+/** NAO_INICIADA sem resultados, EM_ANDAMENTO com resultados e ENCERRADA sem partidas pendentes. */
+export async function atualizarStatusDaTemporada(
+  repositorios: RepositoriosDaTemporada,
+  temporadaId: number,
+): Promise<StatusTemporada> {
+  const { partidas, temporadas } = repositorios;
+  let status: StatusTemporada;
+  if ((await partidas.proximaRodadaPendente(temporadaId)) === null) {
+    status = "ENCERRADA";
+  } else if ((await partidas.listarResultados(temporadaId)).length > 0) {
+    status = "EM_ANDAMENTO";
+  } else {
+    status = "NAO_INICIADA";
+  }
+  await temporadas.atualizarStatus(temporadaId, status);
+  return status;
+}
+
+async function gravar(
+  repositorios: RepositoriosDaTemporada,
+  partida: Partida,
+  resultado: ResultadoGravavel,
+  seed: number,
+): Promise<void> {
+  await repositorios.partidas.registrarResultado(
+    partida.id,
+    resultadoParaGravar(resultado, partida.mandanteId, partida.visitanteId, seed),
+  );
+}
+
+/** Grava o resultado de uma partida já jogada, por exemplo a que o jogador viu em 2D. */
+export async function gravarResultadoDaPartida(
+  repositorios: RepositoriosDaTemporada,
+  partida: Partida,
+  resultado: ResultadoGravavel,
+  seed: number,
+): Promise<void> {
+  await gravar(repositorios, partida, resultado, seed);
+  await atualizarStatusDaTemporada(repositorios, partida.temporadaId);
+}
+
+/**
+ * Joga a próxima rodada pendente em modo rápido e grava resultados e eventos.
+ * Com `exceto`, a partida desse clube fica de fora e continua agendada.
+ */
+export async function jogarRodada(
+  repositorios: RepositoriosDaTemporada,
+  escalacaoDoClube: EscalacaoDoClube,
+  temporadaId: number,
+  rodada: number,
+  opcoes: OpcoesDaRodada = {},
+): Promise<ResumoDaPartida[]> {
+  const { partidas } = repositorios;
+
+  const pendente = await partidas.proximaRodadaPendente(temporadaId);
+  if (pendente !== rodada) {
+    throw new Error(
+      `A próxima rodada a jogar é a ${pendente ?? "nenhuma (a temporada acabou)"}, não a ${rodada}.`,
+    );
+  }
+
+  const daRodada = await partidas.listarDaRodada(temporadaId, rodada);
+  const jogos = daRodada.filter(
+    (partida) =>
+      partida.status === "AGENDADA" &&
+      partida.mandanteId !== opcoes.exceto &&
+      partida.visitanteId !== opcoes.exceto,
+  );
+
+  const escalacoes = new Map<number, Escalacao>();
+  const obter = async (clubeId: number): Promise<Escalacao> => {
+    const guardada = escalacoes.get(clubeId);
+    if (guardada) return guardada;
+    const nova = await escalacaoDoClube(clubeId);
+    escalacoes.set(clubeId, nova);
+    return nova;
+  };
+
+  const resumos: ResumoDaPartida[] = [];
+  for (const partida of jogos) {
+    const seed = sementeDaPartida(partida.id);
+    const resultado = simularPartidaRapida(
+      await obter(partida.mandanteId),
+      await obter(partida.visitanteId),
+      seed,
+    );
+    await gravar(repositorios, partida, resultado, seed);
+    resumos.push({
+      partidaId: partida.id,
+      mandanteId: partida.mandanteId,
+      visitanteId: partida.visitanteId,
+      golsMandante: resultado.placar.casa,
+      golsVisitante: resultado.placar.fora,
+    });
+  }
+
+  await atualizarStatusDaTemporada(repositorios, temporadaId);
+  return resumos;
+}
