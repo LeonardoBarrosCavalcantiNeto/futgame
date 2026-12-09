@@ -1,0 +1,119 @@
+import type { Partida } from "../core/modelos/partida";
+import type { Save } from "../core/modelos/save";
+import type { Pack } from "../core/pack/schema-pack";
+import { montarEscalacao } from "../engine/montar-escalacao";
+import type { ResultadoPartida } from "../engine/tipos-partida";
+import { getDb } from "./db";
+import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
+import {
+  avancar,
+  carregarTemporadas,
+  partidaPendenteDoTreinador,
+  type ResultadoDoAvanco,
+} from "./servico-avanco";
+import { carregarJogo, recomecarJogo, salvarJogo } from "./servico-jogo";
+import { gravarResultadoDaPartida, type EscalacaoDoClube } from "./servico-rodada";
+import {
+  criarRepositoriosDaTemporada,
+  iniciarTemporada,
+  type RepositoriosDaTemporada,
+  type TemporadaIniciada,
+} from "./servico-temporada";
+
+export interface Carreira {
+  save: Save;
+  clubeId: number;
+  temporadas: TemporadaIniciada[];
+}
+
+/** Repositórios ligados ao banco do slot ativo. */
+export const repositoriosDoJogo: RepositoriosDaTemporada = criarRepositoriosDaTemporada(getDb);
+
+/** Escalação automática 4-3-3 de qualquer clube, lida do banco (a edição vem no Marco 3). */
+export const escalacaoDoClubeNoBanco: EscalacaoDoClube = async (clubeId) =>
+  montarEscalacao(await jogadorRepositorio.listarPorClube(clubeId), "4-3-3", clubeId);
+
+export function anoDaData(data: string): number {
+  const ano = Number(data.slice(0, 4));
+  if (!/^\d{4}-/.test(data) || !Number.isInteger(ano)) {
+    throw new Error(`Data inválida: "${data}".`);
+  }
+  return ano;
+}
+
+/**
+ * Temporadas do ano da data do jogo: se nenhuma liga tem temporada nesse ano, cria todas
+ * (jogo novo ou virada de ano); se já existem, só recarrega.
+ */
+export async function abrirTemporadas(
+  repositorios: RepositoriosDaTemporada,
+  dataJogo: string,
+  seed: number,
+): Promise<TemporadaIniciada[]> {
+  const ano = anoDaData(dataJogo);
+  const ligas = (await repositorios.competicoes.listar()).filter((c) => c.tipo === "LIGA");
+
+  let existentes = 0;
+  for (const liga of ligas) {
+    if (await repositorios.temporadas.buscar(liga.id, ano)) existentes += 1;
+  }
+  if (existentes === 0) return iniciarTemporada(repositorios, ano, seed);
+  return carregarTemporadas(repositorios, ano);
+}
+
+async function abrirCarreira(save: Save): Promise<Carreira> {
+  if (save.clubeId === null) throw new Error("O save não tem clube.");
+  const temporadas = await abrirTemporadas(repositoriosDoJogo, save.dataJogo, Date.now() % 2 ** 32);
+  return { save, clubeId: save.clubeId, temporadas };
+}
+
+/** Jogo novo no slot (apaga o que houver nele) com a temporada inicial já criada. */
+export async function iniciarCarreira(
+  slot: number,
+  pack: Pack,
+  nomeTreinador: string,
+  nomeClube: string,
+): Promise<Carreira> {
+  return abrirCarreira(await recomecarJogo(slot, pack, nomeTreinador, nomeClube));
+}
+
+export async function carregarCarreira(slot: number): Promise<Carreira> {
+  return abrirCarreira(await carregarJogo(slot));
+}
+
+/** Avança até o próximo compromisso e grava a data nova no save. */
+export async function avancarCarreira(
+  carreira: Carreira,
+): Promise<{ carreira: Carreira; avanco: ResultadoDoAvanco }> {
+  const avanco = await avancar(
+    repositoriosDoJogo,
+    escalacaoDoClubeNoBanco,
+    carreira.temporadas,
+    carreira.clubeId,
+    carreira.save.dataJogo,
+  );
+  await salvarJogo(avanco.data);
+  return {
+    carreira: { ...carreira, save: { ...carreira.save, dataJogo: avanco.data } },
+    avanco,
+  };
+}
+
+/** Partida do clube do jogador que já devia ter sido jogada e continua agendada. */
+export function partidaPendenteDaCarreira(carreira: Carreira): Promise<Partida | null> {
+  return partidaPendenteDoTreinador(
+    repositoriosDoJogo,
+    carreira.temporadas,
+    carreira.clubeId,
+    carreira.save.dataJogo,
+  );
+}
+
+/** Grava o resultado da partida que o jogador viu em 2D (a seed é a da partida). */
+export async function gravarPartidaDoTreinador(
+  partida: Partida,
+  resultado: Pick<ResultadoPartida, "placar" | "eventos">,
+  seed: number,
+): Promise<void> {
+  await gravarResultadoDaPartida(repositoriosDoJogo, partida, resultado, seed);
+}

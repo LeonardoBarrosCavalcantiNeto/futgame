@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { gerarPackDesenvolvimento } from "../core/pack/gerar-pack";
+import { criarBancoDeTeste } from "./banco-de-teste";
+import { importarPackNoBanco } from "./importador-pack";
+import { abrirTemporadas, anoDaData } from "./servico-carreira";
+import { criarRepositoriosDaTemporada } from "./servico-temporada";
+
+async function preparar() {
+  const banco = await criarBancoDeTeste();
+  await importarPackNoBanco(banco, gerarPackDesenvolvimento(1));
+  return { banco, repositorios: criarRepositoriosDaTemporada(async () => banco) };
+}
+
+describe("anoDaData", () => {
+  it("lê o ano e recusa datas inválidas", () => {
+    expect(anoDaData("2027-01-01")).toBe(2027);
+    expect(anoDaData("2030-12-31")).toBe(2030);
+    expect(() => anoDaData("abc")).toThrow();
+    expect(() => anoDaData("27-01-01")).toThrow();
+  });
+});
+
+describe("abrirTemporadas", () => {
+  it("em jogo novo, cria as temporadas das duas ligas no ano da data do save", async () => {
+    const { repositorios } = await preparar();
+    const temporadas = await abrirTemporadas(repositorios, "2027-01-01", 1);
+
+    expect(temporadas.map((t) => t.competicao.nome)).toEqual(["Série A", "Série B"]);
+    for (const { temporada, calendario } of temporadas) {
+      expect(temporada.ano).toBe(2027);
+      expect(calendario.ano).toBe(2027);
+      expect(await repositorios.partidas.listarDaTemporada(temporada.id)).toHaveLength(380);
+    }
+  });
+
+  it("ao carregar um jogo existente, devolve as mesmas temporadas sem duplicar nada", async () => {
+    const { repositorios } = await preparar();
+    const criadas = await abrirTemporadas(repositorios, "2027-01-01", 1);
+    const carregadas = await abrirTemporadas(repositorios, "2027-06-15", 2);
+
+    expect(carregadas.map((t) => t.temporada.id)).toEqual(criadas.map((t) => t.temporada.id));
+    for (const { temporada } of carregadas) {
+      expect(await repositorios.partidas.listarDaTemporada(temporada.id)).toHaveLength(380);
+    }
+  });
+
+  it("em outro ano sem temporada, cria as temporadas desse ano", async () => {
+    const { banco, repositorios } = await preparar();
+    const de2027 = await abrirTemporadas(repositorios, "2027-01-01", 1);
+    const de2028 = await abrirTemporadas(repositorios, "2028-01-01", 1);
+
+    expect(de2028[0]?.calendario.ano).toBe(2028);
+    expect(de2028[0]?.temporada.id).not.toBe(de2027[0]?.temporada.id);
+    const total = await banco.select<{ total: number }[]>(
+      "SELECT COUNT(*) AS total FROM temporadas",
+    );
+    expect(total[0]?.total).toBe(4);
+  });
+});
