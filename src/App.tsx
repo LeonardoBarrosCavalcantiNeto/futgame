@@ -1,27 +1,36 @@
 import { useState } from "react";
-import type { Save } from "./core/modelos/save";
+import { proximoEvento } from "./core/calendario/calendario-temporada";
+import type { Partida } from "./core/modelos/partida";
 import { validarPack } from "./core/pack/validar-pack";
-import { jogadorRepositorio } from "./data/repositorios/jogador-repositorio";
-import { recomecarJogo } from "./data/servico-jogo";
-import { montarEscalacao } from "./engine/montar-escalacao";
+import { clubeRepositorio } from "./data/repositorios/clube-repositorio";
+import {
+  avancarCarreira,
+  escalacaoDoClubeNoBanco,
+  gravarPartidaDoTreinador,
+  iniciarCarreira,
+  partidaPendenteDaCarreira,
+  type Carreira,
+} from "./data/servico-carreira";
+import type { ResultadoDoAvanco } from "./data/servico-avanco";
 import type { Escalacao } from "./engine/tipos-partida";
-import packMinimo from "./packs/pack-minimo.json";
+import packDesenvolvimento from "./packs/pack-desenvolvimento.json";
 import { EscalacaoTela } from "./ui/escalacao/EscalacaoTela";
 import { PartidaFluxo } from "./ui/partida/PartidaFluxo";
 import { prepararPartida, type PartidaPronta } from "./ui/partida/preparar-partida";
+import { TelaPrincipal } from "./ui/principal/TelaPrincipal";
 import { SelecaoClube } from "./ui/selecao/SelecaoClube";
 
 const SLOT_MARCO_1 = 1;
-const validacao = validarPack(JSON.stringify(packMinimo));
-
-interface CarreiraIniciada {
-  save: Save;
-  nomeClube: string;
-  escalacao: Escalacao;
-}
+const validacao = validarPack(JSON.stringify(packDesenvolvimento));
 
 function App() {
-  const [carreira, setCarreira] = useState<CarreiraIniciada | null>(null);
+  const [carreira, setCarreira] = useState<Carreira | null>(null);
+  const [nomeClube, setNomeClube] = useState("");
+  const [nomesDosClubes, setNomesDosClubes] = useState<ReadonlyMap<number, string>>(new Map());
+  const [partidaPendente, setPartidaPendente] = useState<Partida | null>(null);
+  const [ultimoAvanco, setUltimoAvanco] = useState<ResultadoDoAvanco | null>(null);
+  const [escalacao, setEscalacao] = useState<Escalacao | null>(null);
+  const [tela, setTela] = useState<"principal" | "escalacao">("principal");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [partida, setPartida] = useState<PartidaPronta | null>(null);
@@ -51,15 +60,55 @@ function App() {
 
   const pack = validacao.pack;
 
-  async function confirmar(nomeTreinador: string, nomeClube: string) {
+  /** Recarrega os dados de tela derivados da carreira (nomes dos clubes e partida pendente). */
+  async function atualizarExtras(daCarreira: Carreira) {
+    const clubes = await clubeRepositorio.listar();
+    setNomesDosClubes(new Map(clubes.map((clube) => [clube.id, clube.nome])));
+    setNomeClube(clubes.find((clube) => clube.id === daCarreira.clubeId)?.nome ?? "");
+    setPartidaPendente(await partidaPendenteDaCarreira(daCarreira));
+  }
+
+  async function confirmar(nomeTreinador: string, nomeClubeEscolhido: string) {
     setOcupado(true);
     setErro(null);
     try {
-      const save = await recomecarJogo(SLOT_MARCO_1, pack, nomeTreinador, nomeClube);
-      if (save.clubeId === null) throw new Error("O save não tem clube.");
-      const elenco = await jogadorRepositorio.listarPorClube(save.clubeId);
-      const escalacao = montarEscalacao(elenco, "4-3-3", save.clubeId);
-      setCarreira({ save, nomeClube, escalacao });
+      const nova = await iniciarCarreira(SLOT_MARCO_1, pack, nomeTreinador, nomeClubeEscolhido);
+      setCarreira(nova);
+      setUltimoAvanco(null);
+      setEscalacao(null);
+      setTela("principal");
+      await atualizarExtras(nova);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function avancar() {
+    if (!carreira) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const { carreira: nova, avanco } = await avancarCarreira(carreira);
+      setCarreira(nova);
+      setUltimoAvanco(avanco);
+      await atualizarExtras(nova);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  /** Carrega a escalação do banco (automática 4-3-3 por enquanto) e abre a tela dela. */
+  async function abrirEscalacao() {
+    if (!carreira) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      setEscalacao(await escalacaoDoClubeNoBanco(carreira.clubeId));
+      setTela("escalacao");
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {
@@ -68,17 +117,48 @@ function App() {
   }
 
   async function jogar() {
-    if (!carreira || carreira.save.clubeId === null) return;
+    if (!carreira) return;
+    if (!partidaPendente) {
+      setErro("Não há partida do seu clube para jogar agora. Avance o calendário.");
+      return;
+    }
     setOcupado(true);
     setErro(null);
     try {
-      setPartida(await prepararPartida(pack, carreira.save.clubeId, carreira.escalacao));
+      const escalacaoAtual = escalacao ?? (await escalacaoDoClubeNoBanco(carreira.clubeId));
+      setPartida(await prepararPartida(partidaPendente, escalacaoAtual));
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {
       setOcupado(false);
     }
   }
+
+  /** Grava a partida do treinador no banco assim que ela termina (antes do resultado abrir). */
+  async function gravarAoTerminar() {
+    if (!carreira || !partida) return;
+    await gravarPartidaDoTreinador(partida.partida, partida.resultado, partida.semente);
+    await atualizarExtras(carreira);
+  }
+
+  async function voltarDaPartida() {
+    setPartida(null);
+    setTela("principal");
+    if (carreira) {
+      try {
+        await atualizarExtras(carreira);
+      } catch (e) {
+        setErro(e instanceof Error ? e.message : String(e));
+      }
+    }
+  }
+
+  const calendario = carreira?.temporadas[0]?.calendario;
+  const proximo = carreira && calendario ? proximoEvento(calendario, carreira.save.dataJogo) : null;
+  const competicaoDaPendente = partidaPendente
+    ? (carreira?.temporadas.find((t) => t.temporada.id === partidaPendente.temporadaId)?.competicao
+        .nome ?? null)
+    : null;
 
   return (
     <main style={estiloPagina}>
@@ -92,17 +172,43 @@ function App() {
             nomes={partida.nomes}
             nomesDosTimes={partida.nomesDosTimes}
             resultado={partida.resultado}
-            onVoltar={() => setPartida(null)}
+            onTerminar={gravarAoTerminar}
+            onVoltar={() => {
+              void voltarDaPartida();
+            }}
           />
-        ) : (
+        ) : tela === "escalacao" && escalacao ? (
           <EscalacaoTela
             nomeTreinador={carreira.save.nomeTreinador}
-            nomeClube={carreira.nomeClube}
-            escalacao={carreira.escalacao}
+            nomeClube={nomeClube}
+            escalacao={escalacao}
             ocupado={ocupado}
             erro={erro}
             onJogar={() => {
               void jogar();
+            }}
+            onVoltar={() => setTela("principal")}
+          />
+        ) : (
+          <TelaPrincipal
+            nomeTreinador={carreira.save.nomeTreinador}
+            nomeClube={nomeClube}
+            dataJogo={carreira.save.dataJogo}
+            proximoEvento={proximo}
+            partidaPendente={partidaPendente}
+            competicaoDaPendente={competicaoDaPendente}
+            ultimoAvanco={ultimoAvanco}
+            nomesDosClubes={nomesDosClubes}
+            ocupado={ocupado}
+            erro={erro}
+            onAvancar={() => {
+              void avancar();
+            }}
+            onJogarPartida={() => {
+              void abrirEscalacao();
+            }}
+            onVerEscalacao={() => {
+              void abrirEscalacao();
             }}
           />
         )

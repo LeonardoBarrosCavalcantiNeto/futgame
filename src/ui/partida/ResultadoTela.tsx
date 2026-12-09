@@ -94,7 +94,7 @@ export function ResultadoTela({ resultado, nomesDosTimes, onVoltar }: ResultadoT
       </div>
 
       <button type="button" onClick={onVoltar} style={{ padding: "10px 16px", fontSize: 16 }}>
-        Voltar à escalação
+        Voltar à tela principal
       </button>
     </div>
   );

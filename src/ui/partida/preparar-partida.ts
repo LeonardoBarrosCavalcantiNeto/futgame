@@ -1,14 +1,16 @@
-import type { Pack } from "../../core/pack/schema-pack";
+import type { Partida } from "../../core/modelos/partida";
 import { clubeRepositorio } from "../../data/repositorios/clube-repositorio";
-import { jogadorRepositorio } from "../../data/repositorios/jogador-repositorio";
+import { escalacaoDoClubeNoBanco } from "../../data/servico-carreira";
 import { criarCena } from "../../engine/cena";
 import { nomesDosJogadores } from "../../engine/descrever-evento";
-import { montarEscalacao } from "../../engine/montar-escalacao";
 import { simularPartida } from "../../engine/partida";
+import { sementeDaPartida } from "../../engine/semente-da-partida";
 import type { Escalacao, EventoPartida, Lado, ResultadoPartida } from "../../engine/tipos-partida";
 import type { EstiloJogador } from "../campo/PartidaCampo";
 
 export interface PartidaPronta {
+  /** Partida do calendário que será jogada (e gravada ao fim). */
+  partida: Partida;
   semente: number;
   cena: ReturnType<typeof criarCena>;
   eventos: EventoPartida[];
@@ -29,44 +31,55 @@ function estilosDoTime(
   ]);
 }
 
-/** Sorteia o adversário, monta as duas escalações e simula a partida (a CASA é o clube do treinador). */
+/**
+ * Monta a partida real do calendário: mandante e visitante de verdade (o clube do treinador pode
+ * ser o visitante), escalação do treinador a que ele montou e a do adversário vinda do banco.
+ * A seed é a oficial da partida, a mesma da simulação rápida da CPU.
+ */
 export async function prepararPartida(
-  pack: Pack,
-  clubeCasaId: number,
-  escalacaoCasa: Escalacao,
+  partida: Partida,
+  escalacaoDoTreinador: Escalacao,
 ): Promise<PartidaPronta> {
-  const clubeCasa = await clubeRepositorio.buscarPorId(clubeCasaId);
-  if (!clubeCasa) throw new Error("Clube do treinador não encontrado no banco.");
-
-  const candidatos = pack.clubes
-    .filter((c) => c.nome !== clubeCasa.nome && c.jogadores.length >= 18)
-    .map((c) => c.nome);
-  if (candidatos.length === 0) {
-    throw new Error("O pack não tem adversário com elenco completo.");
+  if (
+    escalacaoDoTreinador.clubeId !== partida.mandanteId &&
+    escalacaoDoTreinador.clubeId !== partida.visitanteId
+  ) {
+    throw new Error("A escalação não é de nenhum dos clubes desta partida.");
   }
-  const nomeFora = candidatos[Math.floor(Math.random() * candidatos.length)];
 
-  const clubes = await clubeRepositorio.listar();
-  const clubeFora = clubes.find((c) => c.nome === nomeFora);
-  if (!clubeFora) throw new Error(`Adversário "${nomeFora}" não encontrado no banco.`);
+  const clubeMandante = await clubeRepositorio.buscarPorId(partida.mandanteId);
+  if (!clubeMandante) throw new Error("Clube mandante não encontrado no banco.");
+  const clubeVisitante = await clubeRepositorio.buscarPorId(partida.visitanteId);
+  if (!clubeVisitante) throw new Error("Clube visitante não encontrado no banco.");
 
-  const elencoFora = await jogadorRepositorio.listarPorClube(clubeFora.id);
-  const escalacaoFora = montarEscalacao(elencoFora, "4-3-3", clubeFora.id);
+  const escalacaoMandante =
+    escalacaoDoTreinador.clubeId === partida.mandanteId
+      ? escalacaoDoTreinador
+      : await escalacaoDoClubeNoBanco(partida.mandanteId);
+  const escalacaoVisitante =
+    escalacaoDoTreinador.clubeId === partida.visitanteId
+      ? escalacaoDoTreinador
+      : await escalacaoDoClubeNoBanco(partida.visitanteId);
 
-  const semente = Date.now() % 2 ** 32;
-  const resultado = simularPartida(escalacaoCasa, escalacaoFora, semente);
-  const escalacoes = { CASA: escalacaoCasa, FORA: escalacaoFora };
+  const semente = sementeDaPartida(partida.id);
+  const resultado = simularPartida(escalacaoMandante, escalacaoVisitante, semente);
+  const escalacoes = { CASA: escalacaoMandante, FORA: escalacaoVisitante };
 
   return {
+    partida,
     semente,
     cena: criarCena(resultado, escalacoes, semente),
     eventos: resultado.eventos,
     resultado,
     estilos: new Map<number, EstiloJogador>([
-      ...estilosDoTime(escalacaoCasa, clubeCasa.corPrimaria, clubeCasa.corSecundaria),
-      ...estilosDoTime(escalacaoFora, clubeFora.corPrimaria, clubeFora.corSecundaria),
+      ...estilosDoTime(escalacaoMandante, clubeMandante.corPrimaria, clubeMandante.corSecundaria),
+      ...estilosDoTime(
+        escalacaoVisitante,
+        clubeVisitante.corPrimaria,
+        clubeVisitante.corSecundaria,
+      ),
     ]),
     nomes: nomesDosJogadores(escalacoes),
-    nomesDosTimes: { CASA: clubeCasa.nome, FORA: clubeFora.nome },
+    nomesDosTimes: { CASA: clubeMandante.nome, FORA: clubeVisitante.nome },
   };
 }

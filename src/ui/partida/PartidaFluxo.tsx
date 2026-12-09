@@ -13,11 +13,33 @@ interface PartidaFluxoProps {
   nomesDosTimes: Record<Lado, string>;
   resultado: ResultadoPartida;
   onVoltar: () => void;
+  /**
+   * Chamado uma única vez quando a partida termina, antes de mostrar o resultado
+   * (no app, grava o resultado no banco). Se lançar erro, o resultado não abre
+   * e o jogador pode tentar de novo em "Ver resultado".
+   */
+  onTerminar?: () => Promise<void>;
 }
 
 /** Mostra a partida e, quando o jogador pedir, a tela de resultado. */
-export function PartidaFluxo({ resultado, onVoltar, ...partida }: PartidaFluxoProps) {
+export function PartidaFluxo({ resultado, onVoltar, onTerminar, ...partida }: PartidaFluxoProps) {
   const [verResultado, setVerResultado] = useState(false);
+  const [erroAoTerminar, setErroAoTerminar] = useState<string | null>(null);
+  const [terminou, setTerminou] = useState(false);
+
+  async function aoTerminar() {
+    if (onTerminar && !terminou) {
+      try {
+        await onTerminar();
+        setTerminou(true);
+        setErroAoTerminar(null);
+      } catch (e) {
+        setErroAoTerminar(e instanceof Error ? e.message : String(e));
+        return;
+      }
+    }
+    setVerResultado(true);
+  }
 
   if (verResultado) {
     return (
@@ -29,5 +51,19 @@ export function PartidaFluxo({ resultado, onVoltar, ...partida }: PartidaFluxoPr
     );
   }
 
-  return <PartidaTela {...partida} onFim={() => setVerResultado(true)} />;
+  return (
+    <div style={{ display: "grid", gap: 8 }}>
+      {erroAoTerminar && (
+        <p style={{ color: "#f87171", margin: 0 }}>
+          Erro ao gravar a partida: {erroAoTerminar} Clique em "Ver resultado" para tentar de novo.
+        </p>
+      )}
+      <PartidaTela
+        {...partida}
+        onFim={() => {
+          void aoTerminar();
+        }}
+      />
+    </div>
+  );
 }

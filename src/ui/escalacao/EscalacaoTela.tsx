@@ -9,6 +9,8 @@ interface EscalacaoTelaProps {
   ocupado: boolean;
   erro: string | null;
   onJogar: () => void;
+  /** Se presente, mostra um botão para voltar à tela anterior. */
+  onVoltar?: () => void;
 }
 
 function Linha({ numero, jogador }: { numero: number; jogador: Jogador }) {
@@ -74,6 +76,7 @@ export function EscalacaoTela({
   ocupado,
   erro,
   onJogar,
+  onVoltar,
 }: EscalacaoTelaProps) {
   return (
     <div style={{ maxWidth: 720, margin: "0 auto", display: "grid", gap: 16 }}>
@@ -94,6 +97,16 @@ export function EscalacaoTela({
       >
         {ocupado ? "Preparando partida..." : "Jogar partida"}
       </button>
+      {onVoltar && (
+        <button
+          type="button"
+          disabled={ocupado}
+          onClick={onVoltar}
+          style={{ padding: "10px 16px", fontSize: 16, cursor: ocupado ? "wait" : "pointer" }}
+        >
+          Voltar
+        </button>
+      )}
     </div>
   );
 }
