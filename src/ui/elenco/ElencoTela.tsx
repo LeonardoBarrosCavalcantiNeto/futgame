@@ -1,4 +1,4 @@
-import type { GrupoDoElenco } from "./elenco";
+import type { GrupoDoElenco, JogadorDoElenco } from "./elenco";
 
 interface ElencoTelaProps {
   nomeClube: string;
@@ -6,9 +6,18 @@ interface ElencoTelaProps {
   ocupado: boolean;
   erro: string | null;
   onVoltar: () => void;
+  /** Abre o detalhe do jogador clicado. */
+  onSelecionar?: (jogador: JogadorDoElenco) => void;
 }
 
-export function ElencoTela({ nomeClube, grupos, ocupado, erro, onVoltar }: ElencoTelaProps) {
+export function ElencoTela({
+  nomeClube,
+  grupos,
+  ocupado,
+  erro,
+  onVoltar,
+  onSelecionar,
+}: ElencoTelaProps) {
   return (
     <div style={{ maxWidth: 720, margin: "0 auto", display: "grid", gap: 16 }}>
       <header>
@@ -42,25 +51,41 @@ export function ElencoTela({ nomeClube, grupos, ocupado, erro, onVoltar }: Elenc
                 <span>Contrato</span>
                 <span style={{ textAlign: "right" }}>Esc.</span>
               </div>
-              {grupo.jogadores.map(({ jogador, ovr, idade, statusContrato, naEscalacao }) => (
-                <div
-                  key={jogador.id}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "48px 1fr 48px 64px 1fr 32px",
-                    gap: 8,
-                    padding: "6px 10px",
-                    borderBottom: "1px solid #374151",
-                  }}
-                >
-                  <strong>{jogador.posicao}</strong>
-                  <span>{jogador.nome}</span>
-                  <span style={{ textAlign: "right" }}>{ovr}</span>
-                  <span style={{ textAlign: "right" }}>{idade} anos</span>
-                  <span>{statusContrato}</span>
-                  <span style={{ textAlign: "right" }}>{naEscalacao ? "★" : ""}</span>
-                </div>
-              ))}
+              {grupo.jogadores.map((item) => {
+                const { jogador, ovr, idade, statusContrato, naEscalacao } = item;
+                return (
+                  <button
+                    key={jogador.id}
+                    type="button"
+                    disabled={!onSelecionar}
+                    onClick={() => onSelecionar?.(item)}
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "48px 1fr 48px 64px 1fr 32px",
+                      gap: 8,
+                      padding: "6px 10px",
+                      borderBottom: "1px solid #374151",
+                      borderTop: "none",
+                      borderLeft: "none",
+                      borderRight: "none",
+                      background: "transparent",
+                      color: "inherit",
+                      font: "inherit",
+                      textAlign: "left",
+                      width: "100%",
+                      boxSizing: "border-box",
+                      cursor: onSelecionar ? "pointer" : "default",
+                    }}
+                  >
+                    <strong>{jogador.posicao}</strong>
+                    <span>{jogador.nome}</span>
+                    <span style={{ textAlign: "right" }}>{ovr}</span>
+                    <span style={{ textAlign: "right" }}>{idade} anos</span>
+                    <span>{statusContrato}</span>
+                    <span style={{ textAlign: "right" }}>{naEscalacao ? "★" : ""}</span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </section>

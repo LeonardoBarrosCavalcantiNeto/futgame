@@ -1,0 +1,107 @@
+import type { CSSProperties } from "react";
+import type { Jogador } from "../../core/modelos/jogador";
+import { formatarData } from "../principal/formatacao";
+import type { DetalheJogador } from "./detalhe-jogador";
+
+interface DetalheJogadorTelaProps {
+  jogador: Jogador;
+  detalhe: DetalheJogador;
+  naEscalacao: boolean;
+  /** Nome do clube numa linha só (resolvido pelo App). */
+  nomeClube: string;
+  ocupado: boolean;
+  erro: string | null;
+  onVoltar: () => void;
+}
+
+const estiloLinhaRotuloValor: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "1fr auto",
+  gap: 8,
+  padding: "6px 10px",
+  borderBottom: "1px solid #374151",
+};
+
+export function DetalheJogadorTela({
+  jogador,
+  detalhe,
+  naEscalacao,
+  nomeClube,
+  ocupado,
+  erro,
+  onVoltar,
+}: DetalheJogadorTelaProps) {
+  return (
+    <div style={{ maxWidth: 720, margin: "0 auto", display: "grid", gap: 16 }}>
+      <header>
+        <h1 style={{ margin: 0, fontSize: 28 }}>{jogador.nome}</h1>
+        <p style={{ margin: "4px 0 0", opacity: 0.8 }}>
+          {jogador.posicao} · {nomeClube} · OVR {detalhe.ovr}
+        </p>
+      </header>
+
+      {erro && <p style={{ color: "#f87171", margin: 0 }}>Erro: {erro}</p>}
+
+      <section style={{ border: "1px solid #4b5563", borderRadius: 8 }}>
+        <h2 style={{ fontSize: 18, margin: "12px 16px 8px" }}>Dados</h2>
+        <div style={estiloLinhaRotuloValor}>
+          <span>Idade</span>
+          <strong>{detalhe.idade} anos</strong>
+        </div>
+        <div style={estiloLinhaRotuloValor}>
+          <span>Nascimento</span>
+          <span>{formatarData(jogador.dataNascimento)}</span>
+        </div>
+        <div style={estiloLinhaRotuloValor}>
+          <span>Nacionalidade</span>
+          <span>{jogador.nacionalidade}</span>
+        </div>
+        <div style={estiloLinhaRotuloValor}>
+          <span>Pé</span>
+          <span>{detalhe.peRotulo}</span>
+        </div>
+        <div style={estiloLinhaRotuloValor}>
+          <span>Potencial</span>
+          <span>{jogador.potencial}</span>
+        </div>
+        <div style={estiloLinhaRotuloValor}>
+          <span>Contrato</span>
+          <span>
+            {jogador.contrato
+              ? `${detalhe.statusContrato} · salário ${jogador.contrato.salario}`
+              : detalhe.statusContrato}
+          </span>
+        </div>
+        <div style={{ ...estiloLinhaRotuloValor, borderBottom: "none" }}>
+          <span>Escalação</span>
+          <span>{naEscalacao ? "Na escalação ★" : "Fora da escalação"}</span>
+        </div>
+      </section>
+
+      <section style={{ border: "1px solid #4b5563", borderRadius: 8 }}>
+        <h2 style={{ fontSize: 18, margin: "12px 16px 8px" }}>Atributos</h2>
+        {detalhe.atributos.map((atributo, indice) => (
+          <div
+            key={atributo.rotulo}
+            style={{
+              ...estiloLinhaRotuloValor,
+              borderBottom: indice === detalhe.atributos.length - 1 ? "none" : undefined,
+            }}
+          >
+            <span>{atributo.rotulo}</span>
+            <strong>{atributo.valor}</strong>
+          </div>
+        ))}
+      </section>
+
+      <button
+        type="button"
+        disabled={ocupado}
+        onClick={onVoltar}
+        style={{ padding: "10px 16px", fontSize: 16, cursor: ocupado ? "wait" : "pointer" }}
+      >
+        Voltar ao elenco
+      </button>
+    </div>
+  );
+}

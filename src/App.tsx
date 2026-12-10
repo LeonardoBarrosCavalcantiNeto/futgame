@@ -21,7 +21,9 @@ import type { Escalacao } from "./engine/tipos-partida";
 import packDesenvolvimento from "./packs/pack-desenvolvimento.json";
 import { agruparResultados, type LigaParaMostrar } from "./ui/competicoes/agrupar-resultados";
 import { CompeticoesTela } from "./ui/competicoes/CompeticoesTela";
-import { montarElenco, type GrupoDoElenco } from "./ui/elenco/elenco";
+import { montarElenco, type GrupoDoElenco, type JogadorDoElenco } from "./ui/elenco/elenco";
+import { montarDetalhe } from "./ui/elenco/detalhe-jogador";
+import { DetalheJogadorTela } from "./ui/elenco/DetalheJogadorTela";
 import { ElencoTela } from "./ui/elenco/ElencoTela";
 import { EscalacaoTela } from "./ui/escalacao/EscalacaoTela";
 import { PartidaFluxo } from "./ui/partida/PartidaFluxo";
@@ -41,9 +43,10 @@ function App() {
   const [escalacao, setEscalacao] = useState<Escalacao | null>(null);
   const [ligas, setLigas] = useState<LigaParaMostrar[]>([]);
   const [elenco, setElenco] = useState<GrupoDoElenco[]>([]);
-  const [tela, setTela] = useState<"principal" | "escalacao" | "competicoes" | "elenco">(
-    "principal",
-  );
+  const [jogadorSelecionado, setJogadorSelecionado] = useState<JogadorDoElenco | null>(null);
+  const [tela, setTela] = useState<
+    "principal" | "escalacao" | "competicoes" | "elenco" | "detalhe"
+  >("principal");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [partida, setPartida] = useState<PartidaPronta | null>(null);
@@ -298,6 +301,20 @@ function App() {
             ocupado={ocupado}
             erro={erro}
             onVoltar={() => setTela("principal")}
+            onSelecionar={(item) => {
+              setJogadorSelecionado(item);
+              setTela("detalhe");
+            }}
+          />
+        ) : tela === "detalhe" && jogadorSelecionado ? (
+          <DetalheJogadorTela
+            jogador={jogadorSelecionado.jogador}
+            detalhe={montarDetalhe(jogadorSelecionado.jogador, carreira.save.dataJogo)}
+            naEscalacao={jogadorSelecionado.naEscalacao}
+            nomeClube={nomeClube}
+            ocupado={ocupado}
+            erro={erro}
+            onVoltar={() => setTela("elenco")}
           />
         ) : (
           <TelaPrincipal

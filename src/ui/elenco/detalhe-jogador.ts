@@ -1,0 +1,68 @@
+import type { AtributosGoleiro, AtributosLinha, Jogador, Pe } from "../../core/modelos/jogador";
+import { calcularOvr } from "../../core/ovr/calcular-ovr";
+import { calcularIdade, statusDoContrato } from "./elenco";
+
+export interface LinhaAtributo {
+  rotulo: string;
+  valor: number;
+}
+
+export interface DetalheJogador {
+  ovr: number;
+  idade: number;
+  statusContrato: string;
+  peRotulo: string;
+  /** Atributos na ordem de exibição (linha ou goleiro, conforme a posição). */
+  atributos: LinhaAtributo[];
+}
+
+export function rotuloDoPe(pe: Pe): string {
+  switch (pe) {
+    case "D":
+      return "Destro";
+    case "E":
+      return "Canhoto";
+    case "A":
+      return "Ambidestro";
+  }
+}
+
+const ROTULOS_LINHA: Record<keyof AtributosLinha, string> = {
+  ritmo: "Ritmo",
+  finalizacao: "Finalização",
+  passe: "Passe",
+  drible: "Drible",
+  defesa: "Defesa",
+  fisico: "Físico",
+};
+
+const ROTULOS_GOLEIRO: Record<keyof AtributosGoleiro, string> = {
+  elasticidade: "Elasticidade",
+  manejo: "Manejo",
+  chute: "Chute",
+  reflexos: "Reflexos",
+  velocidade: "Velocidade",
+  posicionamento: "Posicionamento",
+};
+
+/** Monta o detalhe de um jogador para a tela (OVR, idade, contrato, pé e atributos). */
+export function montarDetalhe(jogador: Jogador, dataReferencia: string): DetalheJogador {
+  const atributos: LinhaAtributo[] =
+    jogador.posicao === "GOL"
+      ? (Object.keys(ROTULOS_GOLEIRO) as (keyof AtributosGoleiro)[]).map((chave) => ({
+          rotulo: ROTULOS_GOLEIRO[chave],
+          valor: jogador.atributos[chave],
+        }))
+      : (Object.keys(ROTULOS_LINHA) as (keyof AtributosLinha)[]).map((chave) => ({
+          rotulo: ROTULOS_LINHA[chave],
+          valor: jogador.atributos[chave],
+        }));
+
+  return {
+    ovr: calcularOvr(jogador),
+    idade: calcularIdade(jogador.dataNascimento, dataReferencia),
+    statusContrato: statusDoContrato(jogador, dataReferencia),
+    peRotulo: rotuloDoPe(jogador.pe),
+    atributos,
+  };
+}
