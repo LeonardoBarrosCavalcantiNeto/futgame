@@ -1,11 +1,13 @@
 import type { Partida } from "../core/modelos/partida";
 import type { Save } from "../core/modelos/save";
 import type { Pack } from "../core/pack/schema-pack";
+import { escalacaoDeIds, validarEscalacao } from "../engine/escalacao-de";
 import { montarEscalacao } from "../engine/montar-escalacao";
 import { sementeDaPartida } from "../engine/semente-da-partida";
 import { simularPartidaRapida } from "../engine/simulacao-rapida";
 import type { Escalacao, ResultadoPartida } from "../engine/tipos-partida";
 import { getDb } from "./db";
+import { escalacaoSalvaDoJogo } from "./repositorios/escalacao-repositorio";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
 import {
   avancar,
@@ -32,9 +34,41 @@ export interface Carreira {
 /** Repositórios ligados ao banco do slot ativo. */
 export const repositoriosDoJogo: RepositoriosDaTemporada = criarRepositoriosDaTemporada(getDb);
 
-/** Escalação automática 4-3-3 de qualquer clube, lida do banco (a edição vem no Marco 3). */
+/** Escalação automática 4-3-3 de qualquer clube, lida do banco. */
 export const escalacaoDoClubeNoBanco: EscalacaoDoClube = async (clubeId) =>
   montarEscalacao(await jogadorRepositorio.listarPorClube(clubeId), "4-3-3", clubeId);
+
+/**
+ * Escalação do clube do treinador: a salva no banco, se houver e ainda valer
+ * (todos os ids no elenco); senão, a automática 4-3-3. Nunca lança por escalação
+ * salva velha — cai para a automática.
+ */
+export async function escalacaoDoTreinadorNoBanco(clubeId: number): Promise<Escalacao> {
+  const elenco = await jogadorRepositorio.listarPorClube(clubeId);
+  const salva = await escalacaoSalvaDoJogo.buscar(clubeId);
+  if (salva) {
+    try {
+      const escalacao = escalacaoDeIds(elenco, salva);
+      validarEscalacao(elenco, escalacao.formacao, escalacao.titulares, escalacao.reservas);
+      return escalacao;
+    } catch {
+      // Escalação salva inválida (jogador saiu do elenco, formação trocada): remonta.
+    }
+  }
+  return montarEscalacao(elenco, "4-3-3", clubeId);
+}
+
+/** Grava a escalação editada do treinador (valida antes). */
+export async function salvarEscalacaoDoTreinador(escalacao: Escalacao): Promise<void> {
+  const elenco = await jogadorRepositorio.listarPorClube(escalacao.clubeId);
+  validarEscalacao(elenco, escalacao.formacao, escalacao.titulares, escalacao.reservas);
+  await escalacaoSalvaDoJogo.salvar(escalacao.clubeId, {
+    clubeId: escalacao.clubeId,
+    formacao: escalacao.formacao,
+    titulares: escalacao.titulares.map((jogador) => jogador.id),
+    reservas: escalacao.reservas.map((jogador) => jogador.id),
+  });
+}
 
 export function anoDaData(data: string): number {
   const ano = Number(data.slice(0, 4));

@@ -2,10 +2,11 @@ import initSqlJs, { type SqlValue } from "sql.js";
 import schemaInicial from "../../src-tauri/migrations/001_schema_inicial.sql?raw";
 import clubeCompeticao from "../../src-tauri/migrations/002_clube_competicao.sql?raw";
 import atributosOpcionais from "../../src-tauri/migrations/003_atributos_opcionais.sql?raw";
+import escalacao from "../../src-tauri/migrations/004_escalacao.sql?raw";
 import type { Banco } from "./banco";
 
 /** Mesmas migrações do app (src-tauri/migrations), na mesma ordem. */
-const MIGRACOES = [schemaInicial, clubeCompeticao, atributosOpcionais];
+const MIGRACOES = [schemaInicial, clubeCompeticao, atributosOpcionais, escalacao];
 
 /** O plugin do Tauri usa $1, $2...; o SQLite aceita os mesmos números como ?1, ?2. */
 function paraNumerados(sql: string): string {
