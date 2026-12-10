@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { desenharBola } from "./desenhar-bola";
-import { desenharCampo, PROPORCAO_CANVAS } from "./desenhar-campo";
+import { desenharCampo } from "./desenhar-campo";
+import { dimensaoDoCanvas } from "./dimensao-canvas";
 import { desenharJogadores, type JogadorNoCampo } from "./desenhar-jogadores";
 import { avancarRelogio, RELOGIO_INICIAL, type ParadaDoRelogio } from "./relogio";
 import type { Cena } from "../../engine/cena";
@@ -56,15 +57,11 @@ export function PartidaCampo({
     let largura = 0;
 
     const ajustarTamanho = () => {
-      const larguraDisponivel = container.clientWidth;
-      const alturaDisponivel = container.clientHeight;
-      if (larguraDisponivel === 0 || alturaDisponivel === 0) {
-        largura = 0;
-        return;
-      }
+      const dimensao = dimensaoDoCanvas(container.clientWidth, container.clientHeight);
+      largura = dimensao.largura;
+      if (largura === 0) return;
 
-      largura = Math.min(larguraDisponivel, alturaDisponivel * PROPORCAO_CANVAS);
-      const altura = largura / PROPORCAO_CANVAS;
+      const altura = dimensao.altura;
       const densidade = window.devicePixelRatio || 1;
       canvas.width = Math.round(largura * densidade);
       canvas.height = Math.round(altura * densidade);

@@ -27,6 +27,8 @@ const estiloTela: CSSProperties = {
   display: "flex",
   flexDirection: "column",
   gap: 12,
+  flex: 1,
+  minHeight: 0,
   height: "100%",
   padding: 12,
   boxSizing: "border-box",

@@ -45,6 +45,8 @@ function App() {
     inset: 0,
     padding: 24,
     boxSizing: "border-box",
+    display: "flex",
+    flexDirection: "column",
     overflowY: "auto",
     background: "#111827",
     color: "#e5e7eb",

@@ -52,7 +52,16 @@ export function PartidaFluxo({ resultado, onVoltar, onTerminar, ...partida }: Pa
   }
 
   return (
-    <div style={{ display: "grid", gap: 8 }}>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+        flex: 1,
+        minHeight: 0,
+        height: "100%",
+      }}
+    >
       {erroAoTerminar && (
         <p style={{ color: "#f87171", margin: 0 }}>
           Erro ao gravar a partida: {erroAoTerminar} Clique em "Ver resultado" para tentar de novo.
