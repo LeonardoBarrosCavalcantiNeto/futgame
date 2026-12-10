@@ -12,6 +12,7 @@ import {
   type ResultadoDoAvanco,
 } from "./servico-avanco";
 import { carregarJogo, recomecarJogo, salvarJogo } from "./servico-jogo";
+import { virarTemporada } from "./servico-virada";
 import { gravarResultadoDaPartida, type EscalacaoDoClube } from "./servico-rodada";
 import {
   criarRepositoriosDaTemporada,
@@ -81,10 +82,22 @@ export async function carregarCarreira(slot: number): Promise<Carreira> {
   return abrirCarreira(await carregarJogo(slot));
 }
 
-/** Avança até o próximo compromisso e grava a data nova no save. */
-export async function avancarCarreira(
-  carreira: Carreira,
-): Promise<{ carreira: Carreira; avanco: ResultadoDoAvanco }> {
+export interface ResultadoDoAvancoCarreira {
+  carreira: Carreira;
+  avanco: ResultadoDoAvanco;
+  /**
+   * Presente só quando o avanço cruzou o fim da temporada: os clubes já foram
+   * movidos entre divisões e `carreira.temporadas` já é a do ano seguinte.
+   */
+  virada?: import("./servico-virada").ResultadoDaVirada;
+}
+
+/**
+ * Avança até o próximo compromisso e grava a data nova no save.
+ * Se o evento for FIM_TEMPORADA, em vez de só gravar 31/dez a temporada vira:
+ * aplica acesso/rebaixamento, abre o ano seguinte e a data vai para 1/jan.
+ */
+export async function avancarCarreira(carreira: Carreira): Promise<ResultadoDoAvancoCarreira> {
   const avanco = await avancar(
     repositoriosDoJogo,
     escalacaoDoClubeNoBanco,
@@ -92,6 +105,28 @@ export async function avancarCarreira(
     carreira.clubeId,
     carreira.save.dataJogo,
   );
+
+  if (avanco.evento.tipo === "FIM_TEMPORADA") {
+    const virada = await virarTemporada(
+      repositoriosDoJogo,
+      getDb,
+      carreira.temporadas,
+      avanco.data,
+      Date.now() % 2 ** 32,
+    );
+    const dataNova = `${virada.anoNovo}-01-01`;
+    await salvarJogo(dataNova);
+    return {
+      carreira: {
+        ...carreira,
+        save: { ...carreira.save, dataJogo: dataNova },
+        temporadas: virada.temporadas,
+      },
+      avanco,
+      virada,
+    };
+  }
+
   await salvarJogo(avanco.data);
   return {
     carreira: { ...carreira, save: { ...carreira.save, dataJogo: avanco.data } },

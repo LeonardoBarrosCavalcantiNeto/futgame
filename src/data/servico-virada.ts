@@ -1,0 +1,88 @@
+import { criarCalendarioDaTemporada } from "../core/calendario/calendario-temporada";
+import { calcularMovimentacoes, type MovimentacaoDeClube } from "./acesso-rebaixamento";
+import { classificacaoDaTemporada } from "./classificacao-da-temporada";
+import type { Banco } from "./banco";
+import type { RepositoriosDaTemporada, TemporadaIniciada } from "./servico-temporada";
+import { iniciarTemporada } from "./servico-temporada";
+
+export interface ResultadoDaVirada {
+  /** Ano da temporada que acabou. */
+  anoAnterior: number;
+  /** Ano da temporada nova. */
+  anoNovo: number;
+  /** Clubes que mudaram de divisão (4 descem, 4 sobem na Série A/B atual). */
+  movimentacoes: MovimentacaoDeClube[];
+  /** Temporadas já criadas do ano novo. */
+  temporadas: TemporadaIniciada[];
+}
+
+/**
+ * Virada de temporada: com a classificação final de cada liga, move os clubes que
+ * sobem/descem (UPDATE em clubes.competicao_id), abre as temporadas do ano seguinte
+ * e devolve a data de 1/jan do ano novo para o save. Quem chama grava a data no save
+ * (salvarJogo) e troca as temporadas da carreira.
+ */
+export async function virarTemporada(
+  repositorios: RepositoriosDaTemporada,
+  obterBanco: () => Promise<Banco>,
+  temporadasAtuais: readonly TemporadaIniciada[],
+  dataAtual: string,
+  seed: number,
+): Promise<ResultadoDaVirada> {
+  const anoAnterior = Number(temporadasAtuais[0]?.temporada.ano ?? Number(dataAtual.slice(0, 4)));
+  const anoNovo = anoAnterior + 1;
+
+  // Se a virada já foi aplicada (o app fechou no meio e o jogador tenta de novo),
+  // as temporadas do ano novo já existem: só recarrega, sem mover clube de novo.
+  const jaViradas: TemporadaIniciada[] = [];
+  for (const { competicao } of temporadasAtuais) {
+    const temporada = await repositorios.temporadas.buscar(competicao.id, anoNovo);
+    if (temporada) {
+      jaViradas.push({
+        competicao,
+        temporada,
+        calendario: temporadasAtuais[0]?.calendario as TemporadaIniciada["calendario"],
+      });
+    }
+  }
+  if (jaViradas.length === temporadasAtuais.length && jaViradas.length > 0) {
+    for (const entrada of jaViradas) {
+      const clubes = await repositorios.competicoes.listarIdsDosClubes(entrada.competicao.id);
+      entrada.calendario = criarCalendarioDaTemporada(anoNovo, (clubes.length - 1) * 2);
+    }
+    return { anoAnterior, anoNovo, movimentacoes: [], temporadas: jaViradas };
+  }
+
+  const porNivel = [...temporadasAtuais].sort(
+    (a, b) =>
+      (a.competicao.nivel ?? Number.MAX_SAFE_INTEGER) -
+      (b.competicao.nivel ?? Number.MAX_SAFE_INTEGER),
+  );
+  const classificacoes: {
+    competicao: TemporadaIniciada["competicao"];
+    classificacao: Awaited<ReturnType<typeof classificacaoDaTemporada>>;
+  }[] = [];
+  for (const { competicao, temporada } of porNivel) {
+    const classificacao = await classificacaoDaTemporada(
+      repositorios.competicoes,
+      repositorios.partidas,
+      competicao.id,
+      temporada.id,
+    );
+    classificacoes.push({ competicao, classificacao });
+  }
+
+  const movimentacoes = calcularMovimentacoes(classificacoes);
+
+  const banco = await obterBanco();
+  for (const movimentacao of movimentacoes) {
+    await banco.execute("UPDATE clubes SET competicao_id = $1 WHERE id = $2", [
+      movimentacao.destinoId,
+      movimentacao.clubeId,
+    ]);
+  }
+
+  const temporadas = await iniciarTemporada(repositorios, anoNovo, seed);
+
+  return { anoAnterior, anoNovo, movimentacoes, temporadas };
+}

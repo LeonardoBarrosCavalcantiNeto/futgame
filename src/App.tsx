@@ -17,6 +17,7 @@ import {
   type Carreira,
 } from "./data/servico-carreira";
 import type { ResultadoDoAvanco } from "./data/servico-avanco";
+import type { ResultadoDaVirada } from "./data/servico-virada";
 import type { Escalacao } from "./engine/tipos-partida";
 import packDesenvolvimento from "./packs/pack-desenvolvimento.json";
 import { agruparResultados, type LigaParaMostrar } from "./ui/competicoes/agrupar-resultados";
@@ -40,6 +41,7 @@ function App() {
   const [nomesDosClubes, setNomesDosClubes] = useState<ReadonlyMap<number, string>>(new Map());
   const [partidaPendente, setPartidaPendente] = useState<Partida | null>(null);
   const [ultimoAvanco, setUltimoAvanco] = useState<ResultadoDoAvanco | null>(null);
+  const [virada, setVirada] = useState<ResultadoDaVirada | null>(null);
   const [escalacao, setEscalacao] = useState<Escalacao | null>(null);
   const [ligas, setLigas] = useState<LigaParaMostrar[]>([]);
   const [elenco, setElenco] = useState<GrupoDoElenco[]>([]);
@@ -93,6 +95,7 @@ function App() {
       const nova = await iniciarCarreira(SLOT_MARCO_1, pack, nomeTreinador, nomeClubeEscolhido);
       setCarreira(nova);
       setUltimoAvanco(null);
+      setVirada(null);
       setEscalacao(null);
       setTela("principal");
       await atualizarExtras(nova);
@@ -108,9 +111,10 @@ function App() {
     setOcupado(true);
     setErro(null);
     try {
-      const { carreira: nova, avanco } = await avancarCarreira(carreira);
+      const { carreira: nova, avanco, virada: viradaDoAvanco } = await avancarCarreira(carreira);
       setCarreira(nova);
       setUltimoAvanco(avanco);
+      setVirada(viradaDoAvanco ?? null);
       await atualizarExtras(nova);
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
@@ -325,6 +329,7 @@ function App() {
             partidaPendente={partidaPendente}
             competicaoDaPendente={competicaoDaPendente}
             ultimoAvanco={ultimoAvanco}
+            virada={virada}
             nomesDosClubes={nomesDosClubes}
             ocupado={ocupado}
             erro={erro}

@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { EventoCalendario } from "../../core/calendario/calendario-temporada";
 import type { Partida } from "../../core/modelos/partida";
 import type { ResultadoDoAvanco } from "../../data/servico-avanco";
+import type { ResultadoDaVirada } from "../../data/servico-virada";
 import { descreverEvento, formatarData } from "./formatacao";
 
 interface TelaPrincipalProps {
@@ -13,6 +14,8 @@ interface TelaPrincipalProps {
   /** Nome da competição da partida pendente, já resolvido pelo App. */
   competicaoDaPendente: string | null;
   ultimoAvanco: ResultadoDoAvanco | null;
+  /** Presente logo depois de uma virada de temporada, para avisar o jogador. */
+  virada: ResultadoDaVirada | null;
   nomesDosClubes: ReadonlyMap<number, string>;
   ocupado: boolean;
   erro: string | null;
@@ -49,6 +52,7 @@ export function TelaPrincipal({
   partidaPendente,
   competicaoDaPendente,
   ultimoAvanco,
+  virada,
   nomesDosClubes,
   ocupado,
   erro,
@@ -69,6 +73,23 @@ export function TelaPrincipal({
           Treinador: {nomeTreinador} · {formatarData(dataJogo)}
         </p>
       </header>
+
+      {virada && (
+        <p
+          style={{
+            margin: 0,
+            padding: "10px 14px",
+            border: "1px solid #2563eb",
+            borderRadius: 8,
+            background: "#1e3a5f",
+          }}
+        >
+          A temporada de {virada.anoAnterior} acabou e já começou {virada.anoNovo}:{" "}
+          {virada.movimentacoes.length > 0
+            ? `${virada.movimentacoes.length} clubes mudaram de divisão (veja em Competições).`
+            : "nenhum clube mudou de divisão."}
+        </p>
+      )}
 
       <section style={estiloSecao}>
         <h2 style={{ fontSize: 18, margin: "0 0 8px" }}>Próximo compromisso</h2>
