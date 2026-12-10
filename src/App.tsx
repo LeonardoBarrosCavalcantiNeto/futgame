@@ -6,6 +6,7 @@ import { classificacaoDaTemporada } from "./data/classificacao-da-temporada";
 import { artilhariaDaTemporada, estatisticasDosJogadores } from "./data/estatisticas-jogadores";
 import { getDb } from "./data/db";
 import { clubeRepositorio } from "./data/repositorios/clube-repositorio";
+import { jogadorRepositorio } from "./data/repositorios/jogador-repositorio";
 import {
   avancarCarreira,
   escalacaoDoClubeNoBanco,
@@ -20,6 +21,8 @@ import type { Escalacao } from "./engine/tipos-partida";
 import packDesenvolvimento from "./packs/pack-desenvolvimento.json";
 import { agruparResultados, type LigaParaMostrar } from "./ui/competicoes/agrupar-resultados";
 import { CompeticoesTela } from "./ui/competicoes/CompeticoesTela";
+import { montarElenco, type GrupoDoElenco } from "./ui/elenco/elenco";
+import { ElencoTela } from "./ui/elenco/ElencoTela";
 import { EscalacaoTela } from "./ui/escalacao/EscalacaoTela";
 import { PartidaFluxo } from "./ui/partida/PartidaFluxo";
 import { prepararPartida, type PartidaPronta } from "./ui/partida/preparar-partida";
@@ -37,7 +40,10 @@ function App() {
   const [ultimoAvanco, setUltimoAvanco] = useState<ResultadoDoAvanco | null>(null);
   const [escalacao, setEscalacao] = useState<Escalacao | null>(null);
   const [ligas, setLigas] = useState<LigaParaMostrar[]>([]);
-  const [tela, setTela] = useState<"principal" | "escalacao" | "competicoes">("principal");
+  const [elenco, setElenco] = useState<GrupoDoElenco[]>([]);
+  const [tela, setTela] = useState<"principal" | "escalacao" | "competicoes" | "elenco">(
+    "principal",
+  );
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [partida, setPartida] = useState<PartidaPronta | null>(null);
@@ -182,6 +188,27 @@ function App() {
     }
   }
 
+  /** Carrega o elenco do banco, marca quem está na escalação e abre a tela de elenco. */
+  async function abrirElenco() {
+    if (!carreira) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const jogadores = await jogadorRepositorio.listarPorClube(carreira.clubeId);
+      const atual = escalacao ?? (await escalacaoDoClubeNoBanco(carreira.clubeId));
+      const idsNaEscalacao = new Set([
+        ...atual.titulares.map((j) => j.id),
+        ...atual.reservas.map((j) => j.id),
+      ]);
+      setElenco(montarElenco(jogadores, carreira.save.dataJogo, idsNaEscalacao));
+      setTela("elenco");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   async function jogar() {
     if (!carreira) return;
     if (!partidaPendente) {
@@ -264,6 +291,14 @@ function App() {
             erro={erro}
             onVoltar={() => setTela("principal")}
           />
+        ) : tela === "elenco" ? (
+          <ElencoTela
+            nomeClube={nomeClube}
+            grupos={elenco}
+            ocupado={ocupado}
+            erro={erro}
+            onVoltar={() => setTela("principal")}
+          />
         ) : (
           <TelaPrincipal
             nomeTreinador={carreira.save.nomeTreinador}
@@ -287,6 +322,9 @@ function App() {
             }}
             onVerCompeticoes={() => {
               void abrirCompeticoes();
+            }}
+            onVerElenco={() => {
+              void abrirElenco();
             }}
           />
         )
