@@ -19,6 +19,7 @@ interface TelaPrincipalProps {
   onAvancar: () => void;
   onJogarPartida: () => void;
   onVerEscalacao: () => void;
+  onVerCompeticoes: () => void;
 }
 
 const estiloBotao: CSSProperties = {
@@ -53,6 +54,7 @@ export function TelaPrincipal({
   onAvancar,
   onJogarPartida,
   onVerEscalacao,
+  onVerCompeticoes,
 }: TelaPrincipalProps) {
   const nomeClubeDe = (id: number) => nomesDosClubes.get(id) ?? `Clube ${id}`;
   const rodadaAvancada = ultimoAvanco?.evento.tipo === "RODADA" ? ultimoAvanco : null;
@@ -151,6 +153,14 @@ export function TelaPrincipal({
           style={{ ...estiloBotao, cursor: ocupado ? "wait" : "pointer" }}
         >
           Ver escalação
+        </button>
+        <button
+          type="button"
+          disabled={ocupado}
+          onClick={onVerCompeticoes}
+          style={{ ...estiloBotao, cursor: ocupado ? "wait" : "pointer" }}
+        >
+          Ver competições
         </button>
       </div>
     </div>

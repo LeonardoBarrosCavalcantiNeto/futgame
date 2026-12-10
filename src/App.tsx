@@ -2,6 +2,7 @@ import { useState } from "react";
 import { proximoEvento } from "./core/calendario/calendario-temporada";
 import type { Partida } from "./core/modelos/partida";
 import { validarPack } from "./core/pack/validar-pack";
+import { classificacaoDaTemporada } from "./data/classificacao-da-temporada";
 import { clubeRepositorio } from "./data/repositorios/clube-repositorio";
 import {
   avancarCarreira,
@@ -9,11 +10,14 @@ import {
   gravarPartidaDoTreinador,
   iniciarCarreira,
   partidaPendenteDaCarreira,
+  repositoriosDoJogo,
   type Carreira,
 } from "./data/servico-carreira";
 import type { ResultadoDoAvanco } from "./data/servico-avanco";
 import type { Escalacao } from "./engine/tipos-partida";
 import packDesenvolvimento from "./packs/pack-desenvolvimento.json";
+import { agruparResultados, type LigaParaMostrar } from "./ui/competicoes/agrupar-resultados";
+import { CompeticoesTela } from "./ui/competicoes/CompeticoesTela";
 import { EscalacaoTela } from "./ui/escalacao/EscalacaoTela";
 import { PartidaFluxo } from "./ui/partida/PartidaFluxo";
 import { prepararPartida, type PartidaPronta } from "./ui/partida/preparar-partida";
@@ -30,7 +34,8 @@ function App() {
   const [partidaPendente, setPartidaPendente] = useState<Partida | null>(null);
   const [ultimoAvanco, setUltimoAvanco] = useState<ResultadoDoAvanco | null>(null);
   const [escalacao, setEscalacao] = useState<Escalacao | null>(null);
-  const [tela, setTela] = useState<"principal" | "escalacao">("principal");
+  const [ligas, setLigas] = useState<LigaParaMostrar[]>([]);
+  const [tela, setTela] = useState<"principal" | "escalacao" | "competicoes">("principal");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [partida, setPartida] = useState<PartidaPronta | null>(null);
@@ -116,6 +121,36 @@ function App() {
     }
   }
 
+  /** Monta tabela e resultados de cada liga do banco e abre a tela de competições. */
+  async function abrirCompeticoes() {
+    if (!carreira) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const montadas: LigaParaMostrar[] = [];
+      for (const { competicao, temporada } of carreira.temporadas) {
+        const classificacao = await classificacaoDaTemporada(
+          repositoriosDoJogo.competicoes,
+          repositoriosDoJogo.partidas,
+          competicao.id,
+          temporada.id,
+        );
+        const partidas = await repositoriosDoJogo.partidas.listarDaTemporada(temporada.id);
+        montadas.push({
+          nome: competicao.nome,
+          classificacao,
+          rodadas: agruparResultados(partidas, nomesDosClubes),
+        });
+      }
+      setLigas(montadas);
+      setTela("competicoes");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   async function jogar() {
     if (!carreira) return;
     if (!partidaPendente) {
@@ -189,6 +224,15 @@ function App() {
             }}
             onVoltar={() => setTela("principal")}
           />
+        ) : tela === "competicoes" ? (
+          <CompeticoesTela
+            ligas={ligas}
+            nomesDosClubes={nomesDosClubes}
+            clubeId={carreira.clubeId}
+            ocupado={ocupado}
+            erro={erro}
+            onVoltar={() => setTela("principal")}
+          />
         ) : (
           <TelaPrincipal
             nomeTreinador={carreira.save.nomeTreinador}
@@ -209,6 +253,9 @@ function App() {
             }}
             onVerEscalacao={() => {
               void abrirEscalacao();
+            }}
+            onVerCompeticoes={() => {
+              void abrirCompeticoes();
             }}
           />
         )
