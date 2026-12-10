@@ -2,7 +2,9 @@ import type { Partida } from "../core/modelos/partida";
 import type { Save } from "../core/modelos/save";
 import type { Pack } from "../core/pack/schema-pack";
 import { montarEscalacao } from "../engine/montar-escalacao";
-import type { ResultadoPartida } from "../engine/tipos-partida";
+import { sementeDaPartida } from "../engine/semente-da-partida";
+import { simularPartidaRapida } from "../engine/simulacao-rapida";
+import type { Escalacao, ResultadoPartida } from "../engine/tipos-partida";
 import { getDb } from "./db";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
 import {
@@ -151,4 +153,32 @@ export async function gravarPartidaDoTreinador(
   seed: number,
 ): Promise<void> {
   await gravarResultadoDaPartida(repositoriosDoJogo, partida, resultado, seed);
+}
+
+/**
+ * Simula instantaneamente a partida pendente do treinador em modo rápido (sem encenação 2D)
+ * e grava o resultado. Atalho para testar a virada de temporada e avançar a carreira sem
+ * assistir à partida. A seed é a oficial da partida, a mesma da encenação 2D.
+ */
+export async function simularPartidaDoTreinador(
+  partida: Partida,
+  escalacaoDoTreinador?: Escalacao,
+): Promise<{ golsMandante: number; golsVisitante: number }> {
+  const escalacaoMandante =
+    escalacaoDoTreinador && escalacaoDoTreinador.clubeId === partida.mandanteId
+      ? escalacaoDoTreinador
+      : await escalacaoDoClubeNoBanco(partida.mandanteId);
+  const escalacaoVisitante =
+    escalacaoDoTreinador && escalacaoDoTreinador.clubeId === partida.visitanteId
+      ? escalacaoDoTreinador
+      : await escalacaoDoClubeNoBanco(partida.visitanteId);
+
+  const seed = sementeDaPartida(partida.id);
+  const resultado = simularPartidaRapida(escalacaoMandante, escalacaoVisitante, seed);
+  await gravarResultadoDaPartida(repositoriosDoJogo, partida, resultado, seed);
+
+  return {
+    golsMandante: resultado.placar.casa,
+    golsVisitante: resultado.placar.fora,
+  };
 }

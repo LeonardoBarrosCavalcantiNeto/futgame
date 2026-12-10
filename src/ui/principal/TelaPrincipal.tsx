@@ -21,6 +21,8 @@ interface TelaPrincipalProps {
   erro: string | null;
   onAvancar: () => void;
   onJogarPartida: () => void;
+  /** Atalho dev: simula a partida pendente sem encenação 2D (testar a virada). */
+  onSimularRapido?: () => void;
   onVerEscalacao: () => void;
   onVerCompeticoes: () => void;
   onVerElenco: () => void;
@@ -58,6 +60,7 @@ export function TelaPrincipal({
   erro,
   onAvancar,
   onJogarPartida,
+  onSimularRapido,
   onVerEscalacao,
   onVerCompeticoes,
   onVerElenco,
@@ -147,14 +150,27 @@ export function TelaPrincipal({
 
       <div style={{ display: "flex", gap: 8 }}>
         {partidaPendente ? (
-          <button
-            type="button"
-            disabled={ocupado}
-            onClick={onJogarPartida}
-            style={{ ...estiloBotaoPrincipal, cursor: ocupado ? "wait" : "pointer" }}
-          >
-            {ocupado ? "Preparando..." : "Jogar partida"}
-          </button>
+          <>
+            <button
+              type="button"
+              disabled={ocupado}
+              onClick={onJogarPartida}
+              style={{ ...estiloBotaoPrincipal, cursor: ocupado ? "wait" : "pointer" }}
+            >
+              {ocupado ? "Preparando..." : "Jogar partida"}
+            </button>
+            {onSimularRapido && (
+              <button
+                type="button"
+                disabled={ocupado}
+                onClick={onSimularRapido}
+                style={{ ...estiloBotao, cursor: ocupado ? "wait" : "pointer" }}
+                title="Simula esta partida sem assistir (atalho para testar a virada)"
+              >
+                Simular rápido
+              </button>
+            )}
+          </>
         ) : (
           <button
             type="button"

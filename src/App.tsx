@@ -14,6 +14,7 @@ import {
   iniciarCarreira,
   partidaPendenteDaCarreira,
   repositoriosDoJogo,
+  simularPartidaDoTreinador,
   type Carreira,
 } from "./data/servico-carreira";
 import type { ResultadoDoAvanco } from "./data/servico-avanco";
@@ -234,6 +235,23 @@ function App() {
     }
   }
 
+  /** Atalho dev: simula a partida pendente sem encenação 2D e grava o resultado. */
+  async function simularRapido() {
+    if (!carreira || !partidaPendente) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const escalacaoAtual = escalacao ?? (await escalacaoDoClubeNoBanco(carreira.clubeId));
+      await simularPartidaDoTreinador(partidaPendente, escalacaoAtual);
+      setTela("principal");
+      await atualizarExtras(carreira);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   /** Grava a partida do treinador no banco assim que ela termina (antes do resultado abrir). */
   async function gravarAoTerminar() {
     if (!carreira || !partida) return;
@@ -338,6 +356,9 @@ function App() {
             }}
             onJogarPartida={() => {
               void abrirEscalacao();
+            }}
+            onSimularRapido={() => {
+              void simularRapido();
             }}
             onVerEscalacao={() => {
               void abrirEscalacao();
