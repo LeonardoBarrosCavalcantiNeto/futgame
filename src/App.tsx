@@ -3,6 +3,8 @@ import { proximoEvento } from "./core/calendario/calendario-temporada";
 import type { Partida } from "./core/modelos/partida";
 import { validarPack } from "./core/pack/validar-pack";
 import { classificacaoDaTemporada } from "./data/classificacao-da-temporada";
+import { artilhariaDaTemporada, estatisticasDosJogadores } from "./data/estatisticas-jogadores";
+import { getDb } from "./data/db";
 import { clubeRepositorio } from "./data/repositorios/clube-repositorio";
 import {
   avancarCarreira,
@@ -138,10 +140,37 @@ function App() {
           temporada.id,
         );
         const partidas = await repositoriosDoJogo.partidas.listarDaTemporada(temporada.id);
+        const artilharia = await artilhariaDaTemporada(
+          repositoriosDoJogo.partidas,
+          getDb,
+          temporada.id,
+        );
+        const estatisticas = await estatisticasDosJogadores(
+          repositoriosDoJogo.partidas,
+          getDb,
+          temporada.id,
+        );
         montadas.push({
           nome: competicao.nome,
           classificacao,
           rodadas: agruparResultados(partidas, nomesDosClubes),
+          artilharia: artilharia.map((e) => ({
+            nome: e.nome ?? `Jogador ${e.jogadorId}`,
+            clube: nomesDosClubes.get(e.clubeId) ?? `Clube ${e.clubeId}`,
+            gols: e.gols,
+          })),
+          cartoes: estatisticas
+            .filter((e) => e.amarelos > 0 || e.vermelhos > 0)
+            .sort(
+              (a, b) =>
+                b.vermelhos - a.vermelhos || b.amarelos - a.amarelos || a.jogadorId - b.jogadorId,
+            )
+            .map((e) => ({
+              nome: e.nome ?? `Jogador ${e.jogadorId}`,
+              clube: nomesDosClubes.get(e.clubeId) ?? `Clube ${e.clubeId}`,
+              amarelos: e.amarelos,
+              vermelhos: e.vermelhos,
+            })),
         });
       }
       setLigas(montadas);

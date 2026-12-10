@@ -183,6 +183,33 @@ export function criarPartidaRepositorio(obterBanco: () => Promise<Banco>) {
     }));
   }
 
+  interface ContagemEvento {
+    jogador_id: number;
+    clube_id: number;
+    quantidade: number;
+  }
+
+  /** Contagem de um tipo de evento por jogador (e clube) nas partidas da temporada. */
+  async function contarEventosPorJogador(
+    temporadaId: number,
+    tipo: EventoGravado["tipo"],
+  ): Promise<{ jogadorId: number; clubeId: number; quantidade: number }[]> {
+    const banco = await obterBanco();
+    const linhas = await banco.select<ContagemEvento[]>(
+      `SELECT e.jogador_id, e.clube_id, COUNT(*) AS quantidade
+       FROM eventos_partida e
+       JOIN partidas p ON p.id = e.partida_id
+       WHERE p.temporada_id = $1 AND e.tipo = $2 AND e.jogador_id IS NOT NULL
+       GROUP BY e.jogador_id, e.clube_id`,
+      [temporadaId, tipo],
+    );
+    return linhas.map((linha) => ({
+      jogadorId: linha.jogador_id,
+      clubeId: linha.clube_id,
+      quantidade: linha.quantidade,
+    }));
+  }
+
   return {
     inserirCalendario,
     listarDaRodada,
@@ -192,6 +219,7 @@ export function criarPartidaRepositorio(obterBanco: () => Promise<Banco>) {
     listarEventos,
     listarResultados,
     proximaRodadaPendente,
+    contarEventosPorJogador,
   };
 }
 

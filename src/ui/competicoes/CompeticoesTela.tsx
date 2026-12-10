@@ -100,6 +100,58 @@ export function CompeticoesTela({
           <h2 style={{ fontSize: 20, margin: "0 0 10px" }}>{liga.nome}</h2>
           <Tabela liga={liga} nomesDosClubes={nomesDosClubes} clubeId={clubeId} />
 
+          <h3 style={{ fontSize: 16, margin: "18px 0 8px" }}>Artilharia</h3>
+          {liga.artilharia.length === 0 ? (
+            <p style={{ margin: 0, opacity: 0.8 }}>Nenhum gol marcado ainda nesta liga.</p>
+          ) : (
+            <div>
+              {liga.artilharia.map((artilheiro, indice) => (
+                <div
+                  key={`${artilheiro.nome}-${artilheiro.clube}`}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "32px 1fr auto",
+                    gap: 8,
+                    padding: "4px 0",
+                    borderBottom: "1px solid #374151",
+                  }}
+                >
+                  <span>{indice + 1}º</span>
+                  <span>
+                    {artilheiro.nome} ({artilheiro.clube})
+                  </span>
+                  <strong>{artilheiro.gols}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <h3 style={{ fontSize: 16, margin: "18px 0 8px" }}>Cartões</h3>
+          {liga.cartoes.length === 0 ? (
+            <p style={{ margin: 0, opacity: 0.8 }}>Nenhum cartão ainda nesta liga.</p>
+          ) : (
+            <div>
+              {liga.cartoes.map((cartonado) => (
+                <div
+                  key={`${cartonado.nome}-${cartonado.clube}`}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr auto auto",
+                    gap: 8,
+                    padding: "4px 0",
+                    borderBottom: "1px solid #374151",
+                  }}
+                >
+                  <span>
+                    {cartonado.nome} ({cartonado.clube})
+                  </span>
+                  <span style={{ color: "#facc15" }}>{cartonado.amarelos}×🟨</span>
+                  <span style={{ color: "#f87171" }}>{cartonado.vermelhos}×🟥</span>
+                </div>
+              ))}
+            </div>
+          )}
+
           <h3 style={{ fontSize: 16, margin: "18px 0 8px" }}>Resultados</h3>
           {liga.rodadas.length === 0 ? (
             <p style={{ margin: 0, opacity: 0.8 }}>Nenhuma partida jogada ainda nesta liga.</p>

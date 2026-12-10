@@ -14,11 +14,26 @@ export interface RodadaDeResultados {
   jogos: JogoDaRodada[];
 }
 
-/** Uma liga pronta para a tela de competições: tabela + resultados por rodada. */
+/** Uma liga pronta para a tela de competições: tabela + resultados por rodada + artilharia. */
 export interface LigaParaMostrar {
   nome: string;
   classificacao: LinhaClassificacao[];
   rodadas: RodadaDeResultados[];
+  artilharia: ArtilheiroParaMostrar[];
+  cartoes: CartonadoParaMostrar[];
+}
+
+export interface ArtilheiroParaMostrar {
+  nome: string;
+  clube: string;
+  gols: number;
+}
+
+export interface CartonadoParaMostrar {
+  nome: string;
+  clube: string;
+  amarelos: number;
+  vermelhos: number;
 }
 
 /**
