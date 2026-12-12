@@ -76,12 +76,20 @@ export function DetalheJogadorTela({
           <span>Escalação</span>
           <span>{naEscalacao ? "Na escalação ★" : "Fora da escalação"}</span>
         </div>
-        <div style={{ ...estiloLinhaRotuloValor, borderBottom: "none" }}>
+        <div style={estiloLinhaRotuloValor}>
           <span>Suspensão</span>
           <span style={{ color: detalhe.suspensao ? "#f87171" : undefined }}>
             {detalhe.suspensao
               ? `Suspenso — ${detalhe.suspensao.jogosRestantes} jogo(s): ${detalhe.suspensao.motivo}`
               : "Disponível"}
+          </span>
+        </div>
+        <div style={{ ...estiloLinhaRotuloValor, borderBottom: "none" }}>
+          <span>Lesão</span>
+          <span style={{ color: detalhe.lesao ? "#f87171" : undefined }}>
+            {detalhe.lesao
+              ? `Lesionado — volta em ${formatarData(detalhe.lesao.voltaEm)} (${detalhe.lesao.diasRestantes} dia(s))`
+              : "Sem lesão"}
           </span>
         </div>
       </section>

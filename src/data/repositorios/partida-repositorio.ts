@@ -282,6 +282,26 @@ export function criarPartidaRepositorio(obterBanco: () => Promise<Banco>) {
     return [...porId.values()].sort((a, b) => a.rodada - b.rodada || a.partidaId - b.partidaId);
   }
 
+  /** Lesões já gravadas na temporada (uma linha por evento LESAO, com a data da partida). */
+  async function listarLesoesDaTemporada(
+    temporadaId: number,
+  ): Promise<{ jogadorId: number; clubeId: number; data: string }[]> {
+    const banco = await obterBanco();
+    const linhas = await banco.select<{ jogador_id: number; clube_id: number; data: string }[]>(
+      `SELECT e.jogador_id, e.clube_id, p.data
+       FROM eventos_partida e
+       JOIN partidas p ON p.id = e.partida_id
+       WHERE p.temporada_id = $1 AND e.tipo = 'LESAO' AND e.jogador_id IS NOT NULL
+       ORDER BY p.data, p.id, e.id`,
+      [temporadaId],
+    );
+    return linhas.map((linha) => ({
+      jogadorId: linha.jogador_id,
+      clubeId: linha.clube_id,
+      data: linha.data,
+    }));
+  }
+
   return {
     inserirCalendario,
     listarDaRodada,
@@ -293,6 +313,7 @@ export function criarPartidaRepositorio(obterBanco: () => Promise<Banco>) {
     proximaRodadaPendente,
     contarEventosPorJogador,
     listarCartoesDaTemporada,
+    listarLesoesDaTemporada,
   };
 }
 

@@ -1,4 +1,5 @@
 import { suspensosAposPartidas, type SuspensaoDoJogador } from "../core/disciplina";
+import { lesionadosAtuais, type LesionadoAtual } from "../core/lesionados";
 import type { PartidaRepositorio } from "./repositorios/partida-repositorio";
 
 /**
@@ -21,4 +22,15 @@ export async function suspensosDoClube(
 ): Promise<SuspensaoDoJogador[]> {
   const todos = await suspensosDaTemporada(partidas, temporadaId);
   return todos.filter((suspensao) => suspensao.clubeId === clubeId);
+}
+
+/** Lesionados de um clube agora (última lesão dentro da janela de recuperação). */
+export async function lesionadosDoClube(
+  partidas: PartidaRepositorio,
+  temporadaId: number,
+  clubeId: number,
+  dataReferencia: string,
+): Promise<LesionadoAtual[]> {
+  const lesoes = await partidas.listarLesoesDaTemporada(temporadaId);
+  return lesionadosAtuais(lesoes, dataReferencia).filter((l) => l.clubeId === clubeId);
 }

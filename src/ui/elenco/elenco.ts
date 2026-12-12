@@ -33,6 +33,8 @@ export interface JogadorDoElenco {
   naEscalacao: boolean;
   /** Suspenso agora (cartões acumulados/vermelho): jogos que ainda cumpre, ou null. */
   suspensao: { jogosRestantes: number; motivo: string } | null;
+  /** Lesionado agora: data de volta + dias restantes, ou null. */
+  lesao: { voltaEm: string; diasRestantes: number } | null;
 }
 
 export interface GrupoDoElenco {
@@ -67,6 +69,7 @@ export function montarElenco(
   dataReferencia: string,
   idsNaEscalacao: ReadonlySet<number> = new Set(),
   suspensoes: ReadonlyMap<number, { jogosRestantes: number; motivo: string }> = new Map(),
+  lesoes: ReadonlyMap<number, { voltaEm: string; diasRestantes: number }> = new Map(),
 ): GrupoDoElenco[] {
   const grupos = new Map<GrupoPosicao, JogadorDoElenco[]>(
     ORDEM_DOS_GRUPOS.map((titulo) => [titulo, []] as const),
@@ -79,6 +82,7 @@ export function montarElenco(
       statusContrato: statusDoContrato(jogador, dataReferencia),
       naEscalacao: idsNaEscalacao.has(jogador.id),
       suspensao: suspensoes.get(jogador.id) ?? null,
+      lesao: lesoes.get(jogador.id) ?? null,
     });
   }
   for (const lista of grupos.values()) {

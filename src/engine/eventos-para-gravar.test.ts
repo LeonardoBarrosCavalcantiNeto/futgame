@@ -15,16 +15,23 @@ function jogar(seed: number) {
 }
 
 describe("eventosParaGravar", () => {
-  it("guarda só gols e cartões, na mesma quantidade dos eventos da partida", () => {
+  it("guarda só gols, cartões, substituições e lesões, na mesma quantidade dos eventos da partida", () => {
     for (let seed = 1; seed <= 30; seed++) {
       const { eventos } = jogar(seed);
       const esperados = eventos.filter(
-        (e) => e.tipo === "GOL" || e.tipo === "CARTAO_AMARELO" || e.tipo === "CARTAO_VERMELHO",
+        (e) =>
+          e.tipo === "GOL" ||
+          e.tipo === "CARTAO_AMARELO" ||
+          e.tipo === "CARTAO_VERMELHO" ||
+          e.tipo === "SUBSTITUICAO" ||
+          e.tipo === "LESAO",
       );
       const gravados = eventosParaGravar(eventos, MANDANTE, VISITANTE);
       expect(gravados).toHaveLength(esperados.length);
       for (const gravado of gravados) {
-        expect(["GOL", "CARTAO_AMARELO", "CARTAO_VERMELHO"]).toContain(gravado.tipo);
+        expect(["GOL", "CARTAO_AMARELO", "CARTAO_VERMELHO", "SUBSTITUICAO", "LESAO"]).toContain(
+          gravado.tipo,
+        );
       }
     }
   });

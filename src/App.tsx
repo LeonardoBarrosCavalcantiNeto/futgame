@@ -4,7 +4,7 @@ import type { Jogador } from "./core/modelos/jogador";
 import type { Partida } from "./core/modelos/partida";
 import { validarPack } from "./core/pack/validar-pack";
 import { classificacaoDaTemporada } from "./data/classificacao-da-temporada";
-import { suspensosDoClube } from "./data/suspensoes";
+import { lesionadosDoClube, suspensosDoClube } from "./data/suspensoes";
 import { artilhariaDaTemporada, estatisticasDosJogadores } from "./data/estatisticas-jogadores";
 import { getDb } from "./data/db";
 import { clubeRepositorio } from "./data/repositorios/clube-repositorio";
@@ -243,8 +243,32 @@ function App() {
             )
           : [],
       );
+      const lesoesDoJogador = new Map(
+        temporadaId !== undefined
+          ? (
+              await lesionadosDoClube(
+                repositoriosDoJogo.partidas,
+                temporadaId,
+                carreira.clubeId,
+                carreira.save.dataJogo,
+              )
+            ).map(
+              (lesao) =>
+                [
+                  lesao.jogadorId,
+                  { voltaEm: lesao.voltaEm, diasRestantes: lesao.diasRestantes },
+                ] as const,
+            )
+          : [],
+      );
       setElenco(
-        montarElenco(jogadores, carreira.save.dataJogo, idsNaEscalacao, suspensoesDoJogador),
+        montarElenco(
+          jogadores,
+          carreira.save.dataJogo,
+          idsNaEscalacao,
+          suspensoesDoJogador,
+          lesoesDoJogador,
+        ),
       );
       setTela("elenco");
     } catch (e) {
@@ -384,6 +408,7 @@ function App() {
               jogadorSelecionado.jogador,
               carreira.save.dataJogo,
               jogadorSelecionado.suspensao,
+              jogadorSelecionado.lesao,
             )}
             naEscalacao={jogadorSelecionado.naEscalacao}
             nomeClube={nomeClube}

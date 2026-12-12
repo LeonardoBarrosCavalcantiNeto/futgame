@@ -8,7 +8,7 @@ import { simularPartidaRapida } from "../engine/simulacao-rapida";
 import type { Escalacao, ResultadoPartida } from "../engine/tipos-partida";
 import { getDb } from "./db";
 import { escalacaoSalvaDoJogo } from "./repositorios/escalacao-repositorio";
-import { suspensosDaTemporada } from "./suspensoes";
+import { lesionadosDoClube, suspensosDaTemporada } from "./suspensoes";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
 import {
   avancar,
@@ -62,8 +62,21 @@ export async function escalacaoDoTreinadorNoBanco(
     const suspensosDoClube = new Set(
       suspensos.filter((s) => s.clubeId === clubeId).map((s) => s.jogadorId),
     );
-    if (suspensosDoClube.size > 0) {
-      disponiveis = elenco.filter((jogador) => !suspensosDoClube.has(jogador.id));
+    const dataReferencia = carreira?.save.dataJogo;
+    const lesionadosDoClubeSet = new Set<number>();
+    if (dataReferencia) {
+      const lesionados = await lesionadosDoClube(
+        repositoriosDoJogo.partidas,
+        temporadaId,
+        clubeId,
+        dataReferencia,
+      );
+      for (const lesionado of lesionados) lesionadosDoClubeSet.add(lesionado.jogadorId);
+    }
+    if (suspensosDoClube.size > 0 || lesionadosDoClubeSet.size > 0) {
+      disponiveis = elenco.filter(
+        (jogador) => !suspensosDoClube.has(jogador.id) && !lesionadosDoClubeSet.has(jogador.id),
+      );
     }
   }
 
@@ -80,7 +93,7 @@ export async function escalacaoDoTreinadorNoBanco(
       if (todosIds.every((id) => disponiveisIds.has(id))) {
         return escalacao;
       }
-      // Tem suspenso na salva: cai para a automática sem suspensos.
+      // Tem suspenso/lesionado na salva: cai para a automática sem eles.
     } catch {
       // Escalação salva inválida (jogador saiu do elenco, formação trocada): remonta.
     }

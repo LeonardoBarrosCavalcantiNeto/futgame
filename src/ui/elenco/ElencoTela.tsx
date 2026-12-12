@@ -52,7 +52,7 @@ export function ElencoTela({
                 <span style={{ textAlign: "right" }}>Esc.</span>
               </div>
               {grupo.jogadores.map((item) => {
-                const { jogador, ovr, idade, statusContrato, naEscalacao, suspensao } = item;
+                const { jogador, ovr, idade, statusContrato, naEscalacao, suspensao, lesao } = item;
                 return (
                   <button
                     key={jogador.id}
@@ -87,6 +87,12 @@ export function ElencoTela({
                         <span style={{ color: "#f87171" }}>
                           {" "}
                           · Suspenso ({suspensao.jogosRestantes} jogo(s))
+                        </span>
+                      )}
+                      {lesao && (
+                        <span style={{ color: "#f87171" }}>
+                          {" "}
+                          · Lesionado (volta em {lesao.diasRestantes}d)
                         </span>
                       )}
                     </span>

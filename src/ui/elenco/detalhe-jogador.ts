@@ -14,6 +14,8 @@ export interface DetalheJogador {
   peRotulo: string;
   /** Suspenso agora: jogos que ainda cumpre + motivo, ou null se disponível. */
   suspensao: { jogosRestantes: number; motivo: string } | null;
+  /** Lesionado agora: volta em <data> (N dias), ou null. */
+  lesao: { voltaEm: string; diasRestantes: number } | null;
   /** Atributos na ordem de exibição (linha ou goleiro, conforme a posição). */
   atributos: LinhaAtributo[];
 }
@@ -52,6 +54,7 @@ export function montarDetalhe(
   jogador: Jogador,
   dataReferencia: string,
   suspensao: { jogosRestantes: number; motivo: string } | null = null,
+  lesao: { voltaEm: string; diasRestantes: number } | null = null,
 ): DetalheJogador {
   const atributos: LinhaAtributo[] =
     jogador.posicao === "GOL"
@@ -70,6 +73,7 @@ export function montarDetalhe(
     statusContrato: statusDoContrato(jogador, dataReferencia),
     peRotulo: rotuloDoPe(jogador.pe),
     suspensao,
+    lesao,
     atributos,
   };
 }
