@@ -28,11 +28,17 @@ const DT = 1 / PASSOS_POR_TICK;
 const PASSO_INICIO_VOO = 8;
 const PASSO_FIM_VOO = 22;
 
-/** Desarme: contato possível entre estes passos (o último é forçado). */
+/** Contato da falta: contato possível a partir deste passo (o forçado é o fim da perseguição). */
 const PASSO_CONTATO_MINIMO = 6;
-const PASSO_CONTATO_MAXIMO = 20;
-const DISTANCIA_DO_DESARME = 2.2;
-const PASSOS_DA_CAPTURA_NO_DESARME = 4;
+
+/** Carrinho (desarme correndo): o defensor arranca, desliza até a bola e captura. */
+export const PASSOS_DO_CARRINHO = 52;
+const PASSO_CONTATO_MINIMO_CARRINHO = 14;
+const PASSO_CONTATO_MAXIMO_CARRINHO = 34;
+const DISTANCIA_DO_CARRINHO = 1.6;
+const PASSOS_DA_CAPTURA_NO_CARRINHO = 6;
+/** Quanto o carrinho avança além da bola no deslize. */
+const AVANCO_DO_CARRINHO_M = 2.8;
 
 /** Passe interceptado: corte possível entre estes passos (o último é forçado). */
 const PASSO_CORTE_MINIMO = 11;
@@ -90,13 +96,13 @@ const DISTANCIA_DO_AUTOR_DA_FALTA = 3.4;
 /** Distância que os adversários mantêm da bola parada (falta e escanteio). */
 const DISTANCIA_DA_BARREIRA = 9.15;
 
-/** Escanteio: a bola espera na bandeira (passos 74 a 125) enquanto o time se posiciona na área. */
-const PASSOS_DO_ESCANTEIO = 130;
+/** Escanteio: a bola vai à bandeira e espera (passos 74 a 119) enquanto os times se posicionam na área. */
+const PASSOS_DO_ESCANTEIO = 170;
 const FASES_DO_ESCANTEIO: FasesDoChute = {
   corridaDoReposto: 0,
   saidaDoAlvo: 58,
   bolaNaReposicao: 74,
-  captura: 126,
+  captura: 166,
 };
 
 const FASES_POR_RESULTADO: Record<ResultadoChute, FasesDoChute> = {
@@ -575,14 +581,25 @@ function decidirMovimento(
   } else if (causa === "DESARME") {
     if (agente === quemFicou) {
       if (estado.contato === null) {
+        // Carrinho: arranca em direção à bola e desliza um pouco além dela no contato.
         alvo = { x: quemTinha.x + quemTinha.vx * 0.2, y: quemTinha.y + quemTinha.vy * 0.2 };
         reforco *= REFORCO_PERSEGUICAO;
         aceleracao = ACELERACAO_MAX * MULTIPLICADOR_ARRANQUE;
-      } else if (passo >= estado.contato + PASSOS_DA_CAPTURA_NO_DESARME) {
+      } else if (passo >= estado.contato + PASSOS_DA_CAPTURA_NO_CARRINHO) {
         alvo = alvoCorrendoComABola(agente);
         reforco *= REFORCO_CONDUCAO;
       } else {
-        alvo = { x: agente.x, y: agente.y };
+        // Deslize: continua na direção da bola por um trecho curto.
+        const dx = quemTinha.x - agente.x;
+        const dy = quemTinha.y - agente.y;
+        const modulo = Math.hypot(dx, dy);
+        const ux = modulo > 0.01 ? dx / modulo : sentidoDeAtaque(agente.lado);
+        const uy = modulo > 0.01 ? dy / modulo : 0;
+        alvo = {
+          x: limitar(agente.x + ux * AVANCO_DO_CARRINHO_M, 2, CAMPO_X - 2),
+          y: limitar(agente.y + uy * AVANCO_DO_CARRINHO_M, 2, CAMPO_Y - 2),
+        };
+        reforco *= REFORCO_PERSEGUICAO;
       }
     } else if (agente === quemTinha) {
       if (estado.contato === null) {
@@ -770,8 +787,9 @@ function posicaoDaBola(
   if (causa === "DESARME") {
     if (
       estado.contato === null &&
-      passo >= PASSO_CONTATO_MINIMO &&
-      (distancia(quemTinha, quemFicou) < DISTANCIA_DO_DESARME || passo >= PASSO_CONTATO_MAXIMO)
+      passo >= PASSO_CONTATO_MINIMO_CARRINHO &&
+      (distancia(quemTinha, quemFicou) < DISTANCIA_DO_CARRINHO ||
+        passo >= PASSO_CONTATO_MAXIMO_CARRINHO)
     ) {
       estado.contato = passo;
       estado.inicioDaCaptura = { x: bola.x, y: bola.y };
@@ -781,7 +799,7 @@ function posicaoDaBola(
       estado.inicioDaCaptura,
       quemFicou,
       passo - estado.contato + 1,
-      PASSOS_DA_CAPTURA_NO_DESARME,
+      PASSOS_DA_CAPTURA_NO_CARRINHO,
     );
   }
 
@@ -924,13 +942,15 @@ export function criarCena(
     return vigentes;
   }
 
-  /** Passos de cada tick: 30 nos normais, mais nos lances longos. */
+  /** Passos de cada tick: 30 nos normais, mais nos lances longos (carrinho, falta, chute). */
   const passosPorTick = resultado.ticks.map((registro) =>
     registro.lance.tipo === "CHUTE"
       ? PASSOS_POR_RESULTADO[registro.lance.resultado]
       : registro.lance.tipo === "FALTA"
         ? PASSOS_DA_FALTA
-        : PASSOS_POR_TICK,
+        : registro.lance.tipo === "PERDA" && registro.lance.causa === "DESARME"
+          ? PASSOS_DO_CARRINHO
+          : PASSOS_POR_TICK,
   );
   const passoInicialDoTick: number[] = [];
   let totalPassos = 0;
