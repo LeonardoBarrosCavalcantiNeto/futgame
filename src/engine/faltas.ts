@@ -44,10 +44,12 @@ export function sortearFalta(
 
   const escalacao = escalacoes[adversario(estado.posse)];
 
+  const foraDeCampo = contexto.expulsos ?? disciplina.expulsos;
+
   // Goleiro saindo do gol pode fazer falta (e ser expulso) — sem isso ele nunca saía.
   if (aleatorio.chance(CHANCE_FALTA_DO_GOLEIRO)) {
     const goleiro = escalacao.titulares[0];
-    if (goleiro && !disciplina.expulsos.has(goleiro.id)) {
+    if (goleiro && !foraDeCampo.has(goleiro.id)) {
       const ocorrencias: OcorrenciaFalta[] = [{ tipo: "FALTA", jogadorId: goleiro.id }];
       if (aleatorio.chance(CHANCE_VERMELHO_DIRETO)) {
         disciplina.expulsos.add(goleiro.id);
@@ -67,7 +69,11 @@ export function sortearFalta(
 
   const setor = SETOR_DO_DEFENSOR[estado.zona];
 
-  const candidatos = jogadoresEmCampo(escalacao, disciplina.expulsos)
+  const candidatos = jogadoresEmCampo(
+    escalacao,
+    foraDeCampo,
+    contexto.substitutosDoGoleiro?.[adversario(estado.posse)],
+  )
     .filter(({ vaga }) => setorDaPosicao(vaga.posicao) === setor)
     .map(({ jogador }) => jogador);
   if (candidatos.length === 0) return [];

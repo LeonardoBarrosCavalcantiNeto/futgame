@@ -18,12 +18,17 @@ export function eventosParaGravar(
     ) {
       continue;
     }
-    gravados.push({
+    const gravado: EventoGravado = {
       minuto: evento.minuto,
       tipo: evento.tipo,
       jogadorId: evento.jogadorId,
       clubeId: evento.time === "CASA" ? mandanteId : visitanteId,
-    });
+    };
+    if (evento.tipo === "LESAO") {
+      gravado.gravidadeLesao = evento.gravidadeLesao;
+      gravado.diasLesao = evento.diasLesao;
+    }
+    gravados.push(gravado);
   }
   return gravados;
 }

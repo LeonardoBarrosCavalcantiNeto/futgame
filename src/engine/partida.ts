@@ -131,16 +131,19 @@ export function simularPartida(
     }
 
     // Lesão: sorteada a cada tick; o lesionado sai e não volta nesta partida.
-    const lesionadoId = sortearLesao(
+    const lesao = sortearLesao(
       contexto.escalacoes,
       contexto.expulsos ?? new Set(),
       contexto.aleatorio,
       estado.posse,
     );
-    if (lesionadoId !== null) {
-      lesionados.add(lesionadoId);
+    if (lesao !== null) {
+      lesionados.add(lesao.jogadorId);
       sincronizarForaDeCampo();
-      eventos.push(criarEvento(tick, estado.posse, "LESAO", lesionadoId));
+      const evento = criarEvento(tick, estado.posse, "LESAO", lesao.jogadorId);
+      evento.gravidadeLesao = lesao.gravidade;
+      evento.diasLesao = lesao.dias;
+      eventos.push(evento);
       contexto.forcas[estado.posse] = calcularForca(
         contexto.escalacoes[estado.posse],
         contexto.expulsos ?? new Set(),

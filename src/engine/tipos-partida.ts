@@ -44,6 +44,9 @@ export interface EventoPartida {
   /** Só quando o goleiro foi expulso: quem assumiu o gol (e quem saiu, se foi o reserva). */
   substitutoDoGoleiroId?: number;
   jogadorSacrificadoId?: number;
+  /** Só nas lesões: gravidade e duração sorteadas (para persistir a volta). */
+  gravidadeLesao?: "leve" | "moderada" | "grave";
+  diasLesao?: number;
 }
 
 export type ResultadoChute = "GOL" | "DEFESA" | "ESCANTEIO" | "PARA_FORA";

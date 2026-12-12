@@ -256,7 +256,11 @@ function App() {
               (lesao) =>
                 [
                   lesao.jogadorId,
-                  { voltaEm: lesao.voltaEm, diasRestantes: lesao.diasRestantes },
+                  {
+                    gravidade: lesao.gravidade,
+                    voltaEm: lesao.voltaEm,
+                    diasRestantes: lesao.diasRestantes,
+                  },
                 ] as const,
             )
           : [],

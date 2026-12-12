@@ -24,6 +24,8 @@ interface LinhaEvento {
   tipo: EventoGravado["tipo"];
   jogador_id: number | null;
   clube_id: number;
+  gravidade_lesao: "leve" | "moderada" | "grave" | null;
+  dias_lesao: number | null;
 }
 
 function paraPartida(linha: LinhaPartida): Partida {
@@ -115,12 +117,20 @@ export function criarPartidaRepositorio(obterBanco: () => Promise<Banco>) {
       const lote = resultado.eventos.slice(inicio, inicio + TAMANHO_DO_LOTE);
       const parametros: unknown[] = [];
       const linhas = lote.map((evento, k) => {
-        const base = k * 5;
-        parametros.push(partidaId, evento.minuto, evento.tipo, evento.jogadorId, evento.clubeId);
-        return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5})`;
+        const base = k * 7;
+        parametros.push(
+          partidaId,
+          evento.minuto,
+          evento.tipo,
+          evento.jogadorId,
+          evento.clubeId,
+          evento.gravidadeLesao ?? null,
+          evento.diasLesao ?? null,
+        );
+        return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, $${base + 7})`;
       });
       await banco.execute(
-        `INSERT INTO eventos_partida (partida_id, minuto, tipo, jogador_id, clube_id)
+        `INSERT INTO eventos_partida (partida_id, minuto, tipo, jogador_id, clube_id, gravidade_lesao, dias_lesao)
          VALUES ${linhas.join(", ")}`,
         parametros,
       );
@@ -171,7 +181,7 @@ export function criarPartidaRepositorio(obterBanco: () => Promise<Banco>) {
   async function listarEventos(partidaId: number): Promise<EventoGravado[]> {
     const banco = await obterBanco();
     const linhas = await banco.select<LinhaEvento[]>(
-      `SELECT minuto, tipo, jogador_id, clube_id FROM eventos_partida
+      `SELECT minuto, tipo, jogador_id, clube_id, gravidade_lesao, dias_lesao FROM eventos_partida
        WHERE partida_id = $1 ORDER BY minuto, id`,
       [partidaId],
     );
@@ -180,6 +190,12 @@ export function criarPartidaRepositorio(obterBanco: () => Promise<Banco>) {
       tipo: linha.tipo,
       jogadorId: linha.jogador_id,
       clubeId: linha.clube_id,
+      ...(linha.tipo === "LESAO"
+        ? {
+            gravidadeLesao: linha.gravidade_lesao ?? undefined,
+            diasLesao: linha.dias_lesao ?? undefined,
+          }
+        : {}),
     }));
   }
 
@@ -283,12 +299,26 @@ export function criarPartidaRepositorio(obterBanco: () => Promise<Banco>) {
   }
 
   /** Lesões já gravadas na temporada (uma linha por evento LESAO, com a data da partida). */
-  async function listarLesoesDaTemporada(
-    temporadaId: number,
-  ): Promise<{ jogadorId: number; clubeId: number; data: string }[]> {
+  async function listarLesoesDaTemporada(temporadaId: number): Promise<
+    {
+      jogadorId: number;
+      clubeId: number;
+      data: string;
+      gravidade: "leve" | "moderada" | "grave";
+      dias: number;
+    }[]
+  > {
     const banco = await obterBanco();
-    const linhas = await banco.select<{ jogador_id: number; clube_id: number; data: string }[]>(
-      `SELECT e.jogador_id, e.clube_id, p.data
+    const linhas = await banco.select<
+      {
+        jogador_id: number;
+        clube_id: number;
+        data: string;
+        gravidade_lesao: "leve" | "moderada" | "grave" | null;
+        dias_lesao: number | null;
+      }[]
+    >(
+      `SELECT e.jogador_id, e.clube_id, p.data, e.gravidade_lesao, e.dias_lesao
        FROM eventos_partida e
        JOIN partidas p ON p.id = e.partida_id
        WHERE p.temporada_id = $1 AND e.tipo = 'LESAO' AND e.jogador_id IS NOT NULL
@@ -299,6 +329,8 @@ export function criarPartidaRepositorio(obterBanco: () => Promise<Banco>) {
       jogadorId: linha.jogador_id,
       clubeId: linha.clube_id,
       data: linha.data,
+      gravidade: linha.gravidade_lesao ?? "moderada",
+      dias: linha.dias_lesao ?? 14,
     }));
   }
 

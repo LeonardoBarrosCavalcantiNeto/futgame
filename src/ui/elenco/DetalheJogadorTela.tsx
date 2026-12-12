@@ -88,7 +88,7 @@ export function DetalheJogadorTela({
           <span>Lesão</span>
           <span style={{ color: detalhe.lesao ? "#f87171" : undefined }}>
             {detalhe.lesao
-              ? `Lesionado — volta em ${formatarData(detalhe.lesao.voltaEm)} (${detalhe.lesao.diasRestantes} dia(s))`
+              ? `Lesão ${detalhe.lesao.gravidade} — volta em ${formatarData(detalhe.lesao.voltaEm)} (${detalhe.lesao.diasRestantes} dia(s))`
               : "Sem lesão"}
           </span>
         </div>

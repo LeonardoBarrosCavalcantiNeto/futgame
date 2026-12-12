@@ -92,7 +92,7 @@ export function ElencoTela({
                       {lesao && (
                         <span style={{ color: "#f87171" }}>
                           {" "}
-                          · Lesionado (volta em {lesao.diasRestantes}d)
+                          · Lesão {lesao.gravidade} (volta em {lesao.diasRestantes}d)
                         </span>
                       )}
                     </span>

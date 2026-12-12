@@ -7,6 +7,9 @@ export interface EventoGravado {
   tipo: TipoEventoGravado;
   jogadorId: number | null;
   clubeId: number;
+  /** Só nas lesões: gravidade e duração sorteadas (dias fora). */
+  gravidadeLesao?: "leve" | "moderada" | "grave";
+  diasLesao?: number;
 }
 
 export interface ResultadoParaGravar {
