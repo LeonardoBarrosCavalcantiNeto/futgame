@@ -4,6 +4,7 @@ import { simularPartida } from "../../engine/partida";
 import type { EventoPartida, Lado, ResultadoPartida } from "../../engine/tipos-partida";
 import { TICKS_POR_PARTIDA } from "../../engine/tipos-partida";
 import type { EstiloJogador } from "../campo/PartidaCampo";
+import { GoleiroExpulsoMenu, type EscolhaDoGoleiro } from "./GoleiroExpulsoMenu";
 import { IntervaloMenu, type TrocaDoIntervalo } from "./IntervaloMenu";
 import { PartidaTela } from "./PartidaTela";
 import { ResultadoTela } from "./ResultadoTela";
@@ -52,6 +53,18 @@ export function PartidaFluxo({
   const [tempoInicialMs, setTempoInicialMs] = useState(0);
   const [intervaloJaFeito, setIntervaloJaFeito] = useState(false);
   const [erroDoMenu, setErroDoMenu] = useState<string | null>(null);
+  const [escolhaDoGoleiro, setEscolhaDoGoleiro] = useState<EscolhaDoGoleiro | null>(null);
+
+  // O vermelho do goleiro do treinador (primeiro, se houver) pausa o jogo na hora.
+  const goleiroDoTreinadorId =
+    escalacoes && ladoDoTreinador ? escalacoes[ladoDoTreinador].titulares[0]?.id : undefined;
+  const vermelhoDoGoleiro = goleiroDoTreinadorId
+    ? eventos.find(
+        (evento) => evento.tipo === "CARTAO_VERMELHO" && evento.jogadorId === goleiroDoTreinadorId,
+      )
+    : undefined;
+  const mostrarMenuDoGoleiro =
+    vermelhoDoGoleiro !== undefined && escolhaDoGoleiro === null && !verResultado;
 
   async function aoTerminar() {
     if (onTerminar && !terminou) {
@@ -65,6 +78,29 @@ export function PartidaFluxo({
       }
     }
     setVerResultado(true);
+  }
+
+  function aplicarEscolhaDoGoleiro(escolha: EscolhaDoGoleiro) {
+    if (!escalacoes || !ladoDoTreinador || semente === undefined) return;
+    setErroDoMenu(null);
+    try {
+      const novoResultado = simularPartida(escalacoes.CASA, escalacoes.FORA, semente, {}, {
+        [ladoDoTreinador]: escolha,
+      } as {
+        CASA?: EscolhaDoGoleiro;
+        FORA?: EscolhaDoGoleiro;
+      });
+      const novaCena = criarCena(novoResultado, escalacoes, semente);
+      setResultado(novoResultado);
+      setEventos(novoResultado.eventos);
+      setCena(novaCena);
+      setEscolhaDoGoleiro(escolha);
+      if (vermelhoDoGoleiro) {
+        setTempoInicialMs(novaCena.inicioDoTickMs(vermelhoDoGoleiro.tick + 1));
+      }
+    } catch (e) {
+      setErroDoMenu(e instanceof Error ? e.message : String(e));
+    }
   }
 
   function confirmarSubstituicoes(trocas: TrocaDoIntervalo[]) {
@@ -107,6 +143,15 @@ export function PartidaFluxo({
       </div>
     ) : undefined;
 
+  const menuDoGoleiro =
+    mostrarMenuDoGoleiro && escalacoes && ladoDoTreinador ? (
+      <GoleiroExpulsoMenu
+        escalacao={escalacoes[ladoDoTreinador]}
+        ocupado={false}
+        onEscolher={aplicarEscolhaDoGoleiro}
+      />
+    ) : undefined;
+
   return (
     <div
       style={{
@@ -129,7 +174,9 @@ export function PartidaFluxo({
         eventos={eventos}
         tempoInicialMs={tempoInicialMs}
         intervaloJaFeito={intervaloJaFeito}
-        menuDoIntervalo={menu}
+        menuDoIntervalo={!mostrarMenuDoGoleiro ? menu : undefined}
+        menuDoGoleiroExpulso={menuDoGoleiro}
+        tickDoVermelhoDoGoleiro={vermelhoDoGoleiro?.tick}
         onFim={() => {
           void aoTerminar();
         }}

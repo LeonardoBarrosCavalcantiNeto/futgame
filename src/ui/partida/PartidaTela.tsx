@@ -28,6 +28,10 @@ interface PartidaTelaProps {
   intervaloJaFeito?: boolean;
   /** Se presente, mostra o menu de substituições no intervalo (só o treinador). */
   menuDoIntervalo?: React.ReactNode;
+  /** Se presente, pausa e mostra o menu quando o goleiro do treinador é expulso. */
+  menuDoGoleiroExpulso?: React.ReactNode;
+  /** tick do vermelho do goleiro (para saber quando mostrar o menu). */
+  tickDoVermelhoDoGoleiro?: number;
 }
 
 const estiloTela: CSSProperties = {
@@ -122,6 +126,8 @@ export function PartidaTela({
   tempoInicialMs,
   intervaloJaFeito,
   menuDoIntervalo,
+  menuDoGoleiroExpulso,
+  tickDoVermelhoDoGoleiro,
 }: PartidaTelaProps) {
   const [velocidade, setVelocidade] = useState<Velocidade>(2);
   const [pausado, setPausado] = useState(false);
@@ -153,6 +159,11 @@ export function PartidaTela({
 
   const recentes = useMemo(() => [...situacao.eventos].reverse(), [situacao.eventos]);
   const mostrarMenu = Boolean(menuDoIntervalo) && emIntervalo && !situacao.fim;
+  const mostrarMenuDoGoleiro =
+    Boolean(menuDoGoleiroExpulso) &&
+    tickDoVermelhoDoGoleiro !== undefined &&
+    situacao.tick >= tickDoVermelhoDoGoleiro &&
+    !situacao.fim;
 
   return (
     <div style={estiloTela}>
@@ -173,7 +184,7 @@ export function PartidaTela({
             reprodutor={cena}
             estilos={estilos}
             velocidade={velocidade}
-            pausado={pausado || mostrarMenu}
+            pausado={pausado || mostrarMenu || mostrarMenuDoGoleiro}
             intervalo={intervalo}
             onTempo={aoAvancar}
             tempoInicialMs={tempoInicialMs}
@@ -197,6 +208,7 @@ export function PartidaTela({
       </div>
 
       {mostrarMenu && menuDoIntervalo}
+      {mostrarMenuDoGoleiro && menuDoGoleiroExpulso}
 
       <footer style={estiloControles}>
         <button
