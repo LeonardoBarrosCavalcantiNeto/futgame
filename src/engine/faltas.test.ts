@@ -50,7 +50,7 @@ describe("sortearFalta", () => {
   });
 
   it.each(AUTORES_POR_ZONA)(
-    "na zona %s, o autor é do time sem a bola, do setor certo e nunca o goleiro",
+    "na zona %s, o autor é do time sem a bola, do setor certo (ou o goleiro saindo do gol)",
     (zona, idsPermitidos) => {
       const contexto = criarContexto(2);
       for (let i = 0; i < 5000; i++) {
@@ -58,13 +58,13 @@ describe("sortearFalta", () => {
           (o) => o.tipo === "FALTA",
         );
         if (falta) {
-          expect(idsPermitidos).toContain(falta.jogadorId);
+          expect([...idsPermitidos, 100]).toContain(falta.jogadorId);
         }
       }
     },
   );
 
-  it("não escolhe jogadores expulsos", () => {
+  it("não escolhe jogadores expulsos de linha (o goleiro pode fazer falta)", () => {
     const contexto = criarContexto(3);
     const disciplina = criarDisciplina();
     disciplina.expulsos.add(105);
@@ -74,19 +74,22 @@ describe("sortearFalta", () => {
       const falta = sortearFalta(estadoCom("MEIO"), contexto, disciplina).find(
         (o) => o.tipo === "FALTA",
       );
-      if (falta) {
+      if (falta && falta.jogadorId !== 100) {
         expect(falta.jogadorId).toBe(107);
       }
     }
   });
 
-  it("não gera falta se todos os candidatos estão expulsos", () => {
+  it("não gera falta de linha se todos os candidatos estão expulsos (só o goleiro pode)", () => {
     const contexto = criarContexto(4);
     const disciplina = criarDisciplina();
     [105, 106, 107].forEach((id) => disciplina.expulsos.add(id));
 
     for (let i = 0; i < 5000; i++) {
-      expect(sortearFalta(estadoCom("MEIO"), contexto, disciplina)).toEqual([]);
+      const ocorrencias = sortearFalta(estadoCom("MEIO"), contexto, disciplina);
+      for (const ocorrencia of ocorrencias) {
+        expect(ocorrencia.jogadorId).toBe(100);
+      }
     }
   });
 

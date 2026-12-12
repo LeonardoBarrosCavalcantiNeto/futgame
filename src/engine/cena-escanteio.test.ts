@@ -29,7 +29,8 @@ describe("cena do escanteio (bola parada)", () => {
     // Durante a espera (bola na bandeira), parte vai para a área — mas nem todo mundo:
     // defesa/meio ficam de fora para o contra-ataque.
     const registro = resultado.ticks[tickEscanteio]!;
-    const chutadorId = registro.lance.tipo === "CHUTE" ? registro.lance.chutadorId : -1;
+    // Quem cobra é quem fica com a bola (jogadorComBolaId), não o chutador do lance (quem defendeu).
+    const chutadorId = registro.jogadorComBolaId;
     const fundoX = registro.posse === "CASA" ? 1 : 0;
     const meioDaEspera =
       cena.inicioDoTickMs(tickEscanteio) + (PASSOS_POR_RESULTADO.ESCANTEIO * 0.8 * 1000) / 30;

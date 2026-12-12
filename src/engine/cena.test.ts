@@ -324,13 +324,17 @@ describe("encenação do escanteio", () => {
         if (!proximo || proximo.lance.tipo !== "PASSE") return;
         verificados += 1;
 
-        const inicio = cenaDaPartida.inicioDoTickMs(tick + 1);
+        // No próprio tick do escanteio, a bola espera na bandeira (passos 74–166) e o cobrador fica lá.
+        const inicio = cenaDaPartida.inicioDoTickMs(tick);
         const cobradorEm = (tempo: number) =>
           cenaDaPartida.quadroEm(tempo).jogadores.find((j) => j.id === registro.jogadorComBolaId);
-        const antes = cobradorEm(inicio);
-        const depois = cobradorEm(inicio + 7 * MS_POR_PASSO);
+        const antes = cobradorEm(inicio + 150 * MS_POR_PASSO);
+        const depois = cobradorEm(inicio + 157 * MS_POR_PASSO);
+        const bola = cenaDaPartida.quadroEm(inicio + 150 * MS_POR_PASSO).bola;
         if (!antes || !depois) throw new Error("Cobrador não encontrado.");
-        expect(distanciaEmMetros(antes, depois)).toBeLessThan(0.3);
+        // Parado na bandeira: quase não se move e está junto da bola.
+        expect(distanciaEmMetros(antes, depois)).toBeLessThan(1.5);
+        expect(distanciaEmMetros(antes, bola)).toBeLessThan(3);
       });
     }
 

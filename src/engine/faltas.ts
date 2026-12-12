@@ -7,6 +7,8 @@ import type { Zona } from "./tipos-partida";
 export const CHANCE_FALTA_POR_TICK = 0.03;
 const CHANCE_AMARELO = 0.17;
 const CHANCE_VERMELHO_DIRETO = 0.004;
+/** Chance de a falta ser do goleiro saindo do gol (pode ser expulso como qualquer um). */
+const CHANCE_FALTA_DO_GOLEIRO = 0.06;
 /** Quem já tem amarelo tenta evitar a falta: chance de o sorteio do autor ser repetido uma vez. */
 const CHANCE_CAUTELA = 0.8;
 
@@ -41,6 +43,28 @@ export function sortearFalta(
   if (!aleatorio.chance(CHANCE_FALTA_POR_TICK)) return [];
 
   const escalacao = escalacoes[adversario(estado.posse)];
+
+  // Goleiro saindo do gol pode fazer falta (e ser expulso) — sem isso ele nunca saía.
+  if (aleatorio.chance(CHANCE_FALTA_DO_GOLEIRO)) {
+    const goleiro = escalacao.titulares[0];
+    if (goleiro && !disciplina.expulsos.has(goleiro.id)) {
+      const ocorrencias: OcorrenciaFalta[] = [{ tipo: "FALTA", jogadorId: goleiro.id }];
+      if (aleatorio.chance(CHANCE_VERMELHO_DIRETO)) {
+        disciplina.expulsos.add(goleiro.id);
+        ocorrencias.push({ tipo: "CARTAO_VERMELHO", jogadorId: goleiro.id });
+      } else if (aleatorio.chance(CHANCE_AMARELO)) {
+        const amarelos = (disciplina.amarelos.get(goleiro.id) ?? 0) + 1;
+        disciplina.amarelos.set(goleiro.id, amarelos);
+        ocorrencias.push({ tipo: "CARTAO_AMARELO", jogadorId: goleiro.id });
+        if (amarelos >= 2) {
+          disciplina.expulsos.add(goleiro.id);
+          ocorrencias.push({ tipo: "CARTAO_VERMELHO", jogadorId: goleiro.id });
+        }
+      }
+      return ocorrencias;
+    }
+  }
+
   const setor = SETOR_DO_DEFENSOR[estado.zona];
 
   const candidatos = jogadoresEmCampo(escalacao, disciplina.expulsos)

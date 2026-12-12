@@ -703,24 +703,20 @@ function decidirMovimento(
   } else if (chute) {
     // Escanteio parado: parte do time se posiciona na área; o resto fica na formação (contra-ataque).
     // Hoje a cota é fixa por setor; a tática futura vai escolher quantos sobem.
-    if (
-      chute.resultado === "ESCANTEIO" &&
-      passo >= chute.fases.bolaNaReposicao &&
-      passo < chute.fases.captura &&
-      agente === chute.chutador
-    ) {
-      // O cobrador corre para a bandeira e espera a bola lá, pronto para cobrar.
+    if (chute.resultado === "ESCANTEIO" && agente === quemFicou) {
+      // Quem cobra é quem fica com a bola (o chutador é quem defendeu): corre para a bandeira e espera lá.
       const bandeira = chute.pontos.reposicao;
       const perto = distancia(agente, bandeira) < 1.5;
-      alvo = perto ? bandeira : { x: bandeira.x, y: bandeira.y };
-      if (perto) {
-        return { alvo: { x: agente.x, y: agente.y }, velocidade: 0, aceleracao: ACELERACAO_MAX };
+      if (passo < chute.fases.captura) {
+        if (perto) {
+          return { alvo: { x: agente.x, y: agente.y }, velocidade: 0, aceleracao: ACELERACAO_MAX };
+        }
+        return {
+          alvo: bandeira,
+          velocidade: VELOCIDADE_MAXIMA_DE_ARRANQUE,
+          aceleracao: ACELERACAO_MAX * MULTIPLICADOR_ARRANQUE,
+        };
       }
-      return {
-        alvo,
-        velocidade: VELOCIDADE_MAXIMA_DE_ARRANQUE,
-        aceleracao: ACELERACAO_MAX * MULTIPLICADOR_ARRANQUE,
-      };
     }
     if (
       chute.resultado === "ESCANTEIO" &&
