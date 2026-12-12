@@ -8,6 +8,8 @@ import { simularPartidaRapida } from "../engine/simulacao-rapida";
 import type { Escalacao, ResultadoPartida } from "../engine/tipos-partida";
 import { getDb } from "./db";
 import { escalacaoSalvaDoJogo } from "./repositorios/escalacao-repositorio";
+import { taticaSalvaDoJogo } from "./repositorios/tatica-repositorio";
+import type { Tatica } from "../engine/tatica";
 import { lesionadosDoClube, suspensosDaTemporada } from "./suspensoes";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
 import {
@@ -99,6 +101,16 @@ export async function escalacaoDoTreinadorNoBanco(
     }
   }
   return montarEscalacao(disponiveis, "4-3-3", clubeId);
+}
+
+/** Tática salva do treinador (ou a padrão, se nunca salvou). */
+export async function taticaDoTreinadorNoBanco(clubeId: number): Promise<Tatica> {
+  return taticaSalvaDoJogo.buscar(clubeId);
+}
+
+/** Grava a tática editada do treinador. */
+export async function salvarTaticaDoTreinador(clubeId: number, tatica: Tatica): Promise<void> {
+  await taticaSalvaDoJogo.salvar(clubeId, tatica);
 }
 
 /** Grava a escalação editada do treinador (valida antes). */

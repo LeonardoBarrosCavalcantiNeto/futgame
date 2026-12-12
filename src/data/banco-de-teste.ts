@@ -4,10 +4,18 @@ import clubeCompeticao from "../../src-tauri/migrations/002_clube_competicao.sql
 import atributosOpcionais from "../../src-tauri/migrations/003_atributos_opcionais.sql?raw";
 import escalacao from "../../src-tauri/migrations/004_escalacao.sql?raw";
 import lesaoGravidade from "../../src-tauri/migrations/005_lesao_gravidade.sql?raw";
+import taticas from "../../src-tauri/migrations/006_taticas.sql?raw";
 import type { Banco } from "./banco";
 
 /** Mesmas migrações do app (src-tauri/migrations), na mesma ordem. */
-const MIGRACOES = [schemaInicial, clubeCompeticao, atributosOpcionais, escalacao, lesaoGravidade];
+const MIGRACOES = [
+  schemaInicial,
+  clubeCompeticao,
+  atributosOpcionais,
+  escalacao,
+  lesaoGravidade,
+  taticas,
+];
 
 /** O plugin do Tauri usa $1, $2...; o SQLite aceita os mesmos números como ?1, ?2. */
 function paraNumerados(sql: string): string {
