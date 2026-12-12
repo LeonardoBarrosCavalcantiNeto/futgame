@@ -2,6 +2,7 @@ import type { Aleatorio } from "../core/aleatorio";
 import type { Jogador } from "../core/modelos/jogador";
 import { jogadoresEmCampo } from "./em-campo";
 import { setorDaPosicao, type ForcaTime } from "./forca-time";
+import type { Tatica } from "./tatica";
 import type { CausaPerda, Escalacao, Lado, RegistroTick, Zona } from "./tipos-partida";
 
 /** Com quem está a bola, em que zona e quem a conduz (sem o lance do tick). */
@@ -15,6 +16,8 @@ export interface ContextoTick {
   expulsos?: ReadonlySet<number>;
   /** Quem assumiu o gol após a expulsão do goleiro, por lado (se houver). */
   substitutosDoGoleiro?: Partial<Record<Lado, { jogadorId: number; sacrificouId?: number }>>;
+  /** Tática de cada time (ausente = equilibrada/normais, sem efeito). */
+  taticas?: Partial<Record<Lado, Tatica>>;
 }
 
 export interface ResultadoTick {

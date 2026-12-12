@@ -80,15 +80,20 @@ export function simularPartida(
     CASA?: { jogadorId: number; sacrificouId?: number };
     FORA?: { jogadorId: number; sacrificouId?: number };
   } = {},
+  taticas: { CASA?: import("./tatica").Tatica; FORA?: import("./tatica").Tatica } = {},
 ): ResultadoPartida {
   const disciplina = criarDisciplina();
   const lesionados = new Set<number>();
   const contexto: ContextoTick = {
     escalacoes: { CASA: casa, FORA: fora },
-    forcas: { CASA: calcularForca(casa), FORA: calcularForca(fora) },
+    forcas: {
+      CASA: calcularForca(casa, new Set(), undefined, taticas.CASA),
+      FORA: calcularForca(fora, new Set(), undefined, taticas.FORA),
+    },
     aleatorio: new Aleatorio(seed),
     expulsos: new Set([...disciplina.expulsos, ...lesionados]),
     substitutosDoGoleiro: { ...substitutoDoGoleiro },
+    taticas: { ...taticas },
   };
 
   const sincronizarForaDeCampo = () => {
@@ -121,6 +126,7 @@ export function simularPartida(
             nova,
             contexto.expulsos ?? disciplina.expulsos,
             substitutoDoGoleiro[lado],
+            taticas[lado],
           );
           for (const troca of trocas) {
             eventos.push(criarEvento(tick, lado, "SUBSTITUICAO", troca.entrouId, troca.saiuId));
@@ -148,6 +154,7 @@ export function simularPartida(
         contexto.escalacoes[estado.posse],
         contexto.expulsos ?? new Set(),
         substitutoDoGoleiro[estado.posse],
+        taticas[estado.posse],
       );
     }
 
@@ -184,6 +191,7 @@ export function simularPartida(
           contexto.escalacoes[faltoso],
           contexto.expulsos ?? disciplina.expulsos,
           escolha,
+          taticas[faltoso],
         );
       }
 

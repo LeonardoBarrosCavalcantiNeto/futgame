@@ -2,6 +2,7 @@ import type { Posicao } from "../core/modelos/jogador";
 import { calcularOvr } from "../core/ovr/calcular-ovr";
 import { jogadoresEmCampo } from "./em-campo";
 import { FORMACOES } from "./formacoes";
+import { aplicarTatica, type Tatica } from "./tatica";
 import type { Escalacao } from "./tipos-partida";
 
 export interface ForcaTime {
@@ -38,6 +39,7 @@ export function calcularForca(
   escalacao: Escalacao,
   expulsos: ReadonlySet<number> = new Set(),
   substitutoDoGoleiro?: { jogadorId: number; sacrificouId?: number },
+  tatica?: Tatica,
 ): ForcaTime {
   const vagas = FORMACOES[escalacao.formacao];
   if (escalacao.titulares.length !== vagas.length) {
@@ -65,10 +67,11 @@ export function calcularForca(
     return (somas[setor] / contagens[setor]) * penalidade;
   };
 
-  return {
+  const base: ForcaTime = {
     goleiro: media("goleiro"),
     defesa: media("defesa"),
     meio: media("meio"),
     ataque: media("ataque"),
   };
+  return tatica ? aplicarTatica(base, tatica) : base;
 }
