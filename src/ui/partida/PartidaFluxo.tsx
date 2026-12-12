@@ -1,7 +1,10 @@
 import { useState } from "react";
-import type { Cena } from "../../engine/cena";
+import { criarCena, type Cena } from "../../engine/cena";
+import { simularPartida } from "../../engine/partida";
 import type { EventoPartida, Lado, ResultadoPartida } from "../../engine/tipos-partida";
+import { TICKS_POR_PARTIDA } from "../../engine/tipos-partida";
 import type { EstiloJogador } from "../campo/PartidaCampo";
+import { IntervaloMenu, type TrocaDoIntervalo } from "./IntervaloMenu";
 import { PartidaTela } from "./PartidaTela";
 import { ResultadoTela } from "./ResultadoTela";
 
@@ -18,19 +21,42 @@ interface PartidaFluxoProps {
    * (no app, grava o resultado no banco). Se lançar erro, o resultado não abre
    * e o jogador pode tentar de novo em "Ver resultado".
    */
-  onTerminar?: () => Promise<void>;
+  onTerminar?: (resultadoFinal: ResultadoPartida) => Promise<void>;
+  /** Escalação inicial de cada lado (para as substituições do intervalo). */
+  escalacoes?: Record<Lado, import("../../engine/tipos-partida").Escalacao>;
+  /** Lado do treinador (único que pode substituir). Sem isto, não há menu. */
+  ladoDoTreinador?: Lado;
+  /** Seed oficial da partida (para re-simular com as trocas). */
+  semente?: number;
 }
 
 /** Mostra a partida e, quando o jogador pedir, a tela de resultado. */
-export function PartidaFluxo({ resultado, onVoltar, onTerminar, ...partida }: PartidaFluxoProps) {
+export function PartidaFluxo({
+  cena: cenaInicial,
+  eventos: eventosIniciais,
+  resultado: resultadoInicial,
+  onVoltar,
+  onTerminar,
+  escalacoes,
+  ladoDoTreinador,
+  semente,
+  ...resto
+}: PartidaFluxoProps) {
   const [verResultado, setVerResultado] = useState(false);
   const [erroAoTerminar, setErroAoTerminar] = useState<string | null>(null);
   const [terminou, setTerminou] = useState(false);
 
+  const [cena, setCena] = useState(cenaInicial);
+  const [eventos, setEventos] = useState<readonly EventoPartida[]>(eventosIniciais);
+  const [resultado, setResultado] = useState(resultadoInicial);
+  const [tempoInicialMs, setTempoInicialMs] = useState(0);
+  const [intervaloJaFeito, setIntervaloJaFeito] = useState(false);
+  const [erroDoMenu, setErroDoMenu] = useState<string | null>(null);
+
   async function aoTerminar() {
     if (onTerminar && !terminou) {
       try {
-        await onTerminar();
+        await onTerminar(resultado);
         setTerminou(true);
         setErroAoTerminar(null);
       } catch (e) {
@@ -41,15 +67,45 @@ export function PartidaFluxo({ resultado, onVoltar, onTerminar, ...partida }: Pa
     setVerResultado(true);
   }
 
+  function confirmarSubstituicoes(trocas: TrocaDoIntervalo[]) {
+    if (!escalacoes || !ladoDoTreinador || semente === undefined) return;
+    setErroDoMenu(null);
+    try {
+      const novoResultado = simularPartida(escalacoes.CASA, escalacoes.FORA, semente, {
+        [ladoDoTreinador]: trocas,
+      } as { CASA?: TrocaDoIntervalo[]; FORA?: TrocaDoIntervalo[] });
+      const novaCena = criarCena(novoResultado, escalacoes, semente);
+      setResultado(novoResultado);
+      setEventos(novoResultado.eventos);
+      setCena(novaCena);
+      setTempoInicialMs(novaCena.inicioDoTickMs(TICKS_POR_PARTIDA / 2));
+      setIntervaloJaFeito(true);
+    } catch (e) {
+      setErroDoMenu(e instanceof Error ? e.message : String(e));
+    }
+  }
+
   if (verResultado) {
     return (
       <ResultadoTela
         resultado={resultado}
-        nomesDosTimes={partida.nomesDosTimes}
+        nomesDosTimes={resto.nomesDosTimes}
         onVoltar={onVoltar}
       />
     );
   }
+
+  const menu =
+    escalacoes && ladoDoTreinador ? (
+      <div style={{ display: "grid", gap: 8 }}>
+        {erroDoMenu && <p style={{ color: "#f87171", margin: 0 }}>Erro: {erroDoMenu}</p>}
+        <IntervaloMenu
+          escalacao={escalacoes[ladoDoTreinador]}
+          ocupado={false}
+          onConfirmar={confirmarSubstituicoes}
+        />
+      </div>
+    ) : undefined;
 
   return (
     <div
@@ -68,7 +124,12 @@ export function PartidaFluxo({ resultado, onVoltar, onTerminar, ...partida }: Pa
         </p>
       )}
       <PartidaTela
-        {...partida}
+        {...resto}
+        cena={cena}
+        eventos={eventos}
+        tempoInicialMs={tempoInicialMs}
+        intervaloJaFeito={intervaloJaFeito}
+        menuDoIntervalo={menu}
         onFim={() => {
           void aoTerminar();
         }}

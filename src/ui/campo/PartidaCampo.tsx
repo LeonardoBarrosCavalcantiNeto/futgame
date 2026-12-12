@@ -22,6 +22,10 @@ interface PartidaCampoProps {
   intervalo?: ParadaDoRelogio | null;
   /** Chamado a cada quadro com o tempo da partida (ms no 1x) e se o intervalo está em andamento. */
   onTempo?: (tempoMs: number, emIntervalo: boolean) => void;
+  /** Tempo (ms) em que começar a reproduzir (0 para uma partida nova). */
+  tempoInicialMs?: number;
+  /** Marca o intervalo como já feito (ao retomar depois do menu do intervalo). */
+  intervaloJaFeito?: boolean;
 }
 
 export function PartidaCampo({
@@ -31,6 +35,8 @@ export function PartidaCampo({
   pausado = false,
   intervalo = null,
   onTempo,
+  tempoInicialMs = 0,
+  intervaloJaFeito = false,
 }: PartidaCampoProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -71,7 +77,11 @@ export function PartidaCampo({
     };
 
     let ultimo = performance.now();
-    let relogio = RELOGIO_INICIAL;
+    let relogio = {
+      ...RELOGIO_INICIAL,
+      tempoMs: Math.min(Math.max(tempoInicialMs, 0), reprodutor.duracaoMs),
+      intervaloFeito: intervaloJaFeito,
+    };
     let quadroId = 0;
 
     const desenharQuadro = (agora: number) => {
@@ -113,7 +123,7 @@ export function PartidaCampo({
       cancelAnimationFrame(quadroId);
       observador.disconnect();
     };
-  }, [reprodutor, estilos]);
+  }, [reprodutor, estilos, tempoInicialMs, intervaloJaFeito]);
 
   return (
     <div

@@ -21,6 +21,12 @@ interface PartidaTelaProps {
   nomes: ReadonlyMap<number, string>;
   nomesDosTimes: Record<Lado, string>;
   onFim: () => void;
+  /** Tempo (ms) em que retomar a reprodução (ao trocar de cena no intervalo). */
+  tempoInicialMs?: number;
+  /** Marca o intervalo como já feito (ao retomar depois do menu). */
+  intervaloJaFeito?: boolean;
+  /** Se presente, mostra o menu de substituições no intervalo (só o treinador). */
+  menuDoIntervalo?: React.ReactNode;
 }
 
 const estiloTela: CSSProperties = {
@@ -116,6 +122,9 @@ export function PartidaTela({
   nomes,
   nomesDosTimes,
   onFim,
+  tempoInicialMs,
+  intervaloJaFeito,
+  menuDoIntervalo,
 }: PartidaTelaProps) {
   const [velocidade, setVelocidade] = useState<Velocidade>(2);
   const [pausado, setPausado] = useState(false);
@@ -146,6 +155,7 @@ export function PartidaTela({
   );
 
   const recentes = useMemo(() => [...situacao.eventos].reverse(), [situacao.eventos]);
+  const mostrarMenu = Boolean(menuDoIntervalo) && emIntervalo && !situacao.fim;
 
   return (
     <div style={estiloTela}>
@@ -166,9 +176,11 @@ export function PartidaTela({
             reprodutor={cena}
             estilos={estilos}
             velocidade={velocidade}
-            pausado={pausado}
+            pausado={pausado || mostrarMenu}
             intervalo={intervalo}
             onTempo={aoAvancar}
+            tempoInicialMs={tempoInicialMs}
+            intervaloJaFeito={intervaloJaFeito}
           />
         </div>
         <aside style={estiloFeed}>
@@ -186,6 +198,8 @@ export function PartidaTela({
           )}
         </aside>
       </div>
+
+      {mostrarMenu && menuDoIntervalo}
 
       <footer style={estiloControles}>
         <button

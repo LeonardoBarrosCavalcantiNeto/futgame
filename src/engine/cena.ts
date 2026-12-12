@@ -1,5 +1,5 @@
 import { Aleatorio } from "../core/aleatorio";
-import { ehGoleiro } from "../core/modelos/jogador";
+import { ehGoleiro, type Jogador } from "../core/modelos/jogador";
 import { setorDaPosicao } from "./forca-time";
 import { FORMACOES, type Ponto } from "./formacoes";
 import { calcularPosicoes, type PosicoesTick } from "./posicionamento";
@@ -268,7 +268,11 @@ function quemTinhaABola(lance: Lance): number {
   }
 }
 
-function criarAgentes(escalacoes: Record<Lado, Escalacao>, aleatorio: Aleatorio): Agente[] {
+function criarAgentes(
+  escalacoes: Record<Lado, Escalacao>,
+  aleatorio: Aleatorio,
+  entradas: readonly { lado: Lado; jogador: Jogador; vaga: number }[] = [],
+): Agente[] {
   const agentes: Agente[] = [];
   for (const lado of ["CASA", "FORA"] as const) {
     const escalacao = escalacoes[lado];
@@ -289,6 +293,25 @@ function criarAgentes(escalacoes: Record<Lado, Escalacao>, aleatorio: Aleatorio)
         fases: [aleatorio.proximo() * 2 * Math.PI, aleatorio.proximo() * 2 * Math.PI],
       });
     });
+
+    // Quem entra na substituição do intervalo também ganha agente (só aparece no 2º tempo).
+    for (const entrada of entradas.filter((e) => e.lado === lado)) {
+      const vaga = vagas[entrada.vaga];
+      if (!vaga) continue;
+      const jogador = entrada.jogador;
+      const ritmo = ehGoleiro(jogador) ? jogador.atributos.velocidade : jogador.atributos.ritmo;
+      agentes.push({
+        id: jogador.id,
+        lado,
+        setor: setorDaPosicao(vaga.posicao),
+        velocidadeMax: VELOCIDADE_BASE + VELOCIDADE_POR_RITMO * (ritmo / 100),
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        fases: [aleatorio.proximo() * 2 * Math.PI, aleatorio.proximo() * 2 * Math.PI],
+      });
+    }
   }
   return agentes;
 }
@@ -824,7 +847,52 @@ export function criarCena(
   }
 
   const aleatorio = new Aleatorio(seed);
-  const agentes = criarAgentes(escalacoes, aleatorio);
+
+  /** Substituições do intervalo: quem sai deixa de aparecer e quem entra passa a aparecer no 2º tempo. */
+  interface Entrada {
+    lado: Lado;
+    jogador: Jogador;
+    vaga: number;
+    tick: number;
+    saiuId: number;
+  }
+  const entradas: Entrada[] = [];
+  const tickDaSubstituicao = new Map<number, number>();
+  for (const evento of resultado.eventos) {
+    if (
+      evento.tipo === "SUBSTITUICAO" &&
+      evento.jogadorId !== null &&
+      evento.jogadorSaiuId !== undefined
+    ) {
+      const lado = evento.time;
+      const elenco = [...escalacoes[lado].titulares, ...escalacoes[lado].reservas];
+      const quemEntrou = elenco.find((jogador) => jogador.id === evento.jogadorId);
+      const vaga = escalacoes[lado].titulares.findIndex(
+        (jogador) => jogador.id === evento.jogadorSaiuId,
+      );
+      if (quemEntrou && vaga >= 0) {
+        entradas.push({
+          lado,
+          jogador: quemEntrou,
+          vaga,
+          tick: evento.tick,
+          saiuId: evento.jogadorSaiuId,
+        });
+        tickDaSubstituicao.set(evento.jogadorSaiuId, evento.tick);
+        tickDaSubstituicao.set(evento.jogadorId, evento.tick);
+      }
+    }
+  }
+
+  const agentes = criarAgentes(
+    escalacoes,
+    aleatorio,
+    entradas.map((entrada) => ({
+      lado: entrada.lado,
+      jogador: entrada.jogador,
+      vaga: entrada.vaga,
+    })),
+  );
   const porId = new Map(agentes.map((agente) => [agente.id, agente] as const));
   const buscar = (id: number): Agente => {
     const agente = porId.get(id);
@@ -838,6 +906,22 @@ export function criarCena(
     if (evento.tipo === "CARTAO_VERMELHO" && evento.jogadorId !== null) {
       tickDaExpulsao.set(evento.jogadorId, evento.tick);
     }
+  }
+
+  /** Escalação vigente em cada tempo (a troca do intervalo vale a partir do tick da troca). */
+  function escalacoesNoTick(tick: number): Record<Lado, Escalacao> {
+    const vigentes: Record<Lado, Escalacao> = { CASA: escalacoes.CASA, FORA: escalacoes.FORA };
+    for (const entrada of entradas) {
+      if (tick < entrada.tick) continue;
+      const atual = vigentes[entrada.lado];
+      const titulares = atual.titulares.map((jogador, indice) =>
+        indice === entrada.vaga ? entrada.jogador : jogador,
+      );
+      const reservas = atual.reservas.filter((jogador) => jogador.id !== entrada.jogador.id);
+      reservas.push(...atual.titulares.filter((jogador) => jogador.id === entrada.saiuId));
+      vigentes[entrada.lado] = { ...atual, titulares, reservas };
+    }
+    return vigentes;
   }
 
   /** Passos de cada tick: 30 nos normais, mais nos lances longos. */
@@ -883,20 +967,38 @@ export function criarCena(
     tickDaExpulsao.forEach((tickDoVermelho, id) => {
       if (tickDoVermelho < tick) expulsosNoTick.add(id);
     });
-    const ativos = agentes.filter((agente) => !expulsosNoTick.has(agente.id));
+    // Quem sai na substituição some a partir do tick da troca; quem entra só aparece dali em diante.
+    const foraDaSubstituicao = new Set<number>();
+    for (const entrada of entradas) {
+      if (tick < entrada.tick) foraDaSubstituicao.add(entrada.jogador.id);
+      else foraDaSubstituicao.add(entrada.saiuId);
+    }
+    const vigentes = escalacoesNoTick(tick);
+    const escalacoesDoTick: Record<Lado, Escalacao> = vigentes;
+
+    const ordemDoTick: number[] = [];
+    for (const lado of ["CASA", "FORA"] as const) {
+      for (const jogador of escalacoesDoTick[lado].titulares) {
+        if (!expulsosNoTick.has(jogador.id) && !foraDaSubstituicao.has(jogador.id)) {
+          ordemDoTick.push(jogador.id);
+        }
+      }
+    }
+    const ativos = ordemDoTick.map((id) => buscar(id));
 
     const comecoDeTempo = tick === 0 || tick === TICKS_POR_PARTIDA / 2;
-    let forma = calcularPosicoes(registro, escalacoes, expulsosNoTick);
+    let forma = calcularPosicoes(registro, escalacoesDoTick, expulsosNoTick);
     let reforcoGeral = 1;
 
     if (comecoDeTempo) {
       forma = calcularPosicoes(
         { posse: quemTinha.lado, zona: "MEIO", jogadorComBolaId: idDeQuemTinha },
-        escalacoes,
+        escalacoesDoTick,
         expulsosNoTick,
       );
       reforcoGeral = REFORCO_SAIDA_DE_BOLA;
-      if (tick === 0) colocarNaForma(ativos, forma);
+      // No começo de cada tempo todo mundo (inclusive quem acaba de entrar) parte da formação.
+      colocarNaForma(ativos, forma);
 
       quemTinha.x = CAMPO_X / 2;
       quemTinha.y = CAMPO_Y / 2;
@@ -1031,6 +1133,13 @@ export function criarCena(
   tickDaExpulsao.forEach((tickDoVermelho, id) => {
     saidaDoAgenteMs.set(id, inicioDoTickMs(tickDoVermelho + 1));
   });
+  for (const entrada of entradas) {
+    saidaDoAgenteMs.set(entrada.saiuId, inicioDoTickMs(entrada.tick));
+  }
+  const entradaDoAgenteMs = new Map<number, number>();
+  for (const entrada of entradas) {
+    entradaDoAgenteMs.set(entrada.jogador.id, inicioDoTickMs(entrada.tick));
+  }
 
   const quadroEm = (tempoMs: number): PosicoesTick => {
     const posicao = limitar(tempoMs / MS_POR_PASSO, 0, totalPassos);
@@ -1042,11 +1151,13 @@ export function criarCena(
       misturar(quadros[a + deslocamento] ?? 0, quadros[b + deslocamento] ?? 0, t);
 
     return {
-      jogadores: agentes.flatMap((agente, k) =>
-        tempoMs >= (saidaDoAgenteMs.get(agente.id) ?? Number.POSITIVE_INFINITY)
-          ? []
-          : [{ id: agente.id, lado: agente.lado, x: valor(k * 2), y: valor(k * 2 + 1) }],
-      ),
+      jogadores: agentes.flatMap((agente, k) => {
+        const saiuEm = saidaDoAgenteMs.get(agente.id);
+        if (saiuEm !== undefined && tempoMs >= saiuEm) return [];
+        const entrouEm = entradaDoAgenteMs.get(agente.id);
+        if (entrouEm !== undefined && tempoMs < entrouEm) return [];
+        return [{ id: agente.id, lado: agente.lado, x: valor(k * 2), y: valor(k * 2 + 1) }];
+      }),
       bola: { x: valor(agentes.length * 2), y: valor(agentes.length * 2 + 1) },
     };
   };

@@ -18,6 +18,10 @@ export interface PartidaPronta {
   estilos: ReadonlyMap<number, EstiloJogador>;
   nomes: ReturnType<typeof nomesDosJogadores>;
   nomesDosTimes: Record<Lado, string>;
+  /** Escalação inicial de cada lado (para montar as substituições do intervalo). */
+  escalacoes: Record<Lado, Escalacao>;
+  /** Lado do clube do treinador (quem pode substituir no intervalo). */
+  ladoDoTreinador: Lado;
 }
 
 function estilosDoTime(
@@ -25,10 +29,17 @@ function estilosDoTime(
   corPrimaria: string,
   corSecundaria: string,
 ): [number, EstiloJogador][] {
-  return escalacao.titulares.map((jogador, indice): [number, EstiloJogador] => [
-    jogador.id,
-    { numero: indice + 1, corPrimaria, corSecundaria },
-  ]);
+  // Titulares com número de jogo; reservas com número a partir de 12 (aparecem se entrarem).
+  return [
+    ...escalacao.titulares.map((jogador, indice): [number, EstiloJogador] => [
+      jogador.id,
+      { numero: indice + 1, corPrimaria, corSecundaria },
+    ]),
+    ...escalacao.reservas.map((jogador, indice): [number, EstiloJogador] => [
+      jogador.id,
+      { numero: 12 + indice, corPrimaria, corSecundaria },
+    ]),
+  ];
 }
 
 /**
@@ -64,6 +75,8 @@ export async function prepararPartida(
   const semente = sementeDaPartida(partida.id);
   const resultado = simularPartida(escalacaoMandante, escalacaoVisitante, semente);
   const escalacoes = { CASA: escalacaoMandante, FORA: escalacaoVisitante };
+  const ladoDoTreinador: Lado =
+    escalacaoDoTreinador.clubeId === partida.mandanteId ? "CASA" : "FORA";
 
   return {
     partida,
@@ -81,5 +94,7 @@ export async function prepararPartida(
     ]),
     nomes: nomesDosJogadores(escalacoes),
     nomesDosTimes: { CASA: clubeMandante.nome, FORA: clubeVisitante.nome },
+    escalacoes,
+    ladoDoTreinador,
   };
 }

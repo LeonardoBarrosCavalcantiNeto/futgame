@@ -274,9 +274,11 @@ function App() {
   }
 
   /** Grava a partida do treinador no banco assim que ela termina (antes do resultado abrir). */
-  async function gravarAoTerminar() {
+  async function gravarAoTerminar(
+    resultadoFinal: import("./engine/tipos-partida").ResultadoPartida,
+  ) {
     if (!carreira || !partida) return;
-    await gravarPartidaDoTreinador(partida.partida, partida.resultado, partida.semente);
+    await gravarPartidaDoTreinador(partida.partida, resultadoFinal, partida.semente);
     await atualizarExtras(carreira);
   }
 
@@ -311,6 +313,9 @@ function App() {
             nomes={partida.nomes}
             nomesDosTimes={partida.nomesDosTimes}
             resultado={partida.resultado}
+            escalacoes={partida.escalacoes}
+            ladoDoTreinador={partida.ladoDoTreinador}
+            semente={partida.semente}
             onTerminar={gravarAoTerminar}
             onVoltar={() => {
               void voltarDaPartida();
