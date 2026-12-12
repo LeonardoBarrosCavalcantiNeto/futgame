@@ -32,7 +32,7 @@ describe("cena do escanteio (bola parada)", () => {
     const chutadorId = registro.lance.tipo === "CHUTE" ? registro.lance.chutadorId : -1;
     const fundoX = registro.posse === "CASA" ? 1 : 0;
     const meioDaEspera =
-      cena.inicioDoTickMs(tickEscanteio) + (PASSOS_POR_RESULTADO.ESCANTEIO * 0.6 * 1000) / 30;
+      cena.inicioDoTickMs(tickEscanteio) + (PASSOS_POR_RESULTADO.ESCANTEIO * 0.8 * 1000) / 30;
     const quadro = cena.quadroEm(meioDaEspera);
     const naArea = quadro.jogadores.filter((jogador) => {
       const pertoDoFundo = fundoX === 1 ? jogador.x > 0.86 : jogador.x < 0.14;
@@ -41,5 +41,13 @@ describe("cena do escanteio (bola parada)", () => {
     expect(naArea.length).toBeGreaterThanOrEqual(4);
     expect(naArea.length).toBeLessThanOrEqual(10);
     expect(quadro.jogadores.length - naArea.length).toBeGreaterThanOrEqual(10);
+
+    // O cobrador está na bandeira (canto do campo) durante a espera.
+    const cobrador = quadro.jogadores.find((jogador) => jogador.id === chutadorId);
+    expect(cobrador).toBeDefined();
+    const pertoDaBandeira =
+      (cobrador!.x > 0.9 && (cobrador!.y < 0.08 || cobrador!.y > 0.92)) ||
+      (cobrador!.x < 0.1 && (cobrador!.y < 0.08 || cobrador!.y > 0.92));
+    expect(pertoDaBandeira).toBe(true);
   });
 });

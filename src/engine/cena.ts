@@ -707,6 +707,25 @@ function decidirMovimento(
       chute.resultado === "ESCANTEIO" &&
       passo >= chute.fases.bolaNaReposicao &&
       passo < chute.fases.captura &&
+      agente === chute.chutador
+    ) {
+      // O cobrador corre para a bandeira e espera a bola lá, pronto para cobrar.
+      const bandeira = chute.pontos.reposicao;
+      const perto = distancia(agente, bandeira) < 1.5;
+      alvo = perto ? bandeira : { x: bandeira.x, y: bandeira.y };
+      if (perto) {
+        return { alvo: { x: agente.x, y: agente.y }, velocidade: 0, aceleracao: ACELERACAO_MAX };
+      }
+      return {
+        alvo,
+        velocidade: VELOCIDADE_MAXIMA_DE_ARRANQUE,
+        aceleracao: ACELERACAO_MAX * MULTIPLICADOR_ARRANQUE,
+      };
+    }
+    if (
+      chute.resultado === "ESCANTEIO" &&
+      passo >= chute.fases.bolaNaReposicao &&
+      passo < chute.fases.captura &&
       agente !== chute.chutador
     ) {
       if (agente === chute.goleiro) {
