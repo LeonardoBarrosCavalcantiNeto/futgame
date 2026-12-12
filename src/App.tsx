@@ -4,13 +4,13 @@ import type { Jogador } from "./core/modelos/jogador";
 import type { Partida } from "./core/modelos/partida";
 import { validarPack } from "./core/pack/validar-pack";
 import { classificacaoDaTemporada } from "./data/classificacao-da-temporada";
+import { suspensosDoClube } from "./data/suspensoes";
 import { artilhariaDaTemporada, estatisticasDosJogadores } from "./data/estatisticas-jogadores";
 import { getDb } from "./data/db";
 import { clubeRepositorio } from "./data/repositorios/clube-repositorio";
 import { jogadorRepositorio } from "./data/repositorios/jogador-repositorio";
 import {
   avancarCarreira,
-  escalacaoDoClubeNoBanco,
   escalacaoDoTreinadorNoBanco,
   gravarPartidaDoTreinador,
   iniciarCarreira,
@@ -224,12 +224,28 @@ function App() {
     setErro(null);
     try {
       const jogadores = await jogadorRepositorio.listarPorClube(carreira.clubeId);
-      const atual = escalacao ?? (await escalacaoDoClubeNoBanco(carreira.clubeId));
+      const atual = escalacao ?? (await escalacaoDoTreinadorNoBanco(carreira.clubeId, carreira));
       const idsNaEscalacao = new Set([
         ...atual.titulares.map((j) => j.id),
         ...atual.reservas.map((j) => j.id),
       ]);
-      setElenco(montarElenco(jogadores, carreira.save.dataJogo, idsNaEscalacao));
+      const temporadaId = carreira.temporadas[0]?.temporada.id;
+      const suspensoesDoJogador = new Map(
+        temporadaId !== undefined
+          ? (
+              await suspensosDoClube(repositoriosDoJogo.partidas, temporadaId, carreira.clubeId)
+            ).map(
+              (suspensao) =>
+                [
+                  suspensao.jogadorId,
+                  { jogosRestantes: suspensao.jogosRestantes, motivo: suspensao.motivo },
+                ] as const,
+            )
+          : [],
+      );
+      setElenco(
+        montarElenco(jogadores, carreira.save.dataJogo, idsNaEscalacao, suspensoesDoJogador),
+      );
       setTela("elenco");
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
@@ -247,7 +263,8 @@ function App() {
     setOcupado(true);
     setErro(null);
     try {
-      const escalacaoAtual = escalacao ?? (await escalacaoDoTreinadorNoBanco(carreira.clubeId));
+      const escalacaoAtual =
+        escalacao ?? (await escalacaoDoTreinadorNoBanco(carreira.clubeId, carreira));
       setPartida(await prepararPartida(partidaPendente, escalacaoAtual));
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
@@ -262,8 +279,9 @@ function App() {
     setOcupado(true);
     setErro(null);
     try {
-      const escalacaoAtual = escalacao ?? (await escalacaoDoClubeNoBanco(carreira.clubeId));
-      await simularPartidaDoTreinador(partidaPendente, escalacaoAtual);
+      const escalacaoAtual =
+        escalacao ?? (await escalacaoDoTreinadorNoBanco(carreira.clubeId, carreira));
+      await simularPartidaDoTreinador(partidaPendente, escalacaoAtual, carreira);
       setTela("principal");
       await atualizarExtras(carreira);
     } catch (e) {
@@ -362,7 +380,11 @@ function App() {
         ) : tela === "detalhe" && jogadorSelecionado ? (
           <DetalheJogadorTela
             jogador={jogadorSelecionado.jogador}
-            detalhe={montarDetalhe(jogadorSelecionado.jogador, carreira.save.dataJogo)}
+            detalhe={montarDetalhe(
+              jogadorSelecionado.jogador,
+              carreira.save.dataJogo,
+              jogadorSelecionado.suspensao,
+            )}
             naEscalacao={jogadorSelecionado.naEscalacao}
             nomeClube={nomeClube}
             ocupado={ocupado}

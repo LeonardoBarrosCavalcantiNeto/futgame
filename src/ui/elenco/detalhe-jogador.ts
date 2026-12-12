@@ -12,6 +12,8 @@ export interface DetalheJogador {
   idade: number;
   statusContrato: string;
   peRotulo: string;
+  /** Suspenso agora: jogos que ainda cumpre + motivo, ou null se disponível. */
+  suspensao: { jogosRestantes: number; motivo: string } | null;
   /** Atributos na ordem de exibição (linha ou goleiro, conforme a posição). */
   atributos: LinhaAtributo[];
 }
@@ -45,8 +47,12 @@ const ROTULOS_GOLEIRO: Record<keyof AtributosGoleiro, string> = {
   posicionamento: "Posicionamento",
 };
 
-/** Monta o detalhe de um jogador para a tela (OVR, idade, contrato, pé e atributos). */
-export function montarDetalhe(jogador: Jogador, dataReferencia: string): DetalheJogador {
+/** Monta o detalhe de um jogador para a tela (OVR, idade, contrato, pé, suspensão e atributos). */
+export function montarDetalhe(
+  jogador: Jogador,
+  dataReferencia: string,
+  suspensao: { jogosRestantes: number; motivo: string } | null = null,
+): DetalheJogador {
   const atributos: LinhaAtributo[] =
     jogador.posicao === "GOL"
       ? (Object.keys(ROTULOS_GOLEIRO) as (keyof AtributosGoleiro)[]).map((chave) => ({
@@ -63,6 +69,7 @@ export function montarDetalhe(jogador: Jogador, dataReferencia: string): Detalhe
     idade: calcularIdade(jogador.dataNascimento, dataReferencia),
     statusContrato: statusDoContrato(jogador, dataReferencia),
     peRotulo: rotuloDoPe(jogador.pe),
+    suspensao,
     atributos,
   };
 }

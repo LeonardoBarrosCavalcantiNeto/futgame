@@ -210,6 +210,78 @@ export function criarPartidaRepositorio(obterBanco: () => Promise<Banco>) {
     }));
   }
 
+  interface LinhaCartaoNaPartida {
+    partida_id: number;
+    rodada: number;
+    mandante_id: number;
+    visitante_id: number;
+    jogador_id: number;
+    clube_id: number;
+    tipo: "CARTAO_AMARELO" | "CARTAO_VERMELHO";
+  }
+
+  /** Cartões já gravados da temporada, partida a partida (para derivar suspensões). */
+  async function listarCartoesDaTemporada(temporadaId: number): Promise<
+    {
+      partidaId: number;
+      rodada: number;
+      mandanteId: number;
+      visitanteId: number;
+      cartoes: { jogadorId: number; clubeId: number; amarelos: number; vermelhos: number }[];
+    }[]
+  > {
+    const banco = await obterBanco();
+    const linhas = await banco.select<LinhaCartaoNaPartida[]>(
+      `SELECT p.id AS partida_id, p.rodada, p.mandante_id, p.visitante_id,
+              e.jogador_id, e.clube_id, e.tipo
+       FROM eventos_partida e
+       JOIN partidas p ON p.id = e.partida_id
+       WHERE p.temporada_id = $1 AND p.status = 'FINALIZADA'
+         AND e.tipo IN ('CARTAO_AMARELO', 'CARTAO_VERMELHO') AND e.jogador_id IS NOT NULL
+       ORDER BY p.rodada, p.id, e.id`,
+      [temporadaId],
+    );
+
+    const partidas = await listarDaTemporada(temporadaId);
+    const porId = new Map<
+      number,
+      {
+        partidaId: number;
+        rodada: number;
+        mandanteId: number;
+        visitanteId: number;
+        cartoes: { jogadorId: number; clubeId: number; amarelos: number; vermelhos: number }[];
+      }
+    >();
+    for (const partida of partidas) {
+      if (partida.status !== "FINALIZADA") continue;
+      porId.set(partida.id, {
+        partidaId: partida.id,
+        rodada: partida.rodada,
+        mandanteId: partida.mandanteId,
+        visitanteId: partida.visitanteId,
+        cartoes: [],
+      });
+    }
+    for (const linha of linhas) {
+      const entrada = porId.get(linha.partida_id);
+      if (!entrada) continue;
+      const existente = entrada.cartoes.find((cartao) => cartao.jogadorId === linha.jogador_id);
+      if (existente) {
+        if (linha.tipo === "CARTAO_AMARELO") existente.amarelos += 1;
+        else existente.vermelhos += 1;
+      } else {
+        entrada.cartoes.push({
+          jogadorId: linha.jogador_id,
+          clubeId: linha.clube_id,
+          amarelos: linha.tipo === "CARTAO_AMARELO" ? 1 : 0,
+          vermelhos: linha.tipo === "CARTAO_VERMELHO" ? 1 : 0,
+        });
+      }
+    }
+    return [...porId.values()].sort((a, b) => a.rodada - b.rodada || a.partidaId - b.partidaId);
+  }
+
   return {
     inserirCalendario,
     listarDaRodada,
@@ -220,6 +292,7 @@ export function criarPartidaRepositorio(obterBanco: () => Promise<Banco>) {
     listarResultados,
     proximaRodadaPendente,
     contarEventosPorJogador,
+    listarCartoesDaTemporada,
   };
 }
 

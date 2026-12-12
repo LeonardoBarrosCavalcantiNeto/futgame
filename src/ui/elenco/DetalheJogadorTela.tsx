@@ -72,9 +72,17 @@ export function DetalheJogadorTela({
               : detalhe.statusContrato}
           </span>
         </div>
-        <div style={{ ...estiloLinhaRotuloValor, borderBottom: "none" }}>
+        <div style={estiloLinhaRotuloValor}>
           <span>Escalação</span>
           <span>{naEscalacao ? "Na escalação ★" : "Fora da escalação"}</span>
+        </div>
+        <div style={{ ...estiloLinhaRotuloValor, borderBottom: "none" }}>
+          <span>Suspensão</span>
+          <span style={{ color: detalhe.suspensao ? "#f87171" : undefined }}>
+            {detalhe.suspensao
+              ? `Suspenso — ${detalhe.suspensao.jogosRestantes} jogo(s): ${detalhe.suspensao.motivo}`
+              : "Disponível"}
+          </span>
         </div>
       </section>
 

@@ -8,6 +8,7 @@ import { simularPartidaRapida } from "../engine/simulacao-rapida";
 import type { Escalacao, ResultadoPartida } from "../engine/tipos-partida";
 import { getDb } from "./db";
 import { escalacaoSalvaDoJogo } from "./repositorios/escalacao-repositorio";
+import { suspensosDaTemporada } from "./suspensoes";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
 import {
   avancar,
@@ -38,24 +39,53 @@ export const repositoriosDoJogo: RepositoriosDaTemporada = criarRepositoriosDaTe
 export const escalacaoDoClubeNoBanco: EscalacaoDoClube = async (clubeId) =>
   montarEscalacao(await jogadorRepositorio.listarPorClube(clubeId), "4-3-3", clubeId);
 
+/** Temporada (id) da primeira liga da carreira, onde a disciplina é derivada. */
+function temporadaDaCarreira(carreira: Carreira | null): number | null {
+  return carreira?.temporadas[0]?.temporada.id ?? null;
+}
+
 /**
  * Escalação do clube do treinador: a salva no banco, se houver e ainda valer
- * (todos os ids no elenco); senão, a automática 4-3-3. Nunca lança por escalação
- * salva velha — cai para a automática.
+ * (todos os ids no elenco e ninguém suspenso); senão, a automática 4-3-3 sem
+ * suspensos. Nunca lança por escalação salva velha — cai para a automática.
  */
-export async function escalacaoDoTreinadorNoBanco(clubeId: number): Promise<Escalacao> {
+export async function escalacaoDoTreinadorNoBanco(
+  clubeId: number,
+  carreira?: Carreira | null,
+): Promise<Escalacao> {
   const elenco = await jogadorRepositorio.listarPorClube(clubeId);
+  let disponiveis = elenco;
+
+  const temporadaId = temporadaDaCarreira(carreira ?? null);
+  if (temporadaId !== null) {
+    const suspensos = await suspensosDaTemporada(repositoriosDoJogo.partidas, temporadaId);
+    const suspensosDoClube = new Set(
+      suspensos.filter((s) => s.clubeId === clubeId).map((s) => s.jogadorId),
+    );
+    if (suspensosDoClube.size > 0) {
+      disponiveis = elenco.filter((jogador) => !suspensosDoClube.has(jogador.id));
+    }
+  }
+
   const salva = await escalacaoSalvaDoJogo.buscar(clubeId);
   if (salva) {
     try {
       const escalacao = escalacaoDeIds(elenco, salva);
       validarEscalacao(elenco, escalacao.formacao, escalacao.titulares, escalacao.reservas);
-      return escalacao;
+      const todosIds = [
+        ...escalacao.titulares.map((jogador) => jogador.id),
+        ...escalacao.reservas.map((jogador) => jogador.id),
+      ];
+      const disponiveisIds = new Set(disponiveis.map((jogador) => jogador.id));
+      if (todosIds.every((id) => disponiveisIds.has(id))) {
+        return escalacao;
+      }
+      // Tem suspenso na salva: cai para a automática sem suspensos.
     } catch {
       // Escalação salva inválida (jogador saiu do elenco, formação trocada): remonta.
     }
   }
-  return montarEscalacao(elenco, "4-3-3", clubeId);
+  return montarEscalacao(disponiveis, "4-3-3", clubeId);
 }
 
 /** Grava a escalação editada do treinador (valida antes). */
@@ -197,15 +227,20 @@ export async function gravarPartidaDoTreinador(
 export async function simularPartidaDoTreinador(
   partida: Partida,
   escalacaoDoTreinador?: Escalacao,
+  carreira?: Carreira | null,
 ): Promise<{ golsMandante: number; golsVisitante: number }> {
   const escalacaoMandante =
     escalacaoDoTreinador && escalacaoDoTreinador.clubeId === partida.mandanteId
       ? escalacaoDoTreinador
-      : await escalacaoDoClubeNoBanco(partida.mandanteId);
+      : carreira && carreira.clubeId === partida.mandanteId
+        ? await escalacaoDoTreinadorNoBanco(partida.mandanteId, carreira)
+        : await escalacaoDoClubeNoBanco(partida.mandanteId);
   const escalacaoVisitante =
     escalacaoDoTreinador && escalacaoDoTreinador.clubeId === partida.visitanteId
       ? escalacaoDoTreinador
-      : await escalacaoDoClubeNoBanco(partida.visitanteId);
+      : carreira && carreira.clubeId === partida.visitanteId
+        ? await escalacaoDoTreinadorNoBanco(partida.visitanteId, carreira)
+        : await escalacaoDoClubeNoBanco(partida.visitanteId);
 
   const seed = sementeDaPartida(partida.id);
   const resultado = simularPartidaRapida(escalacaoMandante, escalacaoVisitante, seed);
