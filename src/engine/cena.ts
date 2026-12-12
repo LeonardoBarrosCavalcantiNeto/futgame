@@ -546,6 +546,20 @@ function pontoDoMergulho(chute: DadosDoChute, goleiro: Agente): Ponto {
   }
 }
 
+/** Ponto na área para onde o jogador vai durante a espera do escanteio (perto da pequena área). */
+function pontoNaAreaDoEscanteio(agente: Agente, chute: DadosDoChute): Ponto {
+  const fundo = chute.chutador.lado === "CASA" ? CAMPO_X : 0;
+  const sentido = sentidoDeAtaque(chute.chutador.lado);
+  const meio = CAMPO_Y / 2;
+  // Espalha os jogadores ao redor do ponto do pênalti/pequena área, conforme o setor.
+  const deslocamentoY = agente.setor === "ataque" ? 6 : agente.setor === "meio" ? 11 : 16;
+  const lado = agente.lado === chute.chutador.lado ? 1 : -1;
+  return {
+    x: limitar(fundo - sentido * 11 + lado * 2, 2, CAMPO_X - 2),
+    y: limitar(meio + (agente.setor === "defesa" ? -1 : 1) * deslocamentoY * 0.35, 4, CAMPO_Y - 4),
+  };
+}
+
 /** Decide para onde cada jogador vai e com que velocidade, conforme o lance do tick. */
 function decidirMovimento(
   agente: Agente,
@@ -649,6 +663,21 @@ function decidirMovimento(
       }
     }
   } else if (chute) {
+    // Escanteio parado: enquanto a bola espera na bandeira, todo mundo (menos o batedor) se posiciona na área.
+    if (
+      chute.resultado === "ESCANTEIO" &&
+      passo >= chute.fases.bolaNaReposicao &&
+      passo < chute.fases.captura &&
+      agente !== chute.chutador
+    ) {
+      if (agente === chute.goleiro) {
+        alvo = { x: agente.x, y: CAMPO_Y / 2 };
+      } else {
+        alvo = pontoNaAreaDoEscanteio(agente, chute);
+      }
+      reforco *= REFORCO_RECEPCAO;
+      return { alvo, velocidade: agente.velocidadeMax * reforco, aceleracao };
+    }
     const inicioDaCorrida =
       agente === chute.chutador ? PASSO_DO_CHUTE : agente === quemTinha ? PASSO_INICIO_VOO : 0;
     if (agente === quemFicou && passo >= Math.max(inicioDaCorrida, chute.fases.corridaDoReposto)) {
