@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { proximoEvento } from "./core/calendario/calendario-temporada";
+import type { Jogador } from "./core/modelos/jogador";
 import type { Partida } from "./core/modelos/partida";
 import { validarPack } from "./core/pack/validar-pack";
 import { classificacaoDaTemporada } from "./data/classificacao-da-temporada";
@@ -10,10 +11,12 @@ import { jogadorRepositorio } from "./data/repositorios/jogador-repositorio";
 import {
   avancarCarreira,
   escalacaoDoClubeNoBanco,
+  escalacaoDoTreinadorNoBanco,
   gravarPartidaDoTreinador,
   iniciarCarreira,
   partidaPendenteDaCarreira,
   repositoriosDoJogo,
+  salvarEscalacaoDoTreinador,
   simularPartidaDoTreinador,
   type Carreira,
 } from "./data/servico-carreira";
@@ -44,6 +47,7 @@ function App() {
   const [ultimoAvanco, setUltimoAvanco] = useState<ResultadoDoAvanco | null>(null);
   const [virada, setVirada] = useState<ResultadoDaVirada | null>(null);
   const [escalacao, setEscalacao] = useState<Escalacao | null>(null);
+  const [elencoDoClube, setElencoDoClube] = useState<Jogador[]>([]);
   const [ligas, setLigas] = useState<LigaParaMostrar[]>([]);
   const [elenco, setElenco] = useState<GrupoDoElenco[]>([]);
   const [jogadorSelecionado, setJogadorSelecionado] = useState<JogadorDoElenco | null>(null);
@@ -124,14 +128,31 @@ function App() {
     }
   }
 
-  /** Carrega a escalação do banco (automática 4-3-3 por enquanto) e abre a tela dela. */
+  /** Carrega a escalação salva do treinador (ou a automática) e o elenco, e abre a tela dela. */
   async function abrirEscalacao() {
     if (!carreira) return;
     setOcupado(true);
     setErro(null);
     try {
-      setEscalacao(await escalacaoDoClubeNoBanco(carreira.clubeId));
+      const elenco = await jogadorRepositorio.listarPorClube(carreira.clubeId);
+      setElencoDoClube(elenco);
+      setEscalacao(await escalacaoDoTreinadorNoBanco(carreira.clubeId));
       setTela("escalacao");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  /** Salva a escalação editada no banco e volta à tela principal. */
+  async function salvarEscalacao() {
+    if (!carreira || !escalacao) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      await salvarEscalacaoDoTreinador(escalacao);
+      setTela("principal");
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {
@@ -226,7 +247,7 @@ function App() {
     setOcupado(true);
     setErro(null);
     try {
-      const escalacaoAtual = escalacao ?? (await escalacaoDoClubeNoBanco(carreira.clubeId));
+      const escalacaoAtual = escalacao ?? (await escalacaoDoTreinadorNoBanco(carreira.clubeId));
       setPartida(await prepararPartida(partidaPendente, escalacaoAtual));
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
@@ -300,12 +321,17 @@ function App() {
             nomeTreinador={carreira.save.nomeTreinador}
             nomeClube={nomeClube}
             escalacao={escalacao}
+            elenco={elencoDoClube}
             ocupado={ocupado}
             erro={erro}
             onJogar={() => {
               void jogar();
             }}
             onVoltar={() => setTela("principal")}
+            onEscalacaoChange={(nova) => setEscalacao(nova)}
+            onSalvar={() => {
+              void salvarEscalacao();
+            }}
           />
         ) : tela === "competicoes" ? (
           <CompeticoesTela

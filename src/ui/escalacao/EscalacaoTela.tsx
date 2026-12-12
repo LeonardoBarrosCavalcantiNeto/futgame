@@ -1,16 +1,23 @@
 import type { Jogador } from "../../core/modelos/jogador";
 import { calcularOvr } from "../../core/ovr/calcular-ovr";
 import type { Escalacao } from "../../engine/tipos-partida";
+import { EscalacaoEditor } from "./EscalacaoEditor";
 
 interface EscalacaoTelaProps {
   nomeTreinador: string;
   nomeClube: string;
   escalacao: Escalacao;
+  /** Elenco completo do clube (para montar a escalação em outra formação). */
+  elenco: Jogador[];
   ocupado: boolean;
   erro: string | null;
   onJogar: () => void;
   /** Se presente, mostra um botão para voltar à tela anterior. */
   onVoltar?: () => void;
+  /** Chamado a cada troca no editor (o App guarda a escalação em edição). */
+  onEscalacaoChange?: (escalacao: Escalacao) => void;
+  /** Se presente, mostra o botão Salvar (grava no banco e volta à principal). */
+  onSalvar?: () => void;
 }
 
 function Linha({ numero, jogador }: { numero: number; jogador: Jogador }) {
@@ -73,10 +80,13 @@ export function EscalacaoTela({
   nomeTreinador,
   nomeClube,
   escalacao,
+  elenco,
   ocupado,
   erro,
   onJogar,
   onVoltar,
+  onEscalacaoChange,
+  onSalvar,
 }: EscalacaoTelaProps) {
   return (
     <div style={{ maxWidth: 720, margin: "0 auto", display: "grid", gap: 16 }}>
@@ -86,17 +96,32 @@ export function EscalacaoTela({
           Treinador: {nomeTreinador} · Formação {escalacao.formacao}
         </p>
       </header>
-      <Bloco titulo="Titulares" jogadores={escalacao.titulares} primeiroNumero={1} />
-      <Bloco titulo="Reservas" jogadores={escalacao.reservas} primeiroNumero={12} />
+      {onSalvar ? (
+        <EscalacaoEditor
+          elenco={elenco}
+          escalacao={escalacao}
+          ocupado={ocupado}
+          onChange={(nova) => onEscalacaoChange?.(nova)}
+          onSalvar={onSalvar}
+          onJogar={onJogar}
+        />
+      ) : (
+        <>
+          <Bloco titulo="Titulares" jogadores={escalacao.titulares} primeiroNumero={1} />
+          <Bloco titulo="Reservas" jogadores={escalacao.reservas} primeiroNumero={12} />
+        </>
+      )}
       {erro && <p style={{ color: "#f87171", margin: 0 }}>Erro: {erro}</p>}
-      <button
-        type="button"
-        disabled={ocupado}
-        onClick={onJogar}
-        style={{ padding: "10px 16px", fontSize: 16, cursor: ocupado ? "wait" : "pointer" }}
-      >
-        {ocupado ? "Preparando partida..." : "Jogar partida"}
-      </button>
+      {!onSalvar && (
+        <button
+          type="button"
+          disabled={ocupado}
+          onClick={onJogar}
+          style={{ padding: "10px 16px", fontSize: 16, cursor: ocupado ? "wait" : "pointer" }}
+        >
+          {ocupado ? "Preparando partida..." : "Jogar partida"}
+        </button>
+      )}
       {onVoltar && (
         <button
           type="button"
