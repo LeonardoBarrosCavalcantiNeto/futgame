@@ -9,6 +9,7 @@ import {
   type TipoEvento,
 } from "../../engine/tipos-partida";
 import { PartidaCampo, type EstiloJogador } from "../campo/PartidaCampo";
+import { estiloDoEvento } from "./feed";
 import { VELOCIDADES, type Velocidade } from "../campo/relogio";
 
 /** Duração do intervalo, em ms de partida (6 s no 1x, menos nas velocidades maiores). */
@@ -95,17 +96,13 @@ const estiloBotao: CSSProperties = {
 
 const estiloBotaoAtivo: CSSProperties = { background: "#2563eb", borderColor: "#2563eb" };
 
-function estiloDoEvento(tipo: TipoEvento): CSSProperties {
-  switch (tipo) {
-    case "GOL":
-      return { ...estiloEvento, fontWeight: 700, color: "#4ade80" };
-    case "CARTAO_AMARELO":
-      return { ...estiloEvento, color: "#facc15" };
-    case "CARTAO_VERMELHO":
-      return { ...estiloEvento, color: "#f87171" };
-    default:
-      return estiloEvento;
-  }
+function estiloDoEventoNaTela(tipo: TipoEvento): CSSProperties {
+  const estilo = estiloDoEvento(tipo);
+  return {
+    ...estiloEvento,
+    color: estilo.cor,
+    fontWeight: estilo.destaque ? 700 : 400,
+  };
 }
 
 function textoDoRelogio(situacao: SituacaoDoPainel, emIntervalo: boolean): string {
@@ -190,9 +187,9 @@ export function PartidaTela({
             recentes.map((evento) => (
               <div
                 key={`${evento.tick}-${evento.tipo}-${evento.time}-${evento.jogadorId ?? "x"}`}
-                style={estiloDoEvento(evento.tipo)}
+                style={estiloDoEventoNaTela(evento.tipo)}
               >
-                {descreverEvento(evento, nomes, nomesDosTimes)}
+                {estiloDoEvento(evento.tipo).icone} {descreverEvento(evento, nomes, nomesDosTimes)}
               </div>
             ))
           )}
