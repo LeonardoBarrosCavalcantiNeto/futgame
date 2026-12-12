@@ -26,7 +26,8 @@ describe("cena do escanteio (bola parada)", () => {
       0,
     );
 
-    // Durante a espera (bola na bandeira), vários jogadores estão na área do fundo atacado.
+    // Durante a espera (bola na bandeira), parte vai para a área — mas nem todo mundo:
+    // defesa/meio ficam de fora para o contra-ataque.
     const registro = resultado.ticks[tickEscanteio]!;
     const chutadorId = registro.lance.tipo === "CHUTE" ? registro.lance.chutadorId : -1;
     const fundoX = registro.posse === "CASA" ? 1 : 0;
@@ -34,9 +35,11 @@ describe("cena do escanteio (bola parada)", () => {
       cena.inicioDoTickMs(tickEscanteio) + (PASSOS_POR_RESULTADO.ESCANTEIO * 0.6 * 1000) / 30;
     const quadro = cena.quadroEm(meioDaEspera);
     const naArea = quadro.jogadores.filter((jogador) => {
-      const pertoDoFundo = fundoX === 1 ? jogador.x > 0.75 : jogador.x < 0.25;
+      const pertoDoFundo = fundoX === 1 ? jogador.x > 0.86 : jogador.x < 0.14;
       return pertoDoFundo && jogador.id !== chutadorId;
     });
-    expect(naArea.length).toBeGreaterThanOrEqual(6);
+    expect(naArea.length).toBeGreaterThanOrEqual(4);
+    expect(naArea.length).toBeLessThanOrEqual(10);
+    expect(quadro.jogadores.length - naArea.length).toBeGreaterThanOrEqual(10);
   });
 });

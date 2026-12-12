@@ -167,6 +167,8 @@ interface Agente {
   id: number;
   lado: Lado;
   setor: Setor;
+  /** Ordem do agente dentro do setor do seu time (0 = primeiro da vaga). */
+  ordemNoSetor: number;
   velocidadeMax: number;
   x: number;
   y: number;
@@ -283,14 +285,23 @@ function criarAgentes(
   for (const lado of ["CASA", "FORA"] as const) {
     const escalacao = escalacoes[lado];
     const vagas = FORMACOES[escalacao.formacao];
+    const contagemPorSetor = new Map<string, number>();
+    const proximaOrdem = (setor: string): number => {
+      const atual = contagemPorSetor.get(setor) ?? 0;
+      contagemPorSetor.set(setor, atual + 1);
+      return atual;
+    };
+
     escalacao.titulares.forEach((jogador, indice) => {
       const vaga = vagas[indice];
       if (!vaga) return;
       const ritmo = ehGoleiro(jogador) ? jogador.atributos.velocidade : jogador.atributos.ritmo;
+      const setor = setorDaPosicao(vaga.posicao);
       agentes.push({
         id: jogador.id,
         lado,
-        setor: setorDaPosicao(vaga.posicao),
+        setor,
+        ordemNoSetor: proximaOrdem(setor),
         velocidadeMax: VELOCIDADE_BASE + VELOCIDADE_POR_RITMO * (ritmo / 100),
         x: 0,
         y: 0,
@@ -306,10 +317,12 @@ function criarAgentes(
       if (!vaga) continue;
       const jogador = entrada.jogador;
       const ritmo = ehGoleiro(jogador) ? jogador.atributos.velocidade : jogador.atributos.ritmo;
+      const setor = setorDaPosicao(vaga.posicao);
       agentes.push({
         id: jogador.id,
         lado,
-        setor: setorDaPosicao(vaga.posicao),
+        setor,
+        ordemNoSetor: proximaOrdem(setor),
         velocidadeMax: VELOCIDADE_BASE + VELOCIDADE_POR_RITMO * (ritmo / 100),
         x: 0,
         y: 0,
@@ -546,6 +559,31 @@ function pontoDoMergulho(chute: DadosDoChute, goleiro: Agente): Ponto {
   }
 }
 
+/**
+ * Quantos jogadores de cada setor vão para a área no escanteio, por papel no lance
+ * (hoje fixo; a tática futura vai escolher quantos sobem). Quem cobra sobe a frente
+ * e deixa meio/defesa para o contra-ataque; quem defende sobe a defesa inteira e
+ * deixa a frente deles fora.
+ */
+const JOGADORES_NA_AREA_QUEM_COBRA: Record<string, number> = {
+  ataque: 99,
+  meio: 1,
+  defesa: 1,
+  goleiro: 0,
+};
+const JOGADORES_NA_AREA_QUEM_DEFENDE: Record<string, number> = {
+  ataque: 0,
+  meio: 1,
+  defesa: 99,
+  goleiro: 0,
+};
+
+function vaiParaAreaDoEscanteio(agente: Agente, quemCobra: boolean): boolean {
+  const tabela = quemCobra ? JOGADORES_NA_AREA_QUEM_COBRA : JOGADORES_NA_AREA_QUEM_DEFENDE;
+  const limite = tabela[agente.setor] ?? 0;
+  return agente.ordemNoSetor < limite;
+}
+
 /** Ponto na área para onde o jogador vai durante a espera do escanteio (perto da pequena área). */
 function pontoNaAreaDoEscanteio(agente: Agente, chute: DadosDoChute): Ponto {
   const fundo = chute.chutador.lado === "CASA" ? CAMPO_X : 0;
@@ -663,7 +701,8 @@ function decidirMovimento(
       }
     }
   } else if (chute) {
-    // Escanteio parado: enquanto a bola espera na bandeira, todo mundo (menos o batedor) se posiciona na área.
+    // Escanteio parado: parte do time se posiciona na área; o resto fica na formação (contra-ataque).
+    // Hoje a cota é fixa por setor; a tática futura vai escolher quantos sobem.
     if (
       chute.resultado === "ESCANTEIO" &&
       passo >= chute.fases.bolaNaReposicao &&
@@ -672,11 +711,14 @@ function decidirMovimento(
     ) {
       if (agente === chute.goleiro) {
         alvo = { x: agente.x, y: CAMPO_Y / 2 };
-      } else {
-        alvo = pontoNaAreaDoEscanteio(agente, chute);
+        return { alvo, velocidade: agente.velocidadeMax * reforco, aceleracao };
       }
-      reforco *= REFORCO_RECEPCAO;
-      return { alvo, velocidade: agente.velocidadeMax * reforco, aceleracao };
+      if (vaiParaAreaDoEscanteio(agente, agente.lado === chute.chutador.lado)) {
+        alvo = pontoNaAreaDoEscanteio(agente, chute);
+        reforco *= REFORCO_RECEPCAO;
+        return { alvo, velocidade: agente.velocidadeMax * reforco, aceleracao };
+      }
+      // Quem não sobe continua na formação (alvo = base), sem ir para a área.
     }
     const inicioDaCorrida =
       agente === chute.chutador ? PASSO_DO_CHUTE : agente === quemTinha ? PASSO_INICIO_VOO : 0;
