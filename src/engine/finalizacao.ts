@@ -54,6 +54,7 @@ function proximoEstado(
     zona,
     contexto.aleatorio,
     expulsosDo(contexto),
+    contexto.substitutosDoGoleiro?.[posse],
   );
   return { posse, zona, jogadorComBolaId: portador.id };
 }
@@ -65,16 +66,20 @@ export function resolverFinalizacao(
   const { escalacoes, aleatorio } = contexto;
   const expulsos = expulsosDo(contexto);
 
-  const chutador = jogadoresEmCampo(escalacoes[estado.posse], expulsos).find(
-    ({ jogador }) => jogador.id === estado.jogadorComBolaId,
-  )?.jogador;
+  const chutador = jogadoresEmCampo(
+    escalacoes[estado.posse],
+    expulsos,
+    contexto.substitutosDoGoleiro?.[estado.posse],
+  ).find(({ jogador }) => jogador.id === estado.jogadorComBolaId)?.jogador;
   if (!chutador) {
     throw new Error(`O chutador ${estado.jogadorComBolaId} não está em campo.`);
   }
 
-  const goleiro = jogadoresEmCampo(escalacoes[adversario(estado.posse)], expulsos).find(
-    ({ vaga }) => vaga.posicao === "GOL",
-  )?.jogador;
+  const goleiro = jogadoresEmCampo(
+    escalacoes[adversario(estado.posse)],
+    expulsos,
+    contexto.substitutosDoGoleiro?.[adversario(estado.posse)],
+  ).find(({ vaga }) => vaga.posicao === "GOL")?.jogador;
   if (!goleiro) {
     throw new Error("O time adversário não tem goleiro em campo.");
   }

@@ -35,9 +35,16 @@ function criarEvento(
   tipo: TipoEvento,
   jogadorId: number | null,
   jogadorSaiuId?: number,
+  extra?: { substitutoDoGoleiroId?: number; jogadorSacrificadoId?: number },
 ): EventoPartida {
   const evento: EventoPartida = { tick, minuto: tickParaMinuto(tick), time, tipo, jogadorId };
   if (jogadorSaiuId !== undefined) evento.jogadorSaiuId = jogadorSaiuId;
+  if (extra?.substitutoDoGoleiroId !== undefined) {
+    evento.substitutoDoGoleiroId = extra.substitutoDoGoleiroId;
+  }
+  if (extra?.jogadorSacrificadoId !== undefined) {
+    evento.jogadorSacrificadoId = extra.jogadorSacrificadoId;
+  }
   return evento;
 }
 
@@ -47,6 +54,7 @@ function saidaDeBola(lado: Lado, contexto: ContextoTick): EstadoBola {
     "MEIO",
     contexto.aleatorio,
     expulsosDo(contexto),
+    contexto.substitutosDoGoleiro?.[lado],
   );
   return { posse: lado, zona: "MEIO", jogadorComBolaId: portador.id };
 }
@@ -57,12 +65,20 @@ function saidaDeBola(lado: Lado, contexto: ContextoTick): EstadoBola {
  * segundo tempo: o primeiro tempo sai idêntico ao de uma partida sem trocas,
  * e o segundo tempo usa as novas escalações. Sem substituições, o resultado é
  * exatamente o mesmo de antes desta opção existir.
+ *
+ * Se o goleiro é expulso, `substitutoDoGoleiro` diz quem assume o gol a partir
+ * dali (jogador de linha já em campo, ou o reserva sacrificando um titular).
+ * Sem a opção, vale o reserva se houver; senão, o time defende sem goleiro.
  */
 export function simularPartida(
   casa: Escalacao,
   fora: Escalacao,
   seed: number,
   substituicoesDoIntervalo: { CASA?: readonly Substituicao[]; FORA?: readonly Substituicao[] } = {},
+  substitutoDoGoleiro: {
+    CASA?: { jogadorId: number; sacrificouId?: number };
+    FORA?: { jogadorId: number; sacrificouId?: number };
+  } = {},
 ): ResultadoPartida {
   const disciplina = criarDisciplina();
   const contexto: ContextoTick = {
@@ -70,6 +86,7 @@ export function simularPartida(
     forcas: { CASA: calcularForca(casa), FORA: calcularForca(fora) },
     aleatorio: new Aleatorio(seed),
     expulsos: disciplina.expulsos,
+    substitutosDoGoleiro: { ...substitutoDoGoleiro },
   };
 
   const placar = { casa: 0, fora: 0 };
@@ -106,12 +123,36 @@ export function simularPartida(
     const ocorrencias = sortearFalta(estado, contexto, disciplina);
     if (ocorrencias.length > 0) {
       const faltoso = adversario(estado.posse);
+      const goleiroExpulso = contexto.escalacoes[faltoso].titulares[0];
+      const foiExpulsoAgora =
+        goleiroExpulso !== undefined &&
+        ocorrencias.some((o) => o.tipo === "CARTAO_VERMELHO" && o.jogadorId === goleiroExpulso.id);
+      const escolha = substitutoDoGoleiro[faltoso];
       for (const ocorrencia of ocorrencias) {
-        eventos.push(criarEvento(tick, faltoso, ocorrencia.tipo, ocorrencia.jogadorId));
+        const ehVermelhoDoGoleiro = foiExpulsoAgora && ocorrencia.tipo === "CARTAO_VERMELHO";
+        eventos.push(
+          criarEvento(
+            tick,
+            faltoso,
+            ocorrencia.tipo,
+            ocorrencia.jogadorId,
+            undefined,
+            ehVermelhoDoGoleiro && escolha
+              ? {
+                  substitutoDoGoleiroId: escolha.jogadorId,
+                  jogadorSacrificadoId: escolha.sacrificouId,
+                }
+              : undefined,
+          ),
+        );
       }
       estatisticas[faltoso].faltas += 1;
       if (ocorrencias.some((o) => o.tipo === "CARTAO_VERMELHO")) {
-        contexto.forcas[faltoso] = calcularForca(contexto.escalacoes[faltoso], disciplina.expulsos);
+        contexto.forcas[faltoso] = calcularForca(
+          contexto.escalacoes[faltoso],
+          disciplina.expulsos,
+          escolha,
+        );
       }
 
       const autorId = ocorrencias.find((o) => o.tipo === "FALTA")?.jogadorId ?? -1;

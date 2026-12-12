@@ -39,6 +39,7 @@ export function calcularPosicoes(
   registro: Pick<RegistroTick, "posse" | "zona" | "jogadorComBolaId">,
   escalacoes: Record<Lado, Escalacao>,
   expulsos: ReadonlySet<number> = new Set(),
+  substitutosDoGoleiro?: Partial<Record<Lado, { jogadorId: number; sacrificouId?: number }>>,
 ): PosicoesTick {
   const ancora = X_DA_ZONA[registro.zona];
   const deslocamentos: Record<Lado, number> = {
@@ -48,7 +49,11 @@ export function calcularPosicoes(
 
   const jogadores: JogadorPosicionado[] = [];
   for (const lado of ["CASA", "FORA"] as const) {
-    for (const { jogador, vaga } of jogadoresEmCampo(escalacoes[lado], expulsos)) {
+    for (const { jogador, vaga } of jogadoresEmCampo(
+      escalacoes[lado],
+      expulsos,
+      substitutosDoGoleiro?.[lado],
+    )) {
       const ponto = posicaoNoCampo(lado, vaga, deslocamentos[lado]);
       jogadores.push({ id: jogador.id, lado, x: ponto.x, y: ponto.y });
     }

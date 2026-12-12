@@ -37,6 +37,7 @@ export function setorDaPosicao(posicao: Posicao): Setor {
 export function calcularForca(
   escalacao: Escalacao,
   expulsos: ReadonlySet<number> = new Set(),
+  substitutoDoGoleiro?: { jogadorId: number; sacrificouId?: number },
 ): ForcaTime {
   const vagas = FORMACOES[escalacao.formacao];
   if (escalacao.titulares.length !== vagas.length) {
@@ -48,7 +49,7 @@ export function calcularForca(
   const somas: Record<Setor, number> = { goleiro: 0, defesa: 0, meio: 0, ataque: 0 };
   const contagens: Record<Setor, number> = { goleiro: 0, defesa: 0, meio: 0, ataque: 0 };
 
-  for (const { jogador, vaga } of jogadoresEmCampo(escalacao, expulsos)) {
+  for (const { jogador, vaga } of jogadoresEmCampo(escalacao, expulsos, substitutoDoGoleiro)) {
     const setor = setorDaPosicao(vaga.posicao);
     somas[setor] += calcularOvr(jogador);
     contagens[setor] += 1;

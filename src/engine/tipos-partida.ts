@@ -41,6 +41,9 @@ export interface EventoPartida {
   jogadorId: number | null;
   /** Só nas substituições: quem saiu para dar lugar ao `jogadorId`. */
   jogadorSaiuId?: number;
+  /** Só quando o goleiro foi expulso: quem assumiu o gol (e quem saiu, se foi o reserva). */
+  substitutoDoGoleiroId?: number;
+  jogadorSacrificadoId?: number;
 }
 
 export type ResultadoChute = "GOL" | "DEFESA" | "ESCANTEIO" | "PARA_FORA";

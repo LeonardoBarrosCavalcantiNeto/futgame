@@ -30,37 +30,47 @@ describe("jogadoresEmCampo", () => {
     expect(emCampo.filter((item) => item.vaga.posicao === "GOL")).toHaveLength(1);
   });
 
-  it("com o goleiro expulso, um atacante assume o gol e o time fica com 10", () => {
+  it("com o goleiro expulso e escolha explícita, esse jogador assume o gol (time com 10)", () => {
     const emCampo = jogadoresEmCampo(
       escalar(() => 70, 2, 100),
       new Set([ID_GOLEIRO]),
+      {
+        jogadorId: 109,
+      },
     );
     expect(emCampo).toHaveLength(10);
     expect(ids(emCampo)).not.toContain(ID_GOLEIRO);
 
     const noGol = emCampo.filter((item) => item.vaga.posicao === "GOL");
     expect(noGol).toHaveLength(1);
-    expect([108, 109, 110]).toContain(noGol[0]?.jogador.id);
+    expect(noGol[0]?.jogador.id).toBe(109);
   });
 
-  it("escolhe como goleiro o atacante de menor OVR", () => {
+  it("sem escolha e sem reserva, um jogador de linha assume o gol (fallback jogável)", () => {
+    const emCampo = jogadoresEmCampo(
+      escalar(() => 70, 2, 100),
+      new Set([ID_GOLEIRO]),
+    );
+    expect(emCampo).toHaveLength(10);
+    const noGol = emCampo.find((item) => item.vaga.posicao === "GOL");
+    expect(noGol).toBeDefined();
+    expect(noGol?.jogador.id).not.toBe(ID_GOLEIRO);
+  });
+
+  it("com o reserva escolhido, ele entra no gol e o sacrificado sai (10 em campo)", () => {
     const base = escalar(() => 70, 2, 100);
     const escalacao = {
       ...base,
-      titulares: base.titulares.map((j) => (j.id === 109 ? criarJogador(109, "ATA", 50) : j)),
+      reservas: [criarJogador(200, "GOL", 75)],
     };
-    const emCampo = jogadoresEmCampo(escalacao, new Set([ID_GOLEIRO]));
+    const emCampo = jogadoresEmCampo(escalacao, new Set([ID_GOLEIRO]), {
+      jogadorId: 200,
+      sacrificouId: 110,
+    });
+    // 11 titulares − expulso − sacrificado + reserva no gol = 10.
+    expect(emCampo).toHaveLength(10);
+    expect(ids(emCampo)).not.toContain(110);
     const noGol = emCampo.find((item) => item.vaga.posicao === "GOL");
-    expect(noGol?.jogador.id).toBe(109);
-  });
-
-  it("sem atacantes sobrando, um jogador de linha assume o gol", () => {
-    const emCampo = jogadoresEmCampo(
-      escalar(() => 70, 2, 100),
-      new Set([ID_GOLEIRO, 108, 109, 110]),
-    );
-    expect(emCampo).toHaveLength(7);
-    const noGol = emCampo.find((item) => item.vaga.posicao === "GOL");
-    expect(noGol?.jogador.id).toBe(101);
+    expect(noGol?.jogador.id).toBe(200);
   });
 });

@@ -1082,18 +1082,39 @@ export function criarCena(
     const vigentes = escalacoesNoTick(tick);
     const escalacoesDoTick: Record<Lado, Escalacao> = vigentes;
 
+    // Substituto do goleiro expulso (escolha do treinador): vale a partir do vermelho.
+    const substitutosDoTick: Partial<Record<Lado, { jogadorId: number; sacrificouId?: number }>> =
+      {};
+    for (const evento of resultado.eventos) {
+      if (
+        evento.tipo === "CARTAO_VERMELHO" &&
+        evento.substitutoDoGoleiroId !== undefined &&
+        tick > evento.tick
+      ) {
+        substitutosDoTick[evento.time] = {
+          jogadorId: evento.substitutoDoGoleiroId,
+          sacrificouId: evento.jogadorSacrificadoId,
+        };
+      }
+    }
+
     const ordemDoTick: number[] = [];
     for (const lado of ["CASA", "FORA"] as const) {
+      const substituto = substitutosDoTick[lado];
+      const ehReserva =
+        substituto !== undefined &&
+        escalacoesDoTick[lado].reservas.some((reserva) => reserva.id === substituto.jogadorId);
       for (const jogador of escalacoesDoTick[lado].titulares) {
-        if (!expulsosNoTick.has(jogador.id) && !foraDaSubstituicao.has(jogador.id)) {
-          ordemDoTick.push(jogador.id);
-        }
+        if (expulsosNoTick.has(jogador.id) || foraDaSubstituicao.has(jogador.id)) continue;
+        if (ehReserva && substituto?.sacrificouId === jogador.id) continue;
+        ordemDoTick.push(jogador.id);
       }
+      if (ehReserva && substituto) ordemDoTick.push(substituto.jogadorId);
     }
     const ativos = ordemDoTick.map((id) => buscar(id));
 
     const comecoDeTempo = tick === 0 || tick === TICKS_POR_PARTIDA / 2;
-    let forma = calcularPosicoes(registro, escalacoesDoTick, expulsosNoTick);
+    let forma = calcularPosicoes(registro, escalacoesDoTick, expulsosNoTick, substitutosDoTick);
     let reforcoGeral = 1;
 
     if (comecoDeTempo) {
@@ -1101,6 +1122,7 @@ export function criarCena(
         { posse: quemTinha.lado, zona: "MEIO", jogadorComBolaId: idDeQuemTinha },
         escalacoesDoTick,
         expulsosNoTick,
+        substitutosDoTick,
       );
       reforcoGeral = REFORCO_SAIDA_DE_BOLA;
       // No começo de cada tempo todo mundo (inclusive quem acaba de entrar) parte da formação.

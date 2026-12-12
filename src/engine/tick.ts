@@ -13,6 +13,8 @@ export interface ContextoTick {
   aleatorio: Aleatorio;
   /** Ids dos expulsos até agora. Ausente significa ninguém expulso. */
   expulsos?: ReadonlySet<number>;
+  /** Quem assumiu o gol após a expulsão do goleiro, por lado (se houver). */
+  substitutosDoGoleiro?: Partial<Record<Lado, { jogadorId: number; sacrificouId?: number }>>;
 }
 
 export interface ResultadoTick {
@@ -96,9 +98,10 @@ export function sortearPortador(
   zona: Zona,
   aleatorio: Aleatorio,
   expulsos: ReadonlySet<number> = SEM_EXPULSOS,
+  substitutoDoGoleiro?: { jogadorId: number; sacrificouId?: number },
 ): Jogador {
   const setor = SETOR_DA_ZONA[zona];
-  const emCampo = jogadoresEmCampo(escalacao, expulsos);
+  const emCampo = jogadoresEmCampo(escalacao, expulsos, substitutoDoGoleiro);
   const doSetor = emCampo.filter(({ vaga }) => setorDaPosicao(vaga.posicao) === setor);
   // Se as expulsões esvaziaram o setor, qualquer jogador de linha em campo conduz a bola.
   const candidatos =
@@ -132,7 +135,13 @@ export function resolverTick(estado: EstadoBola, contexto: ContextoTick): Result
     }
   }
 
-  const portador = sortearPortador(escalacoes[posse], zona, aleatorio, expulsosDo(contexto));
+  const portador = sortearPortador(
+    escalacoes[posse],
+    zona,
+    aleatorio,
+    expulsosDo(contexto),
+    contexto.substitutosDoGoleiro?.[posse],
+  );
 
   return {
     estado: { posse, zona, jogadorComBolaId: portador.id },

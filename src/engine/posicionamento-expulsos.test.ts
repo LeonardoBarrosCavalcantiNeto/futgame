@@ -17,11 +17,11 @@ describe("calcularPosicoes com expulsos", () => {
     expect(jogadores.map((j) => j.id)).not.toContain(105);
   });
 
-  it("o substituto do goleiro expulso assume a posição do gol", () => {
+  it("o substituto escolhido do goleiro expulso assume a posição do gol", () => {
     const antes = calcularPosicoes(registro, escalacoes).jogadores.find((j) => j.id === 100);
-    const depois = calcularPosicoes(registro, escalacoes, new Set([100])).jogadores.find(
-      (j) => j.id === 108,
-    );
+    const depois = calcularPosicoes(registro, escalacoes, new Set([100]), {
+      FORA: { jogadorId: 108 },
+    }).jogadores.find((j) => j.id === 108);
     expect(depois?.x).toBe(antes?.x);
     expect(depois?.y).toBe(antes?.y);
   });
