@@ -1,6 +1,7 @@
 import { Aleatorio } from "../core/aleatorio";
 import { jogadoresEmCampo } from "./em-campo";
 import { criarDisciplina, sortearFalta } from "./faltas";
+import { sortearLesao } from "./lesoes";
 import { resolverFinalizacao } from "./finalizacao";
 import { aplicarSubstituicoes, type Substituicao } from "./substituicoes";
 import { calcularForca } from "./forca-time";
@@ -81,12 +82,17 @@ export function simularPartida(
   } = {},
 ): ResultadoPartida {
   const disciplina = criarDisciplina();
+  const lesionados = new Set<number>();
   const contexto: ContextoTick = {
     escalacoes: { CASA: casa, FORA: fora },
     forcas: { CASA: calcularForca(casa), FORA: calcularForca(fora) },
     aleatorio: new Aleatorio(seed),
-    expulsos: disciplina.expulsos,
+    expulsos: new Set([...disciplina.expulsos, ...lesionados]),
     substitutosDoGoleiro: { ...substitutoDoGoleiro },
+  };
+
+  const sincronizarForaDeCampo = () => {
+    contexto.expulsos = new Set([...disciplina.expulsos, ...lesionados]);
   };
 
   const placar = { casa: 0, fora: 0 };
@@ -105,19 +111,41 @@ export function simularPartida(
         const trocas = substituicoesDoIntervalo[lado];
         if (trocas && trocas.length > 0) {
           const expulsosDoLado = new Set(
-            [...disciplina.expulsos].filter((id) =>
+            [...(contexto.expulsos ?? disciplina.expulsos)].filter((id) =>
               contexto.escalacoes[lado].titulares.some((jogador) => jogador.id === id),
             ),
           );
           const nova = aplicarSubstituicoes(contexto.escalacoes[lado], trocas, expulsosDoLado);
           contexto.escalacoes[lado] = nova;
-          contexto.forcas[lado] = calcularForca(nova, disciplina.expulsos);
+          contexto.forcas[lado] = calcularForca(
+            nova,
+            contexto.expulsos ?? disciplina.expulsos,
+            substitutoDoGoleiro[lado],
+          );
           for (const troca of trocas) {
             eventos.push(criarEvento(tick, lado, "SUBSTITUICAO", troca.entrouId, troca.saiuId));
           }
         }
       }
       estado = saidaDeBola("FORA", contexto);
+    }
+
+    // Lesão: sorteada a cada tick; o lesionado sai e não volta nesta partida.
+    const lesionadoId = sortearLesao(
+      contexto.escalacoes,
+      contexto.expulsos ?? new Set(),
+      contexto.aleatorio,
+      estado.posse,
+    );
+    if (lesionadoId !== null) {
+      lesionados.add(lesionadoId);
+      sincronizarForaDeCampo();
+      eventos.push(criarEvento(tick, estado.posse, "LESAO", lesionadoId));
+      contexto.forcas[estado.posse] = calcularForca(
+        contexto.escalacoes[estado.posse],
+        contexto.expulsos ?? new Set(),
+        substitutoDoGoleiro[estado.posse],
+      );
     }
 
     const ocorrencias = sortearFalta(estado, contexto, disciplina);
@@ -148,9 +176,10 @@ export function simularPartida(
       }
       estatisticas[faltoso].faltas += 1;
       if (ocorrencias.some((o) => o.tipo === "CARTAO_VERMELHO")) {
+        sincronizarForaDeCampo();
         contexto.forcas[faltoso] = calcularForca(
           contexto.escalacoes[faltoso],
-          disciplina.expulsos,
+          contexto.expulsos ?? disciplina.expulsos,
           escolha,
         );
       }
@@ -177,9 +206,11 @@ export function simularPartida(
       const defensor = adversario(atacante);
       const chutadorId = estado.jogadorComBolaId;
       const goleiroId =
-        jogadoresEmCampo(contexto.escalacoes[defensor], disciplina.expulsos).find(
-          ({ vaga }) => vaga.posicao === "GOL",
-        )?.jogador.id ?? null;
+        jogadoresEmCampo(
+          contexto.escalacoes[defensor],
+          contexto.expulsos ?? disciplina.expulsos,
+          substitutoDoGoleiro[defensor],
+        ).find(({ vaga }) => vaga.posicao === "GOL")?.jogador.id ?? null;
       const chute = resolverFinalizacao(estado, contexto);
 
       estatisticas[atacante].finalizacoes += 1;
