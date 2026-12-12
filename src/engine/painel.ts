@@ -51,6 +51,7 @@ const PASSO_DO_EVENTO: Record<TipoEvento, number> = {
   FALTA: 30,
   CARTAO_AMARELO: 30,
   CARTAO_VERMELHO: 30,
+  SUBSTITUICAO: 0,
   LESAO: 0,
 };
 

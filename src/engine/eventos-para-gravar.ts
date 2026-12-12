@@ -1,7 +1,7 @@
 import type { EventoGravado, ResultadoParaGravar } from "../core/modelos/resultado-partida";
 import type { EventoPartida, ResultadoPartida } from "./tipos-partida";
 
-/** Fica só com gols e cartões, trocando CASA/FORA pelo id do clube mandante ou visitante. */
+/** Fica só com gols, cartões e substituições, trocando CASA/FORA pelo id do clube. */
 export function eventosParaGravar(
   eventos: readonly EventoPartida[],
   mandanteId: number,
@@ -12,7 +12,8 @@ export function eventosParaGravar(
     if (
       evento.tipo !== "GOL" &&
       evento.tipo !== "CARTAO_AMARELO" &&
-      evento.tipo !== "CARTAO_VERMELHO"
+      evento.tipo !== "CARTAO_VERMELHO" &&
+      evento.tipo !== "SUBSTITUICAO"
     ) {
       continue;
     }

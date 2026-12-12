@@ -24,6 +24,7 @@ const DESCRICAO: Record<TipoEvento, (jogador: string, time: string) => string> =
   FALTA: (jogador) => `Falta de ${jogador}`,
   CARTAO_AMARELO: (jogador) => `Cartão amarelo para ${jogador}`,
   CARTAO_VERMELHO: (jogador) => `Cartão vermelho para ${jogador}`,
+  SUBSTITUICAO: (jogador) => `Entra ${jogador}`,
   LESAO: (jogador) => `Lesão de ${jogador}`,
 };
 

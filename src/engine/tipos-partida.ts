@@ -30,6 +30,7 @@ export type TipoEvento =
   | "FALTA"
   | "CARTAO_AMARELO"
   | "CARTAO_VERMELHO"
+  | "SUBSTITUICAO"
   | "LESAO";
 
 export interface EventoPartida {
@@ -38,6 +39,8 @@ export interface EventoPartida {
   time: Lado;
   tipo: TipoEvento;
   jogadorId: number | null;
+  /** Só nas substituições: quem saiu para dar lugar ao `jogadorId`. */
+  jogadorSaiuId?: number;
 }
 
 export type ResultadoChute = "GOL" | "DEFESA" | "ESCANTEIO" | "PARA_FORA";

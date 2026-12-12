@@ -2,6 +2,7 @@ import { Aleatorio } from "../core/aleatorio";
 import { jogadoresEmCampo } from "./em-campo";
 import { criarDisciplina, sortearFalta } from "./faltas";
 import { resolverFinalizacao } from "./finalizacao";
+import { aplicarSubstituicoes, type Substituicao } from "./substituicoes";
 import { calcularForca } from "./forca-time";
 import {
   adversario,
@@ -33,8 +34,11 @@ function criarEvento(
   time: Lado,
   tipo: TipoEvento,
   jogadorId: number | null,
+  jogadorSaiuId?: number,
 ): EventoPartida {
-  return { tick, minuto: tickParaMinuto(tick), time, tipo, jogadorId };
+  const evento: EventoPartida = { tick, minuto: tickParaMinuto(tick), time, tipo, jogadorId };
+  if (jogadorSaiuId !== undefined) evento.jogadorSaiuId = jogadorSaiuId;
+  return evento;
 }
 
 function saidaDeBola(lado: Lado, contexto: ContextoTick): EstadoBola {
@@ -47,7 +51,19 @@ function saidaDeBola(lado: Lado, contexto: ContextoTick): EstadoBola {
   return { posse: lado, zona: "MEIO", jogadorComBolaId: portador.id };
 }
 
-export function simularPartida(casa: Escalacao, fora: Escalacao, seed: number): ResultadoPartida {
+/**
+ * Simula a partida inteira. As substituições do intervalo (no máximo 3 por time)
+ * são aplicadas todas de uma vez no meio do jogo, antes da saída de bola do
+ * segundo tempo: o primeiro tempo sai idêntico ao de uma partida sem trocas,
+ * e o segundo tempo usa as novas escalações. Sem substituições, o resultado é
+ * exatamente o mesmo de antes desta opção existir.
+ */
+export function simularPartida(
+  casa: Escalacao,
+  fora: Escalacao,
+  seed: number,
+  substituicoesDoIntervalo: { CASA?: readonly Substituicao[]; FORA?: readonly Substituicao[] } = {},
+): ResultadoPartida {
   const disciplina = criarDisciplina();
   const contexto: ContextoTick = {
     escalacoes: { CASA: casa, FORA: fora },
@@ -67,6 +83,23 @@ export function simularPartida(casa: Escalacao, fora: Escalacao, seed: number): 
 
   for (let tick = 0; tick < TICKS_POR_PARTIDA; tick++) {
     if (tick === TICKS_POR_PARTIDA / 2) {
+      // Substituições do intervalo: aplicadas de uma vez, antes da saída de bola.
+      for (const lado of ["CASA", "FORA"] as const) {
+        const trocas = substituicoesDoIntervalo[lado];
+        if (trocas && trocas.length > 0) {
+          const expulsosDoLado = new Set(
+            [...disciplina.expulsos].filter((id) =>
+              contexto.escalacoes[lado].titulares.some((jogador) => jogador.id === id),
+            ),
+          );
+          const nova = aplicarSubstituicoes(contexto.escalacoes[lado], trocas, expulsosDoLado);
+          contexto.escalacoes[lado] = nova;
+          contexto.forcas[lado] = calcularForca(nova, disciplina.expulsos);
+          for (const troca of trocas) {
+            eventos.push(criarEvento(tick, lado, "SUBSTITUICAO", troca.entrouId, troca.saiuId));
+          }
+        }
+      }
       estado = saidaDeBola("FORA", contexto);
     }
 
