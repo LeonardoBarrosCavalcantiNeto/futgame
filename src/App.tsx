@@ -40,6 +40,10 @@ import { PartidaFluxo } from "./ui/partida/PartidaFluxo";
 import { prepararPartida, type PartidaPronta } from "./ui/partida/preparar-partida";
 import { TelaPrincipal } from "./ui/principal/TelaPrincipal";
 import { SelecaoClube } from "./ui/selecao/SelecaoClube";
+import { MercadoTela, type JogadorDoMercado } from "./ui/mercado/MercadoTela";
+import { valorDeMercado, salarioSugerido } from "./core/mercado/valor-jogador";
+import { fecharContratacao, valorAtualDoJogador } from "./data/servico-mercado";
+import { janelaDeTransferenciasAberta } from "./core/calendario/calendario-temporada";
 
 const SLOT_MARCO_1 = 1;
 const validacao = validarPack(JSON.stringify(packDesenvolvimento));
@@ -58,8 +62,10 @@ function App() {
   const [ligas, setLigas] = useState<LigaParaMostrar[]>([]);
   const [elenco, setElenco] = useState<GrupoDoElenco[]>([]);
   const [jogadorSelecionado, setJogadorSelecionado] = useState<JogadorDoElenco | null>(null);
+  const [mercado, setMercado] = useState<JogadorDoMercado[]>([]);
+  const [orcamento, setOrcamento] = useState(0);
   const [tela, setTela] = useState<
-    "principal" | "escalacao" | "competicoes" | "elenco" | "detalhe"
+    "principal" | "escalacao" | "competicoes" | "elenco" | "detalhe" | "mercado"
   >("principal");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -313,6 +319,65 @@ function App() {
     }
   }
 
+  /** Monta a lista do mercado (jogadores de outros clubes com valor) e abre a tela. */
+  async function abrirMercado() {
+    if (!carreira) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const banco = await getDb();
+      const clubes = await clubeRepositorio.listar();
+      setOrcamento(clubes.find((c) => c.id === carreira.clubeId)?.orcamentoTransferencias ?? 0);
+      const lista: JogadorDoMercado[] = [];
+      for (const clube of clubes) {
+        if (clube.id === carreira.clubeId) continue;
+        const elenco = await jogadorRepositorio.listarPorClube(clube.id, banco);
+        for (const jogador of elenco) {
+          lista.push({
+            jogador,
+            clubeNome: clube.nome,
+            clubeId: clube.id,
+            valor: valorDeMercado(jogador, clube.reputacao, carreira.save.dataJogo),
+            salarioAtual: jogador.contrato?.salario ?? 0,
+          });
+        }
+      }
+      setMercado(lista);
+      setTela("mercado");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  /** Fecha a contratação do jogador no valor proposto (salário sugerido pelo valor). */
+  async function contratarJogador(jogadorId: number, valor: number) {
+    if (!carreira) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const banco = await getDb();
+      const atual = await valorAtualDoJogador(banco, jogadorId, carreira.save.dataJogo);
+      if (!atual) throw new Error("Jogador não está disponível no mercado.");
+      const salario = salarioSugerido(valor);
+      const fimContrato = `${Number(carreira.save.dataJogo.slice(0, 4)) + 2}-12-31`;
+      await fecharContratacao(banco, carreira.temporadas, {
+        jogadorId,
+        clubeCompradorId: carreira.clubeId,
+        valor,
+        salario,
+        dataInicio: carreira.save.dataJogo,
+        dataFim: fimContrato,
+      });
+      await abrirMercado();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   async function jogar() {
     if (!carreira) return;
     if (!partidaPendente) {
@@ -454,6 +519,21 @@ function App() {
               setTela("detalhe");
             }}
           />
+        ) : tela === "mercado" ? (
+          <MercadoTela
+            jogadores={mercado}
+            orcamento={orcamento}
+            janelaAberta={janelaDeTransferenciasAberta(
+              carreira.temporadas[0]!.calendario,
+              carreira.save.dataJogo,
+            )}
+            ocupado={ocupado}
+            erro={erro}
+            onVoltar={() => setTela("principal")}
+            onContratar={(jogadorId, valor) => {
+              void contratarJogador(jogadorId, valor);
+            }}
+          />
         ) : tela === "detalhe" && jogadorSelecionado ? (
           <DetalheJogadorTela
             jogador={jogadorSelecionado.jogador}
@@ -500,6 +580,9 @@ function App() {
             }}
             onVerElenco={() => {
               void abrirElenco();
+            }}
+            onVerMercado={() => {
+              void abrirMercado();
             }}
           />
         )

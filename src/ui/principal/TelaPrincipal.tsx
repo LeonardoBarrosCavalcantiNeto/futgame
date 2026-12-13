@@ -26,6 +26,7 @@ interface TelaPrincipalProps {
   onVerEscalacao: () => void;
   onVerCompeticoes: () => void;
   onVerElenco: () => void;
+  onVerMercado?: () => void;
 }
 
 const estiloBotao: CSSProperties = {
@@ -64,6 +65,7 @@ export function TelaPrincipal({
   onVerEscalacao,
   onVerCompeticoes,
   onVerElenco,
+  onVerMercado,
 }: TelaPrincipalProps) {
   const nomeClubeDe = (id: number) => nomesDosClubes.get(id) ?? `Clube ${id}`;
   const rodadaAvancada = ultimoAvanco?.evento.tipo === "RODADA" ? ultimoAvanco : null;
@@ -209,6 +211,16 @@ export function TelaPrincipal({
         >
           Ver elenco
         </button>
+        {onVerMercado && (
+          <button
+            type="button"
+            disabled={ocupado}
+            onClick={onVerMercado}
+            style={{ ...estiloBotao, cursor: ocupado ? "wait" : "pointer" }}
+          >
+            Mercado
+          </button>
+        )}
       </div>
     </div>
   );
