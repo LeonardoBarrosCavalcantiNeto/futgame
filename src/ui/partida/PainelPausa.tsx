@@ -4,6 +4,7 @@ import { calcularOvr } from "../../core/ovr/calcular-ovr";
 import { FORMACOES } from "../../engine/formacoes";
 import type { Escalacao, Formacao } from "../../engine/tipos-partida";
 import type { Linhas, Mentalidade, Tatica } from "../../engine/tatica";
+import { BarraEnergia } from "../elenco/BarraEnergia";
 import { escalacaoNaFormacao } from "../escalacao/trocar-jogadores";
 import type { TrocaDoIntervalo } from "./IntervaloMenu";
 
@@ -20,6 +21,8 @@ interface PainelPausaProps {
   /** Chamado ao confirmar as substituições montadas (só com a bola parada). */
   onConfirmarSubstituicoes: (trocas: TrocaDoIntervalo[]) => void;
   onFechar: () => void;
+  /** Fadiga por jogador (0–100) para a barrinha de energia. */
+  fadigaPorJogador?: ReadonlyMap<number, number>;
 }
 
 const MENTALIDADES: readonly Mentalidade[] = ["defensiva", "equilibrada", "ofensiva"];
@@ -66,6 +69,7 @@ function JogadorNoCampo({
   selecionado,
   desabilitado,
   saindo,
+  fadiga,
   onClick,
 }: {
   jogador: Jogador;
@@ -75,6 +79,7 @@ function JogadorNoCampo({
   selecionado: boolean;
   desabilitado?: boolean;
   saindo?: boolean;
+  fadiga?: number;
   onClick: () => void;
 }) {
   const ehGoleiro = jogador.posicao === "GOL";
@@ -141,6 +146,7 @@ function JogadorNoCampo({
       <span style={{ fontSize: 10, opacity: 0.9, textShadow: "0 1px 2px #000" }}>
         OVR {calcularOvr(jogador)}
       </span>
+      <BarraEnergia fadiga={fadiga ?? 0} />
     </button>
   );
 }
@@ -159,6 +165,7 @@ export function PainelPausa({
   onTaticaChange,
   onConfirmarSubstituicoes,
   onFechar,
+  fadigaPorJogador,
 }: PainelPausaProps) {
   const [trocas, setTrocas] = useState<TrocaDoIntervalo[]>([]);
   const [saiuSelecionado, setSaiuSelecionado] = useState<number | null>(null);
@@ -355,6 +362,7 @@ export function PainelPausa({
               y={vaga.y}
               selecionado={saiuSelecionado === jogador.id}
               saindo={saiuIds.has(jogador.id)}
+              fadiga={fadigaPorJogador?.get(jogador.id)}
               desabilitado={!podeSubstituir || saiuIds.has(jogador.id) || ocupado}
               onClick={() => aoClicarTitular(jogador.id)}
             />
@@ -365,7 +373,7 @@ export function PainelPausa({
       <div>
         <strong>Banco:</strong>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
-          {escalacaoAtual.reservas.map((jogador) => (
+          {escalacaoAtual.reservas.map((jogador, indice) => (
             <button
               key={jogador.id}
               type="button"
@@ -377,12 +385,17 @@ export function PainelPausa({
                 ocupado
               }
               onClick={() => aoClicarReserva(jogador.id)}
+              title={`${jogador.nome} · ${jogador.posicao} · OVR ${calcularOvr(jogador)}`}
               style={{
-                padding: "7px 11px",
-                border: "1px solid #334155",
-                borderRadius: 8,
-                background: entrouIds.has(jogador.id) ? "#14532d" : "#1e293b",
-                color: "#e5e7eb",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: 2,
+                padding: "6px 8px",
+                background: "transparent",
+                border: "none",
+                color: "#fff",
+                font: "inherit",
                 cursor:
                   !podeSubstituir ||
                   entrouIds.has(jogador.id) ||
@@ -390,10 +403,46 @@ export function PainelPausa({
                   noLimite
                     ? "not-allowed"
                     : "pointer",
-                opacity: entrouIds.has(jogador.id) ? 0.55 : 1,
+                opacity: entrouIds.has(jogador.id) ? 0.45 : 1,
               }}
             >
-              <strong>{jogador.posicao}</strong> · {jogador.nome} · OVR {calcularOvr(jogador)}
+              <span
+                style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: "10px 10px 14px 14px",
+                  background:
+                    jogador.posicao === "GOL"
+                      ? "linear-gradient(180deg,#22c55e,#15803d)"
+                      : "linear-gradient(180deg,#1d4ed8,#1e3a8a)",
+                  border: "2px solid rgba(255,255,255,0.85)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 11,
+                  fontWeight: 800,
+                  color: "#fff",
+                  boxShadow: "0 1px 4px rgba(0,0,0,0.45)",
+                }}
+              >
+                {12 + indice}
+              </span>
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  maxWidth: 92,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {jogador.nome.split(" ").pop()}
+              </span>
+              <span style={{ fontSize: 10, opacity: 0.85 }}>
+                {jogador.posicao} · OVR {calcularOvr(jogador)}
+              </span>
+              <BarraEnergia fadiga={fadigaPorJogador?.get(jogador.id) ?? 0} />
             </button>
           ))}
           {escalacaoAtual.reservas.length === 0 && <span>Sem reservas.</span>}

@@ -247,6 +247,7 @@ export function PartidaFluxo({
             fechar();
           }}
           onFechar={fechar}
+          fadigaPorJogador={fadigaDoTreinador}
         />
       </div>
     );
