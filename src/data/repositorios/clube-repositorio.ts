@@ -1,3 +1,4 @@
+import type { Banco } from "../banco";
 import { getDb } from "../db";
 import type { Clube, NovoClube } from "../../core/modelos/clube";
 
@@ -51,5 +52,33 @@ export const clubeRepositorio = {
       ],
     );
     return resultado.lastInsertId as number;
+  },
+
+  /** Debita `valor` do orçamento de transferências; lança erro se faltar saldo. */
+  async debitarOrcamento(clubeId: number, valor: number, banco?: Banco): Promise<void> {
+    if (!Number.isFinite(valor) || valor < 0) {
+      throw new Error(`Valor inválido para débito: ${valor}.`);
+    }
+    const db = banco ?? (await getDb());
+    const resultado = await db.execute(
+      `UPDATE clubes SET orcamento_transferencias = orcamento_transferencias - $1
+       WHERE id = $2 AND orcamento_transferencias >= $1`,
+      [valor, clubeId],
+    );
+    if (resultado.rowsAffected === 0) {
+      throw new Error(`Orçamento insuficiente para pagar ${valor} (clube ${clubeId}).`);
+    }
+  },
+
+  /** Credita `valor` no orçamento de transferências. */
+  async creditarOrcamento(clubeId: number, valor: number, banco?: Banco): Promise<void> {
+    if (!Number.isFinite(valor) || valor < 0) {
+      throw new Error(`Valor inválido para crédito: ${valor}.`);
+    }
+    const db = banco ?? (await getDb());
+    await db.execute(
+      "UPDATE clubes SET orcamento_transferencias = orcamento_transferencias + $1 WHERE id = $2",
+      [valor, clubeId],
+    );
   },
 };

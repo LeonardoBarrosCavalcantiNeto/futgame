@@ -1,0 +1,81 @@
+import type { Contrato } from "../../core/modelos/jogador";
+import type { Banco } from "../banco";
+import { getDb } from "../db";
+
+interface LinhaContrato {
+  id: number;
+  jogador_id: number;
+  clube_id: number;
+  salario: number;
+  data_inicio: string;
+  data_fim: string;
+}
+
+function paraContrato(linha: LinhaContrato): Contrato {
+  return {
+    id: linha.id,
+    clubeId: linha.clube_id,
+    salario: linha.salario,
+    dataInicio: linha.data_inicio,
+    dataFim: linha.data_fim,
+  };
+}
+
+/** Repositório de contratos (um ativo por jogador). */
+export function criarContratoRepositorio(obterBanco: () => Promise<Banco>) {
+  async function buscarAtivoDoJogador(jogadorId: number): Promise<Contrato | null> {
+    const banco = await obterBanco();
+    const linhas = await banco.select<LinhaContrato[]>(
+      `SELECT id, jogador_id, clube_id, salario, data_inicio, data_fim
+       FROM contratos WHERE jogador_id = $1 AND ativo = 1 ORDER BY id DESC LIMIT 1`,
+      [jogadorId],
+    );
+    const linha = linhas[0];
+    return linha ? paraContrato(linha) : null;
+  }
+
+  async function listarAtivosDoClube(clubeId: number): Promise<Contrato[]> {
+    const banco = await obterBanco();
+    const linhas = await banco.select<LinhaContrato[]>(
+      `SELECT id, jogador_id, clube_id, salario, data_inicio, data_fim
+       FROM contratos WHERE clube_id = $1 AND ativo = 1 ORDER BY jogador_id`,
+      [clubeId],
+    );
+    return linhas.map(paraContrato);
+  }
+
+  /** Cria um contrato novo (desliga o ativo anterior do jogador, se houver). */
+  async function criarContrato(
+    jogadorId: number,
+    clubeId: number,
+    salario: number,
+    dataInicio: string,
+    dataFim: string,
+  ): Promise<number> {
+    const banco = await obterBanco();
+    await banco.execute("UPDATE contratos SET ativo = 0 WHERE jogador_id = $1 AND ativo = 1", [
+      jogadorId,
+    ]);
+    const resultado = await banco.execute(
+      `INSERT INTO contratos (jogador_id, clube_id, salario, data_inicio, data_fim, ativo)
+       VALUES ($1, $2, $3, $4, $5, 1)`,
+      [jogadorId, clubeId, salario, dataInicio, dataFim],
+    );
+    return resultado.lastInsertId as number;
+  }
+
+  /** Encerra o contrato ativo do jogador (ativo = 0), sem criar outro. */
+  async function encerrarContrato(jogadorId: number): Promise<void> {
+    const banco = await obterBanco();
+    await banco.execute("UPDATE contratos SET ativo = 0 WHERE jogador_id = $1 AND ativo = 1", [
+      jogadorId,
+    ]);
+  }
+
+  return { buscarAtivoDoJogador, listarAtivosDoClube, criarContrato, encerrarContrato };
+}
+
+export type ContratoRepositorio = ReturnType<typeof criarContratoRepositorio>;
+
+/** Contratos do slot ativo. */
+export const contratoDoJogo = criarContratoRepositorio(getDb);
