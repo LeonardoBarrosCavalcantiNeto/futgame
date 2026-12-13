@@ -97,6 +97,8 @@ export function simularPartida(
   taticas: { CASA?: import("./tatica").Tatica; FORA?: import("./tatica").Tatica } = {},
   /** Se true, cada time ajusta a própria tática no intervalo pelo placar (IA da CPU). */
   cpuAjustaNoIntervalo = false,
+  /** Moral por jogador de cada lado (0–100); ausente = neutra, sem efeito. */
+  moral: { CASA?: ReadonlyMap<number, number>; FORA?: ReadonlyMap<number, number> } = {},
 ): ResultadoPartida {
   const tickDasTrocas = substituicoesDoIntervalo.tick ?? TICKS_POR_PARTIDA / 2;
   const trocasNaProximaParada = substituicoesDoIntervalo.tick === 0;
@@ -106,8 +108,8 @@ export function simularPartida(
   const contexto: ContextoTick = {
     escalacoes: { CASA: casa, FORA: fora },
     forcas: {
-      CASA: calcularForca(casa, new Set(), undefined, taticas.CASA),
-      FORA: calcularForca(fora, new Set(), undefined, taticas.FORA),
+      CASA: calcularForca(casa, new Set(), undefined, taticas.CASA, moral.CASA),
+      FORA: calcularForca(fora, new Set(), undefined, taticas.FORA, moral.FORA),
     },
     aleatorio: new Aleatorio(seed),
     expulsos: new Set([...disciplina.expulsos, ...lesionados]),
@@ -147,6 +149,7 @@ export function simularPartida(
           contexto.expulsos ?? disciplina.expulsos,
           substitutoDoGoleiro[lado],
           taticas[lado],
+          moral[lado],
         );
         for (const troca of trocas) {
           eventos.push(criarEvento(tick, lado, "SUBSTITUICAO", troca.entrouId, troca.saiuId));
@@ -175,6 +178,7 @@ export function simularPartida(
             contexto.expulsos ?? disciplina.expulsos,
             substitutoDoGoleiro[lado],
             taticas[lado],
+            moral[lado],
           );
         }
       }
@@ -200,6 +204,7 @@ export function simularPartida(
         contexto.expulsos ?? new Set(),
         substitutoDoGoleiro[estado.posse],
         taticas[estado.posse],
+        moral[estado.posse],
       );
     }
 
@@ -239,6 +244,7 @@ export function simularPartida(
           contexto.expulsos ?? disciplina.expulsos,
           escolha,
           taticas[faltoso],
+          moral[faltoso],
         );
       }
 

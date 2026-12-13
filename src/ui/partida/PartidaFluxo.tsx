@@ -31,6 +31,8 @@ interface PartidaFluxoProps {
   semente?: number;
   /** Tática do treinador (mantida nas re-simulações). */
   taticaDoTreinador?: import("../../engine/tatica").Tatica;
+  /** Moral do elenco do treinador (mantida nas re-simulações). */
+  moralDoTreinador?: ReadonlyMap<number, number>;
 }
 
 /** Mostra a partida e, quando o jogador pedir, a tela de resultado. */
@@ -44,6 +46,7 @@ export function PartidaFluxo({
   ladoDoTreinador,
   semente,
   taticaDoTreinador,
+  moralDoTreinador,
   ...resto
 }: PartidaFluxoProps) {
   const [verResultado, setVerResultado] = useState(false);
@@ -106,6 +109,8 @@ export function PartidaFluxo({
           FORA?: EscolhaDoGoleiro;
         },
         taticaDoTreinador ? { [ladoDoTreinador]: taticaDoTreinador } : {},
+        false,
+        moralDoTreinador ? { [ladoDoTreinador]: moralDoTreinador } : {},
       );
       const novaCena = criarCena(
         novoResultado,
@@ -146,6 +151,8 @@ export function PartidaFluxo({
         {},
         {},
         { [ladoDoTreinador]: tatica },
+        false,
+        moralDoTreinador ? { [ladoDoTreinador]: moralDoTreinador } : {},
       );
       const novaCena = criarCena(novoResultado, escalacoesNovas, semente, {
         [ladoDoTreinador]: tatica,
@@ -176,6 +183,8 @@ export function PartidaFluxo({
         } as { CASA?: TrocaDoIntervalo[]; FORA?: TrocaDoIntervalo[]; tick?: number },
         {},
         tatica ? { [ladoDoTreinador]: tatica } : {},
+        false,
+        moralDoTreinador ? { [ladoDoTreinador]: moralDoTreinador } : {},
       );
       const novaCena = criarCena(
         novoResultado,

@@ -24,6 +24,8 @@ export interface PartidaPronta {
   ladoDoTreinador: Lado;
   /** Tática do treinador (mantida nas re-simulações do intervalo/goleiro). */
   taticaDoTreinador?: import("../../engine/tatica").Tatica;
+  /** Moral do elenco do treinador (mantida nas re-simulações). */
+  moralDoTreinador?: ReadonlyMap<number, number>;
 }
 
 function estilosDoTime(
@@ -53,6 +55,7 @@ export async function prepararPartida(
   partida: Partida,
   escalacaoDoTreinador: Escalacao,
   taticaDoTreinador?: import("../../engine/tatica").Tatica,
+  moralDoTreinador?: ReadonlyMap<number, number>,
 ): Promise<PartidaPronta> {
   if (
     escalacaoDoTreinador.clubeId !== partida.mandanteId &&
@@ -85,6 +88,8 @@ export async function prepararPartida(
     {},
     {},
     taticaDoTreinador ? { [ladoDoTreinador]: taticaDoTreinador } : {},
+    false,
+    moralDoTreinador ? { [ladoDoTreinador]: moralDoTreinador } : {},
   );
   const escalacoes = { CASA: escalacaoMandante, FORA: escalacaoVisitante };
 
@@ -112,5 +117,6 @@ export async function prepararPartida(
     escalacoes,
     ladoDoTreinador,
     taticaDoTreinador,
+    moralDoTreinador,
   };
 }
