@@ -16,8 +16,17 @@ export function simularPartidaRapida(
   fora: Escalacao,
   seed: number,
   taticas?: { CASA?: import("./tatica").Tatica; FORA?: import("./tatica").Tatica },
+  ajustarNoIntervalo = false,
 ): ResultadoRapido {
-  const { placar, eventos, estatisticas } = simularPartida(casa, fora, seed, {}, {}, taticas ?? {});
+  const { placar, eventos, estatisticas } = simularPartida(
+    casa,
+    fora,
+    seed,
+    {},
+    {},
+    taticas ?? {},
+    ajustarNoIntervalo,
+  );
   return { placar, eventos, estatisticas };
 }
 

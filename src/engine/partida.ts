@@ -2,6 +2,7 @@ import { Aleatorio } from "../core/aleatorio";
 import { jogadoresEmCampo } from "./em-campo";
 import { criarDisciplina, sortearFalta } from "./faltas";
 import { sortearLesao } from "./lesoes";
+import { ajustarTaticaNoIntervalo } from "./ia-tatica";
 import { resolverFinalizacao } from "./finalizacao";
 import { aplicarSubstituicoes, type Substituicao } from "./substituicoes";
 import { calcularForca } from "./forca-time";
@@ -94,6 +95,8 @@ export function simularPartida(
     FORA?: { jogadorId: number; sacrificouId?: number };
   } = {},
   taticas: { CASA?: import("./tatica").Tatica; FORA?: import("./tatica").Tatica } = {},
+  /** Se true, cada time ajusta a própria tática no intervalo pelo placar (IA da CPU). */
+  cpuAjustaNoIntervalo = false,
 ): ResultadoPartida {
   const tickDasTrocas = substituicoesDoIntervalo.tick ?? TICKS_POR_PARTIDA / 2;
   const trocasNaProximaParada = substituicoesDoIntervalo.tick === 0;
@@ -159,6 +162,22 @@ export function simularPartida(
       aplicarTrocasAgendadas(tick);
     }
     if (ehIntervalo) {
+      if (cpuAjustaNoIntervalo) {
+        for (const lado of ["CASA", "FORA"] as const) {
+          const taticaAtual = taticas[lado];
+          if (!taticaAtual) continue;
+          const meusGols = lado === "CASA" ? placar.casa : placar.fora;
+          const golsDeles = lado === "CASA" ? placar.fora : placar.casa;
+          taticas[lado] = ajustarTaticaNoIntervalo(taticaAtual, meusGols, golsDeles);
+          contexto.taticas = { ...contexto.taticas, [lado]: taticas[lado] };
+          contexto.forcas[lado] = calcularForca(
+            contexto.escalacoes[lado],
+            contexto.expulsos ?? disciplina.expulsos,
+            substitutoDoGoleiro[lado],
+            taticas[lado],
+          );
+        }
+      }
       estado = saidaDeBola("FORA", contexto);
     }
 

@@ -47,10 +47,22 @@ describe("jogarRodada", () => {
     const [primeira] = await repositorios.partidas.listarDaRodada(temporadaId, 1);
     if (!primeira) throw new Error("Rodada vazia.");
     const seed = sementeDaPartida(primeira.id);
+    const escalacaoCasa = await escalacaoDoClube(primeira.mandanteId);
+    const escalacaoFora = await escalacaoDoClube(primeira.visitanteId);
+    const { escolherMentalidadeDaCPU, forcaMediaDoElenco } = await import("../engine/ia-tatica");
+    const forcaCasa = forcaMediaDoElenco([...escalacaoCasa.titulares, ...escalacaoCasa.reservas]);
+    const forcaFora = forcaMediaDoElenco([...escalacaoFora.titulares, ...escalacaoFora.reservas]);
     const completa = simularPartida(
-      await escalacaoDoClube(primeira.mandanteId),
-      await escalacaoDoClube(primeira.visitanteId),
+      escalacaoCasa,
+      escalacaoFora,
       seed,
+      {},
+      {},
+      {
+        CASA: { mentalidade: escolherMentalidadeDaCPU(forcaCasa, forcaFora), linhas: "normais" },
+        FORA: { mentalidade: escolherMentalidadeDaCPU(forcaFora, forcaCasa), linhas: "normais" },
+      },
+      true,
     );
 
     expect(primeira).toMatchObject({

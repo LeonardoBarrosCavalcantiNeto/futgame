@@ -3,6 +3,7 @@ import type { StatusTemporada } from "../core/modelos/temporada";
 import { resultadoParaGravar } from "../engine/eventos-para-gravar";
 import { sementeDaPartida } from "../engine/semente-da-partida";
 import { simularPartidaRapida } from "../engine/simulacao-rapida";
+import { escolherMentalidadeDaCPU, forcaMediaDoElenco } from "../engine/ia-tatica";
 import type { Escalacao, ResultadoPartida } from "../engine/tipos-partida";
 import type { RepositoriosDaTemporada } from "./servico-temporada";
 
@@ -105,10 +106,26 @@ export async function jogarRodada(
   const resumos: ResumoDaPartida[] = [];
   for (const partida of jogos) {
     const seed = sementeDaPartida(partida.id);
+    const escalacaoCasa = await obter(partida.mandanteId);
+    const escalacaoFora = await obter(partida.visitanteId);
+    // IA da CPU: mentalidade pela força relativa das duas escalações montadas.
+    const forcaCasa = forcaMediaDoElenco([...escalacaoCasa.titulares, ...escalacaoCasa.reservas]);
+    const forcaFora = forcaMediaDoElenco([...escalacaoFora.titulares, ...escalacaoFora.reservas]);
     const resultado = simularPartidaRapida(
-      await obter(partida.mandanteId),
-      await obter(partida.visitanteId),
+      escalacaoCasa,
+      escalacaoFora,
       seed,
+      {
+        CASA: {
+          mentalidade: escolherMentalidadeDaCPU(forcaCasa, forcaFora),
+          linhas: "normais",
+        },
+        FORA: {
+          mentalidade: escolherMentalidadeDaCPU(forcaFora, forcaCasa),
+          linhas: "normais",
+        },
+      },
+      true, // ajusta no intervalo pelo placar
     );
     await gravar(repositorios, partida, resultado, seed);
     resumos.push({

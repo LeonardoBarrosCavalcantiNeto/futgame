@@ -2,6 +2,7 @@ import type { Partida } from "../core/modelos/partida";
 import type { Save } from "../core/modelos/save";
 import type { Pack } from "../core/pack/schema-pack";
 import { escalacaoDeIds, validarEscalacao } from "../engine/escalacao-de";
+import { escalacaoDaCPU } from "../engine/ia-tatica";
 import { montarEscalacao } from "../engine/montar-escalacao";
 import { sementeDaPartida } from "../engine/semente-da-partida";
 import { simularPartidaRapida } from "../engine/simulacao-rapida";
@@ -37,9 +38,11 @@ export interface Carreira {
 /** Repositórios ligados ao banco do slot ativo. */
 export const repositoriosDoJogo: RepositoriosDaTemporada = criarRepositoriosDaTemporada(getDb);
 
-/** Escalação automática 4-3-3 de qualquer clube, lida do banco. */
-export const escalacaoDoClubeNoBanco: EscalacaoDoClube = async (clubeId) =>
-  montarEscalacao(await jogadorRepositorio.listarPorClube(clubeId), "4-3-3", clubeId);
+/** Escalação automática de qualquer clube (CPU), lida do banco: IA escolhe a formação pelo elenco. */
+export const escalacaoDoClubeNoBanco: EscalacaoDoClube = async (clubeId) => {
+  const elenco = await jogadorRepositorio.listarPorClube(clubeId);
+  return escalacaoDaCPU(elenco, clubeId, 65).escalacao;
+};
 
 /** Temporada (id) da primeira liga da carreira, onde a disciplina é derivada. */
 function temporadaDaCarreira(carreira: Carreira | null): number | null {
