@@ -2,6 +2,7 @@ import { criarCalendarioDaTemporada } from "../core/calendario/calendario-tempor
 import { calcularMovimentacoes, type MovimentacaoDeClube } from "./acesso-rebaixamento";
 import { classificacaoDaTemporada } from "./classificacao-da-temporada";
 import type { Banco } from "./banco";
+import { atualizarDesenvolvimentoDaTemporada } from "./desenvolvimento";
 import type { RepositoriosDaTemporada, TemporadaIniciada } from "./servico-temporada";
 import { iniciarTemporada } from "./servico-temporada";
 
@@ -75,6 +76,21 @@ export async function virarTemporada(
   const movimentacoes = calcularMovimentacoes(classificacoes);
 
   const banco = await obterBanco();
+
+  // Evolução/declínio pelo ano que acabou (minutagem dos eventos da temporada).
+  const clubeIds: number[] = [];
+  for (const { competicao } of classificacoes) {
+    clubeIds.push(...(await repositorios.competicoes.listarIdsDosClubes(competicao.id)));
+  }
+  for (const { temporada } of temporadasAtuais) {
+    await atualizarDesenvolvimentoDaTemporada(
+      repositorios.partidas,
+      banco,
+      temporada.id,
+      clubeIds,
+      dataAtual,
+    );
+  }
   for (const movimentacao of movimentacoes) {
     await banco.execute("UPDATE clubes SET competicao_id = $1 WHERE id = $2", [
       movimentacao.destinoId,
