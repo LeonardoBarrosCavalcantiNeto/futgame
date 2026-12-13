@@ -88,11 +88,25 @@ export interface SituacaoDoPainel {
   placar: Placar;
   eventos: EventoPartida[];
   fim: boolean;
+  /** A bola está parada neste tick (falta, gol, escanteio ou saída de bola)? */
+  bolaParada: boolean;
+}
+
+function lanceEhBolaParada(lance: import("./tipos-partida").Lance | undefined): boolean {
+  if (!lance) return false;
+  if (lance.tipo === "FALTA") return true;
+  if (lance.tipo === "PERDA" && lance.causa === "BOLA_FORA") return true;
+  if (lance.tipo === "CHUTE" && (lance.resultado === "GOL" || lance.resultado === "ESCANTEIO")) {
+    return true;
+  }
+  return false;
 }
 
 /** O que o painel mostra no instante `tempoMs` da reprodução (ms no 1x). */
 export function situacaoDoPainel(
-  cena: Pick<Cena, "tickEm" | "inicioDoTickMs" | "duracaoMs">,
+  cena: Pick<Cena, "tickEm" | "inicioDoTickMs" | "duracaoMs"> & {
+    lanceEm?: (tick: number) => import("./tipos-partida").Lance | undefined;
+  },
   eventos: readonly EventoPartida[],
   tempoMs: number,
 ): SituacaoDoPainel {
@@ -110,5 +124,6 @@ export function situacaoDoPainel(
     placar: placarDosEventos(visiveis),
     eventos: visiveis,
     fim: tempoMs >= cena.duracaoMs,
+    bolaParada: lanceEhBolaParada(cena.lanceEm?.(tick)) || tempoMs >= cena.duracaoMs,
   };
 }

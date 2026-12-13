@@ -33,7 +33,7 @@ interface PartidaTelaProps {
   /** tick do vermelho do goleiro (para saber quando mostrar o menu). */
   tickDoVermelhoDoGoleiro?: number;
   /** Renderizado quando o jogador pausa (substituições/tática a qualquer momento). */
-  painelDaPausa?: (tickAtual: number, fechar: () => void) => React.ReactNode;
+  painelDaPausa?: (tickAtual: number, bolaParada: boolean, fechar: () => void) => React.ReactNode;
 }
 
 const estiloTela: CSSProperties = {
@@ -168,7 +168,8 @@ export function PartidaTela({
     situacao.tick >= tickDoVermelhoDoGoleiro &&
     !situacao.fim;
   const mostrarPainel =
-    Boolean(painelDaPausa) && pausado && !mostrarMenu && !mostrarMenuDoGoleiro && !situacao.fim;
+    Boolean(painelDaPausa) && (pausado || mostrarMenu) && !mostrarMenuDoGoleiro && !situacao.fim;
+  const bolaParadaAgora = situacao.bolaParada || emIntervalo;
 
   return (
     <div style={estiloTela}>
@@ -212,9 +213,8 @@ export function PartidaTela({
         </aside>
       </div>
 
-      {mostrarMenu && menuDoIntervalo}
       {mostrarMenuDoGoleiro && menuDoGoleiroExpulso}
-      {mostrarPainel && painelDaPausa?.(situacao.tick, () => setPausado(false))}
+      {mostrarPainel && painelDaPausa?.(situacao.tick, bolaParadaAgora, () => setPausado(false))}
 
       <footer style={estiloControles}>
         <button

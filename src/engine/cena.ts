@@ -162,6 +162,8 @@ export interface Cena {
   inicioDoTickMs(tick: number): number;
   /** Posições dos jogadores e da bola no instante informado. */
   quadroEm(tempoMs: number): PosicoesTick;
+  /** Lance do tick informado (para saber se a bola está parada). */
+  lanceEm(tick: number): Lance | undefined;
 }
 
 interface Agente {
@@ -1292,11 +1294,15 @@ export function criarCena(
     };
   };
 
+  const lanceEm = (tick: number): Lance | undefined =>
+    tick >= 0 && tick < totalTicks ? resultado.ticks[tick]?.lance : undefined;
+
   return {
     totalTicks,
     duracaoMs: (totalPassos * MS_POR_TICK) / PASSOS_POR_TICK,
     tickEm,
     inicioDoTickMs,
     quadroEm,
+    lanceEm,
   };
 }
