@@ -31,8 +31,8 @@ export const clubeRepositorio = {
     return linhas.map(paraClube);
   },
 
-  async buscarPorId(id: number): Promise<Clube | null> {
-    const db = await getDb();
+  async buscarPorId(id: number, banco?: Banco): Promise<Clube | null> {
+    const db = banco ?? (await getDb());
     const linhas = await db.select<LinhaClube[]>("SELECT * FROM clubes WHERE id = $1", [id]);
     return linhas[0] ? paraClube(linhas[0]) : null;
   },
