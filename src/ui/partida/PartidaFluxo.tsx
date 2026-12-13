@@ -124,14 +124,19 @@ export function PartidaFluxo({
   function confirmarPausa(
     trocas: TrocaDoIntervalo[],
     tatica: import("../../engine/tatica").Tatica,
+    novaEscalacao: import("../../engine/tipos-partida").Escalacao,
     tickAtual: number,
   ) {
     if (!escalacoes || !ladoDoTreinador || semente === undefined) return;
     setErroDoMenu(null);
     try {
+      const escalacoesNovas = {
+        ...escalacoes,
+        [ladoDoTreinador]: novaEscalacao,
+      } as Record<Lado, import("../../engine/tipos-partida").Escalacao>;
       const novoResultado = simularPartida(
-        escalacoes.CASA,
-        escalacoes.FORA,
+        escalacoesNovas.CASA,
+        escalacoesNovas.FORA,
         semente,
         {
           [ladoDoTreinador]: trocas,
@@ -140,7 +145,9 @@ export function PartidaFluxo({
         {},
         { [ladoDoTreinador]: tatica },
       );
-      const novaCena = criarCena(novoResultado, escalacoes, semente, { [ladoDoTreinador]: tatica });
+      const novaCena = criarCena(novoResultado, escalacoesNovas, semente, {
+        [ladoDoTreinador]: tatica,
+      });
       setResultado(novoResultado);
       setEventos(novoResultado.eventos);
       setCena(novaCena);
@@ -248,8 +255,8 @@ export function PartidaFluxo({
                   }
                   trocasFeitas={trocasFeitas}
                   ocupado={false}
-                  onConfirmar={(trocas, tatica) => {
-                    confirmarPausa(trocas, tatica, tickAtual);
+                  onConfirmar={(trocas, tatica, novaEscalacao) => {
+                    confirmarPausa(trocas, tatica, novaEscalacao, tickAtual);
                     fechar();
                   }}
                   onFechar={fechar}
