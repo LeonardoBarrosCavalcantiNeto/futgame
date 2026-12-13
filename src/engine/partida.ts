@@ -61,27 +61,34 @@ function saidaDeBola(lado: Lado, contexto: ContextoTick): EstadoBola {
 }
 
 /**
- * Simula a partida inteira. As substituições do intervalo (no máximo 3 por time)
- * são aplicadas todas de uma vez no meio do jogo, antes da saída de bola do
- * segundo tempo: o primeiro tempo sai idêntico ao de uma partida sem trocas,
- * e o segundo tempo usa as novas escalações. Sem substituições, o resultado é
- * exatamente o mesmo de antes desta opção existir.
+ * Simula a partida inteira. As substituições (no máximo 3 por time) são aplicadas
+ * no tick indicado — no intervalo (270) por padrão, ou no tick da pausa se o
+ * treinador trocar no meio do jogo. Sem substituições, o resultado é exatamente
+ * o mesmo de antes desta opção existir.
  *
  * Se o goleiro é expulso, `substitutoDoGoleiro` diz quem assume o gol a partir
  * dali (jogador de linha já em campo, ou o reserva sacrificando um titular).
- * Sem a opção, vale o reserva se houver; senão, o time defende sem goleiro.
+ * Sem a opção, vale o reserva se houver; senão, um jogador de linha assume.
  */
+export interface SubstituicoesAgendadas {
+  CASA?: readonly Substituicao[];
+  FORA?: readonly Substituicao[];
+  /** Tick em que as trocas valem (padrão: meio do jogo, o intervalo). */
+  tick?: number;
+}
+
 export function simularPartida(
   casa: Escalacao,
   fora: Escalacao,
   seed: number,
-  substituicoesDoIntervalo: { CASA?: readonly Substituicao[]; FORA?: readonly Substituicao[] } = {},
+  substituicoesDoIntervalo: SubstituicoesAgendadas = {},
   substitutoDoGoleiro: {
     CASA?: { jogadorId: number; sacrificouId?: number };
     FORA?: { jogadorId: number; sacrificouId?: number };
   } = {},
   taticas: { CASA?: import("./tatica").Tatica; FORA?: import("./tatica").Tatica } = {},
 ): ResultadoPartida {
+  const tickDasTrocas = substituicoesDoIntervalo.tick ?? TICKS_POR_PARTIDA / 2;
   const disciplina = criarDisciplina();
   const lesionados = new Set<number>();
   const contexto: ContextoTick = {
@@ -110,7 +117,7 @@ export function simularPartida(
   let estado = saidaDeBola("CASA", contexto);
 
   for (let tick = 0; tick < TICKS_POR_PARTIDA; tick++) {
-    if (tick === TICKS_POR_PARTIDA / 2) {
+    if (tick === tickDasTrocas) {
       // Substituições do intervalo: aplicadas de uma vez, antes da saída de bola.
       for (const lado of ["CASA", "FORA"] as const) {
         const trocas = substituicoesDoIntervalo[lado];

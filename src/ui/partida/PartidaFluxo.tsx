@@ -6,6 +6,7 @@ import { TICKS_POR_PARTIDA } from "../../engine/tipos-partida";
 import type { EstiloJogador } from "../campo/PartidaCampo";
 import { GoleiroExpulsoMenu, type EscolhaDoGoleiro } from "./GoleiroExpulsoMenu";
 import { IntervaloMenu, type TrocaDoIntervalo } from "./IntervaloMenu";
+import { PainelPausa } from "./PainelPausa";
 import { PartidaTela } from "./PartidaTela";
 import { ResultadoTela } from "./ResultadoTela";
 
@@ -57,6 +58,8 @@ export function PartidaFluxo({
   const [intervaloJaFeito, setIntervaloJaFeito] = useState(false);
   const [erroDoMenu, setErroDoMenu] = useState<string | null>(null);
   const [escolhaDoGoleiro, setEscolhaDoGoleiro] = useState<EscolhaDoGoleiro | null>(null);
+  const [taticaCorrente, setTaticaCorrente] = useState(taticaDoTreinador);
+  const trocasFeitas = eventos.filter((e) => e.tipo === "SUBSTITUICAO").length;
 
   // O vermelho do goleiro do treinador (primeiro, se houver) pausa o jogo na hora.
   const goleiroDoTreinadorId =
@@ -113,6 +116,36 @@ export function PartidaFluxo({
       if (vermelhoDoGoleiro) {
         setTempoInicialMs(novaCena.inicioDoTickMs(vermelhoDoGoleiro.tick + 1));
       }
+    } catch (e) {
+      setErroDoMenu(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  function confirmarPausa(
+    trocas: TrocaDoIntervalo[],
+    tatica: import("../../engine/tatica").Tatica,
+    tickAtual: number,
+  ) {
+    if (!escalacoes || !ladoDoTreinador || semente === undefined) return;
+    setErroDoMenu(null);
+    try {
+      const novoResultado = simularPartida(
+        escalacoes.CASA,
+        escalacoes.FORA,
+        semente,
+        {
+          [ladoDoTreinador]: trocas,
+          tick: tickAtual,
+        } as { CASA?: TrocaDoIntervalo[]; FORA?: TrocaDoIntervalo[]; tick?: number },
+        {},
+        { [ladoDoTreinador]: tatica },
+      );
+      const novaCena = criarCena(novoResultado, escalacoes, semente, { [ladoDoTreinador]: tatica });
+      setResultado(novoResultado);
+      setEventos(novoResultado.eventos);
+      setCena(novaCena);
+      setTaticaCorrente(tatica);
+      setTempoInicialMs(novaCena.inicioDoTickMs(tickAtual));
     } catch (e) {
       setErroDoMenu(e instanceof Error ? e.message : String(e));
     }
@@ -204,6 +237,26 @@ export function PartidaFluxo({
         menuDoIntervalo={!mostrarMenuDoGoleiro ? menu : undefined}
         menuDoGoleiroExpulso={menuDoGoleiro}
         tickDoVermelhoDoGoleiro={vermelhoDoGoleiro?.tick}
+        painelDaPausa={
+          escalacoes && ladoDoTreinador
+            ? (tickAtual, fechar) => (
+                <PainelPausa
+                  escalacao={escalacoes[ladoDoTreinador]}
+                  tatica={
+                    taticaCorrente ??
+                    taticaDoTreinador ?? { mentalidade: "equilibrada", linhas: "normais" }
+                  }
+                  trocasFeitas={trocasFeitas}
+                  ocupado={false}
+                  onConfirmar={(trocas, tatica) => {
+                    confirmarPausa(trocas, tatica, tickAtual);
+                    fechar();
+                  }}
+                  onFechar={fechar}
+                />
+              )
+            : undefined
+        }
         onFim={() => {
           void aoTerminar();
         }}
