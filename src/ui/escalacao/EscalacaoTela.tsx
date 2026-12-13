@@ -21,6 +21,8 @@ interface EscalacaoTelaProps {
   /** Tática atual (mentalidade/linhas), editável no editor. */
   tatica?: import("../../engine/tatica").Tatica;
   onTaticaChange?: (tatica: import("../../engine/tatica").Tatica) => void;
+  /** Jogadores indisponíveis agora (suspensos/lesionados), marcados no editor. */
+  indisponiveis?: ReadonlySet<number>;
 }
 
 function Linha({ numero, jogador }: { numero: number; jogador: Jogador }) {
@@ -92,6 +94,7 @@ export function EscalacaoTela({
   onSalvar,
   tatica,
   onTaticaChange,
+  indisponiveis,
 }: EscalacaoTelaProps) {
   return (
     <div style={{ maxWidth: 720, margin: "0 auto", display: "grid", gap: 16 }}>
@@ -111,6 +114,7 @@ export function EscalacaoTela({
           onJogar={onJogar}
           tatica={tatica}
           onTaticaChange={onTaticaChange}
+          indisponiveis={indisponiveis}
         />
       ) : (
         <>

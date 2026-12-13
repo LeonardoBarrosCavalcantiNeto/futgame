@@ -20,6 +20,8 @@ interface EscalacaoEditorProps {
   /** Tática atual (mentalidade/linhas); salva junto com a escalação. */
   tatica?: Tatica;
   onTaticaChange?: (tatica: Tatica) => void;
+  /** Jogadores indisponíveis agora (suspensos/lesionados): não dá para escolhê-los. */
+  indisponiveis?: ReadonlySet<number>;
 }
 
 const FORMACOES_LISTA: readonly Formacao[] = ["4-3-3", "4-4-2", "4-2-3-1", "3-5-2"];
@@ -30,16 +32,20 @@ function LinhaEditavel({
   numero,
   jogador,
   selecionado,
+  motivo,
   onClick,
 }: {
   numero: number;
   jogador: Jogador;
   selecionado: boolean;
+  /** Se presente, o jogador está indisponível (suspenso/lesionado) e não é escolhível. */
+  motivo?: string;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
+      disabled={motivo !== undefined}
       onClick={onClick}
       style={{
         display: "grid",
@@ -56,12 +62,16 @@ function LinhaEditavel({
         textAlign: "left",
         width: "100%",
         boxSizing: "border-box",
-        cursor: "pointer",
+        cursor: motivo !== undefined ? "not-allowed" : "pointer",
+        opacity: motivo !== undefined ? 0.55 : 1,
       }}
     >
       <span>{numero}</span>
       <strong>{jogador.posicao}</strong>
-      <span>{jogador.nome}</span>
+      <span>
+        {jogador.nome}
+        {motivo && <span style={{ color: "#f87171" }}> · {motivo}</span>}
+      </span>
       <span style={{ textAlign: "right" }}>{calcularOvr(jogador)}</span>
     </button>
   );
@@ -80,6 +90,7 @@ export function EscalacaoEditor({
   onJogar,
   tatica = TATICA_PADRAO,
   onTaticaChange,
+  indisponiveis = new Set(),
 }: EscalacaoEditorProps) {
   const [selecionado, setSelecionado] = useState<PosicaoNaEscalacao | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -212,6 +223,7 @@ export function EscalacaoEditor({
               numero={indice + 1}
               jogador={jogador}
               selecionado={estaSelecionado({ tipo: "titular", indice })}
+              motivo={indisponiveis.has(jogador.id) ? "indisponível" : undefined}
               onClick={() => aoClicar({ tipo: "titular", indice })}
             />
           ))}
@@ -232,6 +244,7 @@ export function EscalacaoEditor({
                 numero={12 + indice}
                 jogador={jogador}
                 selecionado={estaSelecionado({ tipo: "reserva", indice })}
+                motivo={indisponiveis.has(jogador.id) ? "indisponível" : undefined}
                 onClick={() => aoClicar({ tipo: "reserva", indice })}
               />
             ))

@@ -51,6 +51,7 @@ function App() {
   const [virada, setVirada] = useState<ResultadoDaVirada | null>(null);
   const [escalacao, setEscalacao] = useState<Escalacao | null>(null);
   const [tatica, setTatica] = useState<Tatica>({ ...TATICA_PADRAO });
+  const [indisponiveis, setIndisponiveis] = useState<ReadonlySet<number>>(new Set());
   const [elencoDoClube, setElencoDoClube] = useState<Jogador[]>([]);
   const [ligas, setLigas] = useState<LigaParaMostrar[]>([]);
   const [elenco, setElenco] = useState<GrupoDoElenco[]>([]);
@@ -140,8 +141,25 @@ function App() {
     try {
       const elenco = await jogadorRepositorio.listarPorClube(carreira.clubeId);
       setElencoDoClube(elenco);
-      setEscalacao(await escalacaoDoTreinadorNoBanco(carreira.clubeId));
+      setEscalacao(await escalacaoDoTreinadorNoBanco(carreira.clubeId, carreira));
       setTatica(await taticaDoTreinadorNoBanco(carreira.clubeId));
+      const temporadaId = carreira.temporadas[0]?.temporada.id;
+      if (temporadaId !== undefined) {
+        const [suspensos, lesionados] = await Promise.all([
+          suspensosDoClube(repositoriosDoJogo.partidas, temporadaId, carreira.clubeId),
+          lesionadosDoClube(
+            repositoriosDoJogo.partidas,
+            temporadaId,
+            carreira.clubeId,
+            carreira.save.dataJogo,
+          ),
+        ]);
+        setIndisponiveis(
+          new Set([...suspensos.map((s) => s.jogadorId), ...lesionados.map((l) => l.jogadorId)]),
+        );
+      } else {
+        setIndisponiveis(new Set());
+      }
       setTela("escalacao");
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
@@ -389,6 +407,7 @@ function App() {
             onEscalacaoChange={(nova) => setEscalacao(nova)}
             tatica={tatica}
             onTaticaChange={(nova) => setTatica(nova)}
+            indisponiveis={indisponiveis}
             onSalvar={() => {
               void salvarEscalacao();
             }}
