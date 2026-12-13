@@ -944,6 +944,7 @@ export function criarCena(
   resultado: ResultadoPartida,
   escalacoes: Record<Lado, Escalacao>,
   seed = 1,
+  taticas?: Partial<Record<Lado, import("./tatica").Tatica>>,
 ): Cena {
   const totalTicks = resultado.ticks.length;
   if (totalTicks === 0) {
@@ -1114,7 +1115,13 @@ export function criarCena(
     const ativos = ordemDoTick.map((id) => buscar(id));
 
     const comecoDeTempo = tick === 0 || tick === TICKS_POR_PARTIDA / 2;
-    let forma = calcularPosicoes(registro, escalacoesDoTick, expulsosNoTick, substitutosDoTick);
+    let forma = calcularPosicoes(
+      registro,
+      escalacoesDoTick,
+      expulsosNoTick,
+      substitutosDoTick,
+      taticas,
+    );
     let reforcoGeral = 1;
 
     if (comecoDeTempo) {
@@ -1123,6 +1130,7 @@ export function criarCena(
         escalacoesDoTick,
         expulsosNoTick,
         substitutosDoTick,
+        taticas,
       );
       reforcoGeral = REFORCO_SAIDA_DE_BOLA;
       // No começo de cada tempo todo mundo (inclusive quem acaba de entrar) parte da formação.

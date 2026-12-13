@@ -100,7 +100,12 @@ export function PartidaFluxo({
         },
         taticaDoTreinador ? { [ladoDoTreinador]: taticaDoTreinador } : {},
       );
-      const novaCena = criarCena(novoResultado, escalacoes, semente);
+      const novaCena = criarCena(
+        novoResultado,
+        escalacoes,
+        semente,
+        taticaDoTreinador ? { [ladoDoTreinador]: taticaDoTreinador } : undefined,
+      );
       setResultado(novoResultado);
       setEventos(novoResultado.eventos);
       setCena(novaCena);
@@ -127,7 +132,12 @@ export function PartidaFluxo({
         {},
         taticaDoTreinador ? { [ladoDoTreinador]: taticaDoTreinador } : {},
       );
-      const novaCena = criarCena(novoResultado, escalacoes, semente);
+      const novaCena = criarCena(
+        novoResultado,
+        escalacoes,
+        semente,
+        taticaDoTreinador ? { [ladoDoTreinador]: taticaDoTreinador } : undefined,
+      );
       setResultado(novoResultado);
       setEventos(novoResultado.eventos);
       setCena(novaCena);

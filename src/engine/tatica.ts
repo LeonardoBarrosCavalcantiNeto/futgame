@@ -28,14 +28,14 @@ export function fatoresDaTatica(tatica: Tatica): FatoresTatica {
 
   switch (tatica.mentalidade) {
     case "defensiva":
-      fatores.defesa *= 1.06;
-      fatores.meio *= 1.03;
-      fatores.ataque *= 0.94;
+      fatores.defesa *= 1.12;
+      fatores.meio *= 1.06;
+      fatores.ataque *= 0.88;
       break;
     case "ofensiva":
-      fatores.ataque *= 1.06;
-      fatores.meio *= 1.03;
-      fatores.defesa *= 0.94;
+      fatores.ataque *= 1.12;
+      fatores.meio *= 1.06;
+      fatores.defesa *= 0.88;
       break;
     case "equilibrada":
       break;
@@ -43,20 +43,32 @@ export function fatoresDaTatica(tatica: Tatica): FatoresTatica {
 
   switch (tatica.linhas) {
     case "adiantadas":
-      fatores.meio *= 1.03;
-      fatores.ataque *= 1.03;
-      fatores.defesa *= 0.97;
+      fatores.meio *= 1.04;
+      fatores.ataque *= 1.04;
+      fatores.defesa *= 0.96;
       break;
     case "recuadas":
-      fatores.defesa *= 1.03;
+      fatores.defesa *= 1.04;
       fatores.meio *= 1.02;
-      fatores.ataque *= 0.97;
+      fatores.ataque *= 0.96;
       break;
     case "normais":
       break;
   }
 
   return fatores;
+}
+
+/** Deslocamento das linhas no campo (0 a 1): adiantadas sobem, recuadas descem. */
+export function deslocamentoDasLinhas(linhas: Linhas): number {
+  switch (linhas) {
+    case "adiantadas":
+      return 0.07;
+    case "recuadas":
+      return -0.07;
+    case "normais":
+      return 0;
+  }
 }
 
 /** Aplica a tática sobre uma força já calculada (sem tática = força intacta). */

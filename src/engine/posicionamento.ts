@@ -1,3 +1,4 @@
+import { deslocamentoDasLinhas, type Tatica } from "./tatica";
 import { jogadoresEmCampo } from "./em-campo";
 import type { Ponto, Vaga } from "./formacoes";
 import { adversario } from "./tick";
@@ -40,6 +41,7 @@ export function calcularPosicoes(
   escalacoes: Record<Lado, Escalacao>,
   expulsos: ReadonlySet<number> = new Set(),
   substitutosDoGoleiro?: Partial<Record<Lado, { jogadorId: number; sacrificouId?: number }>>,
+  taticas?: Partial<Record<Lado, Tatica>>,
 ): PosicoesTick {
   const ancora = X_DA_ZONA[registro.zona];
   const deslocamentos: Record<Lado, number> = {
@@ -54,7 +56,10 @@ export function calcularPosicoes(
       expulsos,
       substitutosDoGoleiro?.[lado],
     )) {
-      const ponto = posicaoNoCampo(lado, vaga, deslocamentos[lado]);
+      const linhas = taticas?.[lado]?.linhas ?? "normais";
+      const deslocamentoLinhas =
+        lado === "FORA" ? -deslocamentoDasLinhas(linhas) : deslocamentoDasLinhas(linhas);
+      const ponto = posicaoNoCampo(lado, vaga, deslocamentos[lado] + deslocamentoLinhas);
       jogadores.push({ id: jogador.id, lado, x: ponto.x, y: ponto.y });
     }
   }

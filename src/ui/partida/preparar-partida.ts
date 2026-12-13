@@ -91,7 +91,12 @@ export async function prepararPartida(
   return {
     partida,
     semente,
-    cena: criarCena(resultado, escalacoes, semente),
+    cena: criarCena(
+      resultado,
+      escalacoes,
+      semente,
+      taticaDoTreinador ? { [ladoDoTreinador]: taticaDoTreinador } : undefined,
+    ),
     eventos: resultado.eventos,
     resultado,
     estilos: new Map<number, EstiloJogador>([
