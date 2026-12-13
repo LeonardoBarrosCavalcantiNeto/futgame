@@ -13,7 +13,7 @@ interface PainelPausaProps {
   /** Trocas já feitas nesta partida (para o limite de 3). */
   trocasFeitas: number;
   ocupado: boolean;
-  /** A bola está parada agora (falta/gol/escanteio/lateral/intervalo)? Só então pode substituir. */
+  /** A bola está parada agora (falta/gol/escanteio/lateral/intervalo)? Se não, a troca entra na próxima parada. */
   bolaParada: boolean;
   /** Chamado na hora, a cada clique de tática/formação (aplica sem precisar confirmar). */
   onTaticaChange: (tatica: Tatica, escalacao: Escalacao) => void;
@@ -170,7 +170,8 @@ export function PainelPausa({
   const saiuIds = new Set(trocas.map((t) => t.saiuId));
   const entrouIds = new Set(trocas.map((t) => t.entrouId));
   const vagas = FORMACOES[escalacaoAtual.formacao];
-  const podeSubstituir = bolaParada && restantes > 0;
+  // Pode montar a substituição a qualquer momento; ela só entra com a bola parada.
+  const podeSubstituir = restantes > 0;
 
   const nomeDe = (id: number) =>
     [...escalacaoAtual.titulares, ...escalacaoAtual.reservas].find((j) => j.id === id)?.nome ??
@@ -226,8 +227,8 @@ export function PainelPausa({
         <h2 style={{ margin: 0, fontSize: 20 }}>Pausado</h2>
         <span style={{ opacity: 0.8, fontSize: 13 }}>
           {bolaParada
-            ? "Bola parada — pode substituir."
-            : "Bola em jogo — substituições só com a bola parada; tática vale na hora."}
+            ? "Bola parada — a substituição entra agora."
+            : "Bola em jogo — monte a substituição; ela entra na próxima parada."}
         </span>
       </div>
 
@@ -404,7 +405,7 @@ export function PainelPausa({
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button
           type="button"
-          disabled={ocupado || trocas.length === 0 || !bolaParada}
+          disabled={ocupado || trocas.length === 0}
           onClick={() => onConfirmarSubstituicoes(trocas)}
           style={{
             padding: "10px 16px",
@@ -413,11 +414,11 @@ export function PainelPausa({
             color: "#e5e7eb",
             border: "1px solid #2563eb",
             borderRadius: 6,
-            cursor: ocupado || trocas.length === 0 || !bolaParada ? "not-allowed" : "pointer",
-            opacity: trocas.length === 0 || !bolaParada ? 0.55 : 1,
+            cursor: ocupado || trocas.length === 0 ? "not-allowed" : "pointer",
+            opacity: trocas.length === 0 ? 0.55 : 1,
           }}
         >
-          Confirmar substituições
+          {bolaParada ? "Confirmar substituições" : "Agendar na próxima parada"}
         </button>
         <button
           type="button"
@@ -429,8 +430,8 @@ export function PainelPausa({
         </button>
       </div>
       <p style={{ margin: 0, opacity: 0.65, fontSize: 12 }}>
-        Mudanças de formação e tática valem na hora, sem confirmar. Substituições só com a bola
-        parada.
+        Mudanças de formação e tática valem na hora, sem confirmar. Substituições podem ser pedidas
+        a qualquer momento — entram em vigor assim que a bola parar.
       </p>
     </div>
   );

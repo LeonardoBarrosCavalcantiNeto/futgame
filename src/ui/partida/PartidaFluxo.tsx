@@ -172,7 +172,7 @@ export function PartidaFluxo({
         semente,
         {
           [ladoDoTreinador]: trocas,
-          tick: tickAtual,
+          tick: 0, // 0 = entra em vigor na próxima parada (falta/gol/escanteio/lateral/intervalo)
         } as { CASA?: TrocaDoIntervalo[]; FORA?: TrocaDoIntervalo[]; tick?: number },
         {},
         tatica ? { [ladoDoTreinador]: tatica } : {},

@@ -73,7 +73,14 @@ function saidaDeBola(lado: Lado, contexto: ContextoTick): EstadoBola {
 export interface SubstituicoesAgendadas {
   CASA?: readonly Substituicao[];
   FORA?: readonly Substituicao[];
-  /** Tick em que as trocas valem (padrão: meio do jogo, o intervalo). */
+  /**
+   * Tick em que as trocas valem.
+   * - Ausente: meio do jogo (intervalo, 270).
+   * - `0`: na **próxima parada** (falta, gol, escanteio, lateral/bola fora ou intervalo)
+   *   a partir do estado atual — é o que a pausa faz: o treinador pede a troca com a
+   *   bola rolando e ela entra assim que o jogo parar.
+   * - Outro valor: exatamente naquele tick.
+   */
   tick?: number;
 }
 
@@ -89,6 +96,8 @@ export function simularPartida(
   taticas: { CASA?: import("./tatica").Tatica; FORA?: import("./tatica").Tatica } = {},
 ): ResultadoPartida {
   const tickDasTrocas = substituicoesDoIntervalo.tick ?? TICKS_POR_PARTIDA / 2;
+  const trocasNaProximaParada = substituicoesDoIntervalo.tick === 0;
+  let trocasAplicadas = false;
   const disciplina = criarDisciplina();
   const lesionados = new Set<number>();
   const contexto: ContextoTick = {
@@ -116,30 +125,40 @@ export function simularPartida(
   };
   let estado = saidaDeBola("CASA", contexto);
 
-  for (let tick = 0; tick < TICKS_POR_PARTIDA; tick++) {
-    if (tick === tickDasTrocas) {
-      // Substituições do intervalo: aplicadas de uma vez, antes da saída de bola.
-      for (const lado of ["CASA", "FORA"] as const) {
-        const trocas = substituicoesDoIntervalo[lado];
-        if (trocas && trocas.length > 0) {
-          const expulsosDoLado = new Set(
-            [...(contexto.expulsos ?? disciplina.expulsos)].filter((id) =>
-              contexto.escalacoes[lado].titulares.some((jogador) => jogador.id === id),
-            ),
-          );
-          const nova = aplicarSubstituicoes(contexto.escalacoes[lado], trocas, expulsosDoLado);
-          contexto.escalacoes[lado] = nova;
-          contexto.forcas[lado] = calcularForca(
-            nova,
-            contexto.expulsos ?? disciplina.expulsos,
-            substitutoDoGoleiro[lado],
-            taticas[lado],
-          );
-          for (const troca of trocas) {
-            eventos.push(criarEvento(tick, lado, "SUBSTITUICAO", troca.entrouId, troca.saiuId));
-          }
+  // Aplica as substituições agendadas (intervalo, tick exato, ou próxima parada).
+  const aplicarTrocasAgendadas = (tick: number) => {
+    if (trocasAplicadas) return;
+    trocasAplicadas = true;
+    for (const lado of ["CASA", "FORA"] as const) {
+      const trocas = substituicoesDoIntervalo[lado];
+      if (trocas && trocas.length > 0) {
+        const expulsosDoLado = new Set(
+          [...(contexto.expulsos ?? disciplina.expulsos)].filter((id) =>
+            contexto.escalacoes[lado].titulares.some((jogador) => jogador.id === id),
+          ),
+        );
+        const nova = aplicarSubstituicoes(contexto.escalacoes[lado], trocas, expulsosDoLado);
+        contexto.escalacoes[lado] = nova;
+        contexto.forcas[lado] = calcularForca(
+          nova,
+          contexto.expulsos ?? disciplina.expulsos,
+          substitutoDoGoleiro[lado],
+          taticas[lado],
+        );
+        for (const troca of trocas) {
+          eventos.push(criarEvento(tick, lado, "SUBSTITUICAO", troca.entrouId, troca.saiuId));
         }
       }
+    }
+  };
+
+  for (let tick = 0; tick < TICKS_POR_PARTIDA; tick++) {
+    const ehIntervalo = tick === TICKS_POR_PARTIDA / 2;
+    // Tick exato (ou intervalo) sempre aplica; "próxima parada" (0) só nos lances parados abaixo.
+    if (ehIntervalo || (!trocasNaProximaParada && tick === tickDasTrocas)) {
+      aplicarTrocasAgendadas(tick);
+    }
+    if (ehIntervalo) {
       estado = saidaDeBola("FORA", contexto);
     }
 
@@ -167,6 +186,8 @@ export function simularPartida(
 
     const ocorrencias = sortearFalta(estado, contexto, disciplina);
     if (ocorrencias.length > 0) {
+      // Falta = bola parada: a troca pendente entra agora.
+      if (trocasNaProximaParada) aplicarTrocasAgendadas(tick);
       const faltoso = adversario(estado.posse);
       const goleiroExpulso = contexto.escalacoes[faltoso].titulares[0];
       const foiExpulsoAgora =
@@ -236,6 +257,10 @@ export function simularPartida(
         estatisticas[atacante].finalizacoesNoAlvo += 1;
       }
 
+      // Gol e escanteio param o jogo: a troca pendente entra agora.
+      if (trocasNaProximaParada && (chute.resultado === "GOL" || chute.resultado === "ESCANTEIO")) {
+        aplicarTrocasAgendadas(tick);
+      }
       switch (chute.resultado) {
         case "GOL":
           if (atacante === "CASA") {
@@ -267,6 +292,10 @@ export function simularPartida(
       };
       estado = chute.estado;
     } else if (resultadoTick.causaPerda) {
+      // Lateral/tiro de meta (bola fora) também para o jogo.
+      if (trocasNaProximaParada && resultadoTick.causaPerda === "BOLA_FORA") {
+        aplicarTrocasAgendadas(tick);
+      }
       lance = {
         tipo: "PERDA",
         causa: resultadoTick.causaPerda,
