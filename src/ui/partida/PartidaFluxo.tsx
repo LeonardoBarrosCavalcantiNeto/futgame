@@ -29,6 +29,8 @@ interface PartidaFluxoProps {
   ladoDoTreinador?: Lado;
   /** Seed oficial da partida (para re-simular com as trocas). */
   semente?: number;
+  /** Tática do treinador (mantida nas re-simulações). */
+  taticaDoTreinador?: import("../../engine/tatica").Tatica;
 }
 
 /** Mostra a partida e, quando o jogador pedir, a tela de resultado. */
@@ -41,6 +43,7 @@ export function PartidaFluxo({
   escalacoes,
   ladoDoTreinador,
   semente,
+  taticaDoTreinador,
   ...resto
 }: PartidaFluxoProps) {
   const [verResultado, setVerResultado] = useState(false);
@@ -84,12 +87,19 @@ export function PartidaFluxo({
     if (!escalacoes || !ladoDoTreinador || semente === undefined) return;
     setErroDoMenu(null);
     try {
-      const novoResultado = simularPartida(escalacoes.CASA, escalacoes.FORA, semente, {}, {
-        [ladoDoTreinador]: escolha,
-      } as {
-        CASA?: EscolhaDoGoleiro;
-        FORA?: EscolhaDoGoleiro;
-      });
+      const novoResultado = simularPartida(
+        escalacoes.CASA,
+        escalacoes.FORA,
+        semente,
+        {},
+        {
+          [ladoDoTreinador]: escolha,
+        } as {
+          CASA?: EscolhaDoGoleiro;
+          FORA?: EscolhaDoGoleiro;
+        },
+        taticaDoTreinador ? { [ladoDoTreinador]: taticaDoTreinador } : {},
+      );
       const novaCena = criarCena(novoResultado, escalacoes, semente);
       setResultado(novoResultado);
       setEventos(novoResultado.eventos);
@@ -107,9 +117,16 @@ export function PartidaFluxo({
     if (!escalacoes || !ladoDoTreinador || semente === undefined) return;
     setErroDoMenu(null);
     try {
-      const novoResultado = simularPartida(escalacoes.CASA, escalacoes.FORA, semente, {
-        [ladoDoTreinador]: trocas,
-      } as { CASA?: TrocaDoIntervalo[]; FORA?: TrocaDoIntervalo[] });
+      const novoResultado = simularPartida(
+        escalacoes.CASA,
+        escalacoes.FORA,
+        semente,
+        {
+          [ladoDoTreinador]: trocas,
+        } as { CASA?: TrocaDoIntervalo[]; FORA?: TrocaDoIntervalo[] },
+        {},
+        taticaDoTreinador ? { [ladoDoTreinador]: taticaDoTreinador } : {},
+      );
       const novaCena = criarCena(novoResultado, escalacoes, semente);
       setResultado(novoResultado);
       setEventos(novoResultado.eventos);

@@ -253,6 +253,7 @@ export async function simularPartidaDoTreinador(
   partida: Partida,
   escalacaoDoTreinador?: Escalacao,
   carreira?: Carreira | null,
+  taticaDoTreinador?: Tatica,
 ): Promise<{ golsMandante: number; golsVisitante: number }> {
   const escalacaoMandante =
     escalacaoDoTreinador && escalacaoDoTreinador.clubeId === partida.mandanteId
@@ -268,7 +269,17 @@ export async function simularPartidaDoTreinador(
         : await escalacaoDoClubeNoBanco(partida.visitanteId);
 
   const seed = sementeDaPartida(partida.id);
-  const resultado = simularPartidaRapida(escalacaoMandante, escalacaoVisitante, seed);
+  const ladoDoTreinador =
+    escalacaoDoTreinador?.clubeId === partida.mandanteId ||
+    (carreira && carreira.clubeId === partida.mandanteId)
+      ? "CASA"
+      : "FORA";
+  const resultado = simularPartidaRapida(
+    escalacaoMandante,
+    escalacaoVisitante,
+    seed,
+    taticaDoTreinador ? { [ladoDoTreinador]: taticaDoTreinador } : undefined,
+  );
   await gravarResultadoDaPartida(repositoriosDoJogo, partida, resultado, seed);
 
   return {

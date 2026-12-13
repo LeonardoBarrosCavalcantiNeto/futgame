@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import type { Jogador } from "../../core/modelos/jogador";
 import { calcularOvr } from "../../core/ovr/calcular-ovr";
 import { FORMACOES } from "../../engine/formacoes";
+import { TATICA_PADRAO, type Linhas, type Mentalidade, type Tatica } from "../../engine/tatica";
 import type { Escalacao, Formacao } from "../../engine/tipos-partida";
 import {
   escalacaoNaFormacao,
@@ -16,9 +17,14 @@ interface EscalacaoEditorProps {
   onChange: (escalacao: Escalacao) => void;
   onSalvar: () => void;
   onJogar: () => void;
+  /** Tática atual (mentalidade/linhas); salva junto com a escalação. */
+  tatica?: Tatica;
+  onTaticaChange?: (tatica: Tatica) => void;
 }
 
 const FORMACOES_LISTA: readonly Formacao[] = ["4-3-3", "4-4-2", "4-2-3-1", "3-5-2"];
+const MENTALIDADES: readonly Mentalidade[] = ["defensiva", "equilibrada", "ofensiva"];
+const LINHAS_LISTA: readonly Linhas[] = ["recuadas", "normais", "adiantadas"];
 
 function LinhaEditavel({
   numero,
@@ -72,6 +78,8 @@ export function EscalacaoEditor({
   onChange,
   onSalvar,
   onJogar,
+  tatica = TATICA_PADRAO,
+  onTaticaChange,
 }: EscalacaoEditorProps) {
   const [selecionado, setSelecionado] = useState<PosicaoNaEscalacao | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -130,8 +138,44 @@ export function EscalacaoEditor({
     selecionado.tipo === posicao.tipo &&
     selecionado.indice === posicao.indice;
 
+  const estiloBotaoAlt = (ativo: boolean): CSSProperties => ({
+    padding: "6px 12px",
+    border: "1px solid #334155",
+    borderRadius: 6,
+    background: ativo ? "#2563eb" : "#1e293b",
+    color: "#e5e7eb",
+    cursor: ocupado ? "wait" : "pointer",
+  });
+
   return (
     <div style={{ display: "grid", gap: 16 }}>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <span>Mentalidade:</span>
+        {MENTALIDADES.map((nome) => (
+          <button
+            key={nome}
+            type="button"
+            disabled={ocupado}
+            onClick={() => onTaticaChange?.({ ...tatica, mentalidade: nome })}
+            style={estiloBotaoAlt(nome === tatica.mentalidade)}
+          >
+            {nome}
+          </button>
+        ))}
+        <span style={{ marginLeft: 12 }}>Linhas:</span>
+        {LINHAS_LISTA.map((nome) => (
+          <button
+            key={nome}
+            type="button"
+            disabled={ocupado}
+            onClick={() => onTaticaChange?.({ ...tatica, linhas: nome })}
+            style={estiloBotaoAlt(nome === tatica.linhas)}
+          >
+            {nome}
+          </button>
+        ))}
+      </div>
+
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <span>Formação:</span>
         {FORMACOES_LISTA.map((nome) => (

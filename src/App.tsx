@@ -17,9 +17,12 @@ import {
   partidaPendenteDaCarreira,
   repositoriosDoJogo,
   salvarEscalacaoDoTreinador,
+  salvarTaticaDoTreinador,
   simularPartidaDoTreinador,
+  taticaDoTreinadorNoBanco,
   type Carreira,
 } from "./data/servico-carreira";
+import { TATICA_PADRAO, type Tatica } from "./engine/tatica";
 import type { ResultadoDoAvanco } from "./data/servico-avanco";
 import type { ResultadoDaVirada } from "./data/servico-virada";
 import type { Escalacao } from "./engine/tipos-partida";
@@ -47,6 +50,7 @@ function App() {
   const [ultimoAvanco, setUltimoAvanco] = useState<ResultadoDoAvanco | null>(null);
   const [virada, setVirada] = useState<ResultadoDaVirada | null>(null);
   const [escalacao, setEscalacao] = useState<Escalacao | null>(null);
+  const [tatica, setTatica] = useState<Tatica>({ ...TATICA_PADRAO });
   const [elencoDoClube, setElencoDoClube] = useState<Jogador[]>([]);
   const [ligas, setLigas] = useState<LigaParaMostrar[]>([]);
   const [elenco, setElenco] = useState<GrupoDoElenco[]>([]);
@@ -137,6 +141,7 @@ function App() {
       const elenco = await jogadorRepositorio.listarPorClube(carreira.clubeId);
       setElencoDoClube(elenco);
       setEscalacao(await escalacaoDoTreinadorNoBanco(carreira.clubeId));
+      setTatica(await taticaDoTreinadorNoBanco(carreira.clubeId));
       setTela("escalacao");
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
@@ -152,6 +157,7 @@ function App() {
     setErro(null);
     try {
       await salvarEscalacaoDoTreinador(escalacao);
+      await salvarTaticaDoTreinador(carreira.clubeId, tatica);
       setTela("principal");
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
@@ -293,7 +299,7 @@ function App() {
     try {
       const escalacaoAtual =
         escalacao ?? (await escalacaoDoTreinadorNoBanco(carreira.clubeId, carreira));
-      setPartida(await prepararPartida(partidaPendente, escalacaoAtual));
+      setPartida(await prepararPartida(partidaPendente, escalacaoAtual, tatica));
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {
@@ -309,7 +315,7 @@ function App() {
     try {
       const escalacaoAtual =
         escalacao ?? (await escalacaoDoTreinadorNoBanco(carreira.clubeId, carreira));
-      await simularPartidaDoTreinador(partidaPendente, escalacaoAtual, carreira);
+      await simularPartidaDoTreinador(partidaPendente, escalacaoAtual, carreira, tatica);
       setTela("principal");
       await atualizarExtras(carreira);
     } catch (e) {
@@ -362,6 +368,7 @@ function App() {
             escalacoes={partida.escalacoes}
             ladoDoTreinador={partida.ladoDoTreinador}
             semente={partida.semente}
+            taticaDoTreinador={partida.taticaDoTreinador}
             onTerminar={gravarAoTerminar}
             onVoltar={() => {
               void voltarDaPartida();
@@ -380,6 +387,8 @@ function App() {
             }}
             onVoltar={() => setTela("principal")}
             onEscalacaoChange={(nova) => setEscalacao(nova)}
+            tatica={tatica}
+            onTaticaChange={(nova) => setTatica(nova)}
             onSalvar={() => {
               void salvarEscalacao();
             }}

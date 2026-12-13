@@ -22,6 +22,8 @@ export interface PartidaPronta {
   escalacoes: Record<Lado, Escalacao>;
   /** Lado do clube do treinador (quem pode substituir no intervalo). */
   ladoDoTreinador: Lado;
+  /** Tática do treinador (mantida nas re-simulações do intervalo/goleiro). */
+  taticaDoTreinador?: import("../../engine/tatica").Tatica;
 }
 
 function estilosDoTime(
@@ -50,6 +52,7 @@ function estilosDoTime(
 export async function prepararPartida(
   partida: Partida,
   escalacaoDoTreinador: Escalacao,
+  taticaDoTreinador?: import("../../engine/tatica").Tatica,
 ): Promise<PartidaPronta> {
   if (
     escalacaoDoTreinador.clubeId !== partida.mandanteId &&
@@ -73,10 +76,17 @@ export async function prepararPartida(
       : await escalacaoDoClubeNoBanco(partida.visitanteId);
 
   const semente = sementeDaPartida(partida.id);
-  const resultado = simularPartida(escalacaoMandante, escalacaoVisitante, semente);
-  const escalacoes = { CASA: escalacaoMandante, FORA: escalacaoVisitante };
   const ladoDoTreinador: Lado =
     escalacaoDoTreinador.clubeId === partida.mandanteId ? "CASA" : "FORA";
+  const resultado = simularPartida(
+    escalacaoMandante,
+    escalacaoVisitante,
+    semente,
+    {},
+    {},
+    taticaDoTreinador ? { [ladoDoTreinador]: taticaDoTreinador } : {},
+  );
+  const escalacoes = { CASA: escalacaoMandante, FORA: escalacaoVisitante };
 
   return {
     partida,
@@ -96,5 +106,6 @@ export async function prepararPartida(
     nomesDosTimes: { CASA: clubeMandante.nome, FORA: clubeVisitante.nome },
     escalacoes,
     ladoDoTreinador,
+    taticaDoTreinador,
   };
 }

@@ -18,6 +18,9 @@ interface EscalacaoTelaProps {
   onEscalacaoChange?: (escalacao: Escalacao) => void;
   /** Se presente, mostra o botão Salvar (grava no banco e volta à principal). */
   onSalvar?: () => void;
+  /** Tática atual (mentalidade/linhas), editável no editor. */
+  tatica?: import("../../engine/tatica").Tatica;
+  onTaticaChange?: (tatica: import("../../engine/tatica").Tatica) => void;
 }
 
 function Linha({ numero, jogador }: { numero: number; jogador: Jogador }) {
@@ -87,6 +90,8 @@ export function EscalacaoTela({
   onVoltar,
   onEscalacaoChange,
   onSalvar,
+  tatica,
+  onTaticaChange,
 }: EscalacaoTelaProps) {
   return (
     <div style={{ maxWidth: 720, margin: "0 auto", display: "grid", gap: 16 }}>
@@ -104,6 +109,8 @@ export function EscalacaoTela({
           onChange={(nova) => onEscalacaoChange?.(nova)}
           onSalvar={onSalvar}
           onJogar={onJogar}
+          tatica={tatica}
+          onTaticaChange={onTaticaChange}
         />
       ) : (
         <>
