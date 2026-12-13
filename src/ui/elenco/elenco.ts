@@ -35,6 +35,8 @@ export interface JogadorDoElenco {
   suspensao: { jogosRestantes: number; motivo: string } | null;
   /** Lesionado agora: gravidade + volta (dias restantes), ou null. */
   lesao: { gravidade: string; voltaEm: string; diasRestantes: number } | null;
+  /** Fadiga atual (0 descansado – 100 exausto). */
+  fadiga: number;
 }
 
 export interface GrupoDoElenco {
@@ -73,6 +75,7 @@ export function montarElenco(
     number,
     { gravidade: string; voltaEm: string; diasRestantes: number }
   > = new Map(),
+  fadigas: ReadonlyMap<number, number> = new Map(),
 ): GrupoDoElenco[] {
   const grupos = new Map<GrupoPosicao, JogadorDoElenco[]>(
     ORDEM_DOS_GRUPOS.map((titulo) => [titulo, []] as const),
@@ -86,6 +89,7 @@ export function montarElenco(
       naEscalacao: idsNaEscalacao.has(jogador.id),
       suspensao: suspensoes.get(jogador.id) ?? null,
       lesao: lesoes.get(jogador.id) ?? null,
+      fadiga: fadigas.get(jogador.id) ?? 0,
     });
   }
   for (const lista of grupos.values()) {

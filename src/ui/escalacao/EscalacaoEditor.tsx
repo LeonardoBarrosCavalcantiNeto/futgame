@@ -1,7 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import type { Jogador } from "../../core/modelos/jogador";
 import { calcularOvr } from "../../core/ovr/calcular-ovr";
-import { FORMACOES } from "../../engine/formacoes";
 import { TATICA_PADRAO, type Linhas, type Mentalidade, type Tatica } from "../../engine/tatica";
 import type { Escalacao, Formacao } from "../../engine/tipos-partida";
 import {
@@ -94,8 +93,6 @@ export function EscalacaoEditor({
 }: EscalacaoEditorProps) {
   const [selecionado, setSelecionado] = useState<PosicaoNaEscalacao | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-
-  const vagas = FORMACOES[escalacao.formacao];
 
   function aoClicar(posicao: PosicaoNaEscalacao) {
     setAviso(null);
@@ -209,9 +206,6 @@ export function EscalacaoEditor({
         ))}
       </div>
 
-      <p style={{ margin: 0, opacity: 0.8 }}>
-        Clique num titular e num reserva para trocar. Depois clique em Salvar.
-      </p>
       {aviso && <p style={{ color: "#f87171", margin: 0 }}>Aviso: {aviso}</p>}
 
       <section>
@@ -234,9 +228,7 @@ export function EscalacaoEditor({
         <h2 style={{ fontSize: 18, margin: "0 0 8px" }}>Reservas</h2>
         <div style={{ border: "1px solid #4b5563", borderRadius: 8 }}>
           {escalacao.reservas.length === 0 ? (
-            <p style={{ margin: 0, padding: "8px 10px", opacity: 0.8 }}>
-              Sem reservas. Todos os jogadores do elenco estão em campo.
-            </p>
+            <p style={{ margin: 0, padding: "8px 10px", opacity: 0.8 }}>Sem reservas.</p>
           ) : (
             escalacao.reservas.map((jogador, indice) => (
               <LinhaEditavel
@@ -278,10 +270,6 @@ export function EscalacaoEditor({
           {ocupado ? "Preparando partida..." : "Jogar partida"}
         </button>
       </div>
-
-      <p style={{ margin: 0, opacity: 0.7, fontSize: 13 }}>
-        Vagas da formação atual: {vagas.map((vaga) => vaga.posicao).join(", ")}.
-      </p>
     </div>
   );
 }

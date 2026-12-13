@@ -80,9 +80,7 @@ export function IntervaloMenu({ escalacao, maximo = 3, ocupado, onConfirmar }: I
     if (saiuSelecionado === null || noLimite) return;
     const quemSai = escalacao.titulares.find((titular) => titular.id === saiuSelecionado);
     if (!quemSai) return;
-    if (jogador.posicao === "GOL" || quemSai.posicao === "GOL") {
-      if (jogador.posicao !== quemSai.posicao) return;
-    }
+    if ((jogador.posicao === "GOL") !== (quemSai.posicao === "GOL")) return;
     setTrocas((atual) => [...atual, { saiuId: saiuSelecionado, entrouId: jogador.id }]);
     setSaiuSelecionado(null);
   }
@@ -112,10 +110,6 @@ export function IntervaloMenu({ escalacao, maximo = 3, ocupado, onConfirmar }: I
       }}
     >
       <h2 style={{ margin: 0, fontSize: 20 }}>Intervalo — substituições</h2>
-      <p style={{ margin: 0, opacity: 0.85 }}>
-        Clique num titular e depois num reserva para trocar (máx. {maximo}). Confirmar é
-        irreversível: o segundo tempo é jogado com o time novo.
-      </p>
 
       {trocas.length > 0 && (
         <div>

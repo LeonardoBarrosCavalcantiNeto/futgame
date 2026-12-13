@@ -291,6 +291,10 @@ function App() {
             )
           : [],
       );
+      const fadigasDoJogador =
+        temporadaId !== undefined
+          ? await fadigaDoElenco(repositoriosDoJogo.partidas, temporadaId, carreira.clubeId)
+          : new Map<number, number>();
       setElenco(
         montarElenco(
           jogadores,
@@ -298,6 +302,7 @@ function App() {
           idsNaEscalacao,
           suspensoesDoJogador,
           lesoesDoJogador,
+          fadigasDoJogador,
         ),
       );
       setTela("elenco");
@@ -457,6 +462,7 @@ function App() {
               carreira.save.dataJogo,
               jogadorSelecionado.suspensao,
               jogadorSelecionado.lesao,
+              jogadorSelecionado.fadiga,
             )}
             naEscalacao={jogadorSelecionado.naEscalacao}
             nomeClube={nomeClube}

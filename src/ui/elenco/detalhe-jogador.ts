@@ -16,6 +16,8 @@ export interface DetalheJogador {
   suspensao: { jogosRestantes: number; motivo: string } | null;
   /** Lesionado agora: gravidade + volta em <data> (N dias), ou null. */
   lesao: { gravidade: string; voltaEm: string; diasRestantes: number } | null;
+  /** Fadiga atual (0 descansado – 100 exausto). */
+  fadiga: number;
   /** Atributos na ordem de exibição (linha ou goleiro, conforme a posição). */
   atributos: LinhaAtributo[];
 }
@@ -55,6 +57,7 @@ export function montarDetalhe(
   dataReferencia: string,
   suspensao: { jogosRestantes: number; motivo: string } | null = null,
   lesao: { gravidade: string; voltaEm: string; diasRestantes: number } | null = null,
+  fadiga = 0,
 ): DetalheJogador {
   const atributos: LinhaAtributo[] =
     jogador.posicao === "GOL"
@@ -74,6 +77,7 @@ export function montarDetalhe(
     peRotulo: rotuloDoPe(jogador.pe),
     suspensao,
     lesao,
+    fadiga,
     atributos,
   };
 }

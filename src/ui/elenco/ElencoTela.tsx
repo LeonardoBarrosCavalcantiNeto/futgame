@@ -1,3 +1,4 @@
+import { BarraEnergia } from "./BarraEnergia";
 import type { GrupoDoElenco, JogadorDoElenco } from "./elenco";
 
 interface ElencoTelaProps {
@@ -36,7 +37,7 @@ export function ElencoTela({
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "48px 1fr 48px 64px 1fr 32px",
+                  gridTemplateColumns: "48px 1fr 48px 64px 64px 1fr 32px",
                   gap: 8,
                   padding: "6px 10px",
                   borderBottom: "1px solid #4b5563",
@@ -48,11 +49,21 @@ export function ElencoTela({
                 <span>Nome</span>
                 <span style={{ textAlign: "right" }}>OVR</span>
                 <span style={{ textAlign: "right" }}>Idade</span>
+                <span>Energia</span>
                 <span>Contrato</span>
                 <span style={{ textAlign: "right" }}>Esc.</span>
               </div>
               {grupo.jogadores.map((item) => {
-                const { jogador, ovr, idade, statusContrato, naEscalacao, suspensao, lesao } = item;
+                const {
+                  jogador,
+                  ovr,
+                  idade,
+                  statusContrato,
+                  naEscalacao,
+                  suspensao,
+                  lesao,
+                  fadiga,
+                } = item;
                 return (
                   <button
                     key={jogador.id}
@@ -61,7 +72,7 @@ export function ElencoTela({
                     onClick={() => onSelecionar?.(item)}
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "48px 1fr 48px 64px 1fr 32px",
+                      gridTemplateColumns: "48px 1fr 48px 64px 64px 1fr 32px",
                       gap: 8,
                       padding: "6px 10px",
                       borderBottom: "1px solid #374151",
@@ -81,6 +92,9 @@ export function ElencoTela({
                     <span>{jogador.nome}</span>
                     <span style={{ textAlign: "right" }}>{ovr}</span>
                     <span style={{ textAlign: "right" }}>{idade} anos</span>
+                    <span>
+                      <BarraEnergia fadiga={fadiga} />
+                    </span>
                     <span>
                       {statusContrato}
                       {suspensao && (
@@ -104,10 +118,6 @@ export function ElencoTela({
           )}
         </section>
       ))}
-
-      <p style={{ margin: 0, opacity: 0.7, fontSize: 13 }}>
-        ★ = na escalação atual. Idade calculada na data do jogo.
-      </p>
 
       <button
         type="button"

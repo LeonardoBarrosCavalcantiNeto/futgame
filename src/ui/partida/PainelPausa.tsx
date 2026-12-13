@@ -226,9 +226,7 @@ export function PainelPausa({
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
         <h2 style={{ margin: 0, fontSize: 20 }}>Pausado</h2>
         <span style={{ opacity: 0.8, fontSize: 13 }}>
-          {bolaParada
-            ? "Bola parada — a substituição entra agora."
-            : "Bola em jogo — monte a substituição; ela entra na próxima parada."}
+          {bolaParada ? "Bola parada" : "Bola em jogo"}
         </span>
       </div>
 
@@ -429,10 +427,6 @@ export function PainelPausa({
           Voltar ao jogo
         </button>
       </div>
-      <p style={{ margin: 0, opacity: 0.65, fontSize: 12 }}>
-        Mudanças de formação e tática valem na hora, sem confirmar. Substituições podem ser pedidas
-        a qualquer momento — entram em vigor assim que a bola parar.
-      </p>
     </div>
   );
 }

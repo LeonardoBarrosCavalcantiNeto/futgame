@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Jogador } from "../../core/modelos/jogador";
 import { formatarData } from "../principal/formatacao";
+import { BarraEnergia } from "./BarraEnergia";
 import type { DetalheJogador } from "./detalhe-jogador";
 
 interface DetalheJogadorTelaProps {
@@ -82,6 +83,12 @@ export function DetalheJogadorTela({
             {detalhe.suspensao
               ? `Suspenso — ${detalhe.suspensao.jogosRestantes} jogo(s): ${detalhe.suspensao.motivo}`
               : "Disponível"}
+          </span>
+        </div>
+        <div style={estiloLinhaRotuloValor}>
+          <span>Energia</span>
+          <span>
+            <BarraEnergia fadiga={detalhe.fadiga} /> {100 - detalhe.fadiga}%
           </span>
         </div>
         <div style={{ ...estiloLinhaRotuloValor, borderBottom: "none" }}>

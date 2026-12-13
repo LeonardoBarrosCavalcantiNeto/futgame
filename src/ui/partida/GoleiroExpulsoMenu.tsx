@@ -77,10 +77,6 @@ export function GoleiroExpulsoMenu({ escalacao, ocupado, onEscolher }: GoleiroEx
       }}
     >
       <h2 style={{ margin: 0, fontSize: 20 }}>Seu goleiro foi expulso!</h2>
-      <p style={{ margin: 0, opacity: 0.85 }}>
-        Escolha quem vai para o gol. Um jogador de linha já em campo troca de vaga (time com 10), ou
-        o goleiro reserva entra no lugar de um titular.
-      </p>
 
       {goleiroReserva && reservaEscolhido === null && (
         <div>
