@@ -12,6 +12,7 @@ import { escalacaoSalvaDoJogo } from "./repositorios/escalacao-repositorio";
 import { taticaSalvaDoJogo } from "./repositorios/tatica-repositorio";
 import type { Tatica } from "../engine/tatica";
 import { moralDoElenco } from "./moral";
+import { fadigaDoElenco } from "./fadiga";
 import { lesionadosDoClube, suspensosDaTemporada } from "./suspensoes";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
 import {
@@ -279,16 +280,22 @@ export async function simularPartidaDoTreinador(
       ? "CASA"
       : "FORA";
   const temporadaId = temporadaDaCarreira(carreira ?? null);
+  const elencoDoTreinador =
+    ladoDoTreinador === "CASA"
+      ? [...escalacaoMandante.titulares, ...escalacaoMandante.reservas]
+      : [...escalacaoVisitante.titulares, ...escalacaoVisitante.reservas];
   const moralMap =
     temporadaId !== null && carreira
       ? await moralDoElenco(
           repositoriosDoJogo.partidas,
           temporadaId,
           carreira.clubeId,
-          ladoDoTreinador === "CASA"
-            ? [...escalacaoMandante.titulares, ...escalacaoMandante.reservas]
-            : [...escalacaoVisitante.titulares, ...escalacaoVisitante.reservas],
+          elencoDoTreinador,
         )
+      : undefined;
+  const fadigaMap =
+    temporadaId !== null && carreira
+      ? await fadigaDoElenco(repositoriosDoJogo.partidas, temporadaId, carreira.clubeId)
       : undefined;
   const resultado = simularPartidaRapida(
     escalacaoMandante,
@@ -297,6 +304,7 @@ export async function simularPartidaDoTreinador(
     taticaDoTreinador ? { [ladoDoTreinador]: taticaDoTreinador } : undefined,
     false,
     moralMap ? { [ladoDoTreinador]: moralMap } : undefined,
+    fadigaMap ? { [ladoDoTreinador]: fadigaMap } : undefined,
   );
   await gravarResultadoDaPartida(repositoriosDoJogo, partida, resultado, seed);
 

@@ -18,6 +18,7 @@ export function simularPartidaRapida(
   taticas?: { CASA?: import("./tatica").Tatica; FORA?: import("./tatica").Tatica },
   ajustarNoIntervalo = false,
   moral?: { CASA?: ReadonlyMap<number, number>; FORA?: ReadonlyMap<number, number> },
+  fadiga?: { CASA?: ReadonlyMap<number, number>; FORA?: ReadonlyMap<number, number> },
 ): ResultadoRapido {
   const { placar, eventos, estatisticas } = simularPartida(
     casa,
@@ -28,6 +29,7 @@ export function simularPartidaRapida(
     taticas ?? {},
     ajustarNoIntervalo,
     moral ?? {},
+    fadiga ?? {},
   );
   return { placar, eventos, estatisticas };
 }

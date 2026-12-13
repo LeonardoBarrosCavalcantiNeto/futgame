@@ -99,6 +99,8 @@ export function simularPartida(
   cpuAjustaNoIntervalo = false,
   /** Moral por jogador de cada lado (0–100); ausente = neutra, sem efeito. */
   moral: { CASA?: ReadonlyMap<number, number>; FORA?: ReadonlyMap<number, number> } = {},
+  /** Fadiga por jogador de cada lado (0–100); ausente = descansado, sem efeito. */
+  fadiga: { CASA?: ReadonlyMap<number, number>; FORA?: ReadonlyMap<number, number> } = {},
 ): ResultadoPartida {
   const tickDasTrocas = substituicoesDoIntervalo.tick ?? TICKS_POR_PARTIDA / 2;
   const trocasNaProximaParada = substituicoesDoIntervalo.tick === 0;
@@ -108,8 +110,8 @@ export function simularPartida(
   const contexto: ContextoTick = {
     escalacoes: { CASA: casa, FORA: fora },
     forcas: {
-      CASA: calcularForca(casa, new Set(), undefined, taticas.CASA, moral.CASA),
-      FORA: calcularForca(fora, new Set(), undefined, taticas.FORA, moral.FORA),
+      CASA: calcularForca(casa, new Set(), undefined, taticas.CASA, moral.CASA, fadiga.CASA),
+      FORA: calcularForca(fora, new Set(), undefined, taticas.FORA, moral.FORA, fadiga.FORA),
     },
     aleatorio: new Aleatorio(seed),
     expulsos: new Set([...disciplina.expulsos, ...lesionados]),
@@ -150,6 +152,7 @@ export function simularPartida(
           substitutoDoGoleiro[lado],
           taticas[lado],
           moral[lado],
+          fadiga[lado],
         );
         for (const troca of trocas) {
           eventos.push(criarEvento(tick, lado, "SUBSTITUICAO", troca.entrouId, troca.saiuId));
@@ -179,6 +182,7 @@ export function simularPartida(
             substitutoDoGoleiro[lado],
             taticas[lado],
             moral[lado],
+            fadiga[lado],
           );
         }
       }
@@ -205,6 +209,7 @@ export function simularPartida(
         substitutoDoGoleiro[estado.posse],
         taticas[estado.posse],
         moral[estado.posse],
+        fadiga[estado.posse],
       );
     }
 
@@ -245,6 +250,7 @@ export function simularPartida(
           escolha,
           taticas[faltoso],
           moral[faltoso],
+          fadiga[faltoso],
         );
       }
 

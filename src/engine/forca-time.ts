@@ -2,6 +2,7 @@ import type { Posicao } from "../core/modelos/jogador";
 import { calcularOvr } from "../core/ovr/calcular-ovr";
 import { jogadoresEmCampo } from "./em-campo";
 import { FORMACOES } from "./formacoes";
+import { fatorDaFadiga } from "../core/fadiga/fadiga";
 import { fatorDeRendimento } from "../core/moral/moral";
 import { aplicarTatica, type Tatica } from "./tatica";
 import type { Escalacao } from "./tipos-partida";
@@ -43,6 +44,8 @@ export function calcularForca(
   tatica?: Tatica,
   /** Moral por jogador (0–100); ausente = neutra, sem efeito. */
   moralPorJogador?: ReadonlyMap<number, number>,
+  /** Fadiga por jogador (0–100); ausente = descansado, sem efeito. */
+  fadigaPorJogador?: ReadonlyMap<number, number>,
 ): ForcaTime {
   const vagas = FORMACOES[escalacao.formacao];
   if (escalacao.titulares.length !== vagas.length) {
@@ -57,8 +60,10 @@ export function calcularForca(
   for (const { jogador, vaga } of jogadoresEmCampo(escalacao, expulsos, substitutoDoGoleiro)) {
     const setor = setorDaPosicao(vaga.posicao);
     const moral = moralPorJogador?.get(jogador.id);
-    const fator = moral !== undefined ? fatorDeRendimento(moral) : 1;
-    somas[setor] += calcularOvr(jogador) * fator;
+    const fatorMoral = moral !== undefined ? fatorDeRendimento(moral) : 1;
+    const fadiga = fadigaPorJogador?.get(jogador.id);
+    const fatorFadiga = fadiga !== undefined ? fatorDaFadiga(fadiga) : 1;
+    somas[setor] += calcularOvr(jogador) * fatorMoral * fatorFadiga;
     contagens[setor] += 1;
   }
 

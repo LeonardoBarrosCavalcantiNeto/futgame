@@ -33,6 +33,8 @@ interface PartidaFluxoProps {
   taticaDoTreinador?: import("../../engine/tatica").Tatica;
   /** Moral do elenco do treinador (mantida nas re-simulações). */
   moralDoTreinador?: ReadonlyMap<number, number>;
+  /** Fadiga do elenco do treinador (mantida nas re-simulações). */
+  fadigaDoTreinador?: ReadonlyMap<number, number>;
 }
 
 /** Mostra a partida e, quando o jogador pedir, a tela de resultado. */
@@ -47,6 +49,7 @@ export function PartidaFluxo({
   semente,
   taticaDoTreinador,
   moralDoTreinador,
+  fadigaDoTreinador,
   ...resto
 }: PartidaFluxoProps) {
   const [verResultado, setVerResultado] = useState(false);
@@ -111,6 +114,7 @@ export function PartidaFluxo({
         taticaDoTreinador ? { [ladoDoTreinador]: taticaDoTreinador } : {},
         false,
         moralDoTreinador ? { [ladoDoTreinador]: moralDoTreinador } : {},
+        fadigaDoTreinador ? { [ladoDoTreinador]: fadigaDoTreinador } : {},
       );
       const novaCena = criarCena(
         novoResultado,
@@ -153,6 +157,7 @@ export function PartidaFluxo({
         { [ladoDoTreinador]: tatica },
         false,
         moralDoTreinador ? { [ladoDoTreinador]: moralDoTreinador } : {},
+        fadigaDoTreinador ? { [ladoDoTreinador]: fadigaDoTreinador } : {},
       );
       const novaCena = criarCena(novoResultado, escalacoesNovas, semente, {
         [ladoDoTreinador]: tatica,
@@ -185,6 +190,7 @@ export function PartidaFluxo({
         tatica ? { [ladoDoTreinador]: tatica } : {},
         false,
         moralDoTreinador ? { [ladoDoTreinador]: moralDoTreinador } : {},
+        fadigaDoTreinador ? { [ladoDoTreinador]: fadigaDoTreinador } : {},
       );
       const novaCena = criarCena(
         novoResultado,

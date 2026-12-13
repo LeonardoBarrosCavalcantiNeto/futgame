@@ -5,6 +5,7 @@ import type { Partida } from "./core/modelos/partida";
 import { validarPack } from "./core/pack/validar-pack";
 import { classificacaoDaTemporada } from "./data/classificacao-da-temporada";
 import { lesionadosDoClube, suspensosDoClube } from "./data/suspensoes";
+import { fadigaDoElenco } from "./data/fadiga";
 import { moralDoElenco } from "./data/moral";
 import { artilhariaDaTemporada, estatisticasDosJogadores } from "./data/estatisticas-jogadores";
 import { getDb } from "./data/db";
@@ -326,7 +327,11 @@ function App() {
               ...escalacaoAtual.reservas,
             ])
           : undefined;
-      setPartida(await prepararPartida(partidaPendente, escalacaoAtual, tatica, moral));
+      const fadiga =
+        temporadaId !== undefined
+          ? await fadigaDoElenco(repositoriosDoJogo.partidas, temporadaId, carreira.clubeId)
+          : undefined;
+      setPartida(await prepararPartida(partidaPendente, escalacaoAtual, tatica, moral, fadiga));
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {
@@ -397,6 +402,7 @@ function App() {
             semente={partida.semente}
             taticaDoTreinador={partida.taticaDoTreinador}
             moralDoTreinador={partida.moralDoTreinador}
+            fadigaDoTreinador={partida.fadigaDoTreinador}
             onTerminar={gravarAoTerminar}
             onVoltar={() => {
               void voltarDaPartida();
