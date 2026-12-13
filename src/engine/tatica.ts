@@ -59,6 +59,43 @@ export function fatoresDaTatica(tatica: Tatica): FatoresTatica {
   return fatores;
 }
 
+export type PapelNoEscanteio = "cobra" | "defende";
+
+export interface CotasEscanteio {
+  ataque: number;
+  meio: number;
+  defesa: number;
+}
+
+/**
+ * Quantos de cada setor vão para a área no escanteio, por papel e mentalidade.
+ * Quem cobra sobe a frente (mais gente se a mentalidade é ofensiva); quem defende
+ * sobe a defesa (mais gente se a mentalidade é defensiva). O goleiro nunca sobe.
+ */
+export function cotasDoEscanteio(
+  papel: PapelNoEscanteio,
+  mentalidade: Mentalidade,
+): CotasEscanteio {
+  if (papel === "cobra") {
+    switch (mentalidade) {
+      case "ofensiva":
+        return { ataque: 99, meio: 2, defesa: 2 };
+      case "defensiva":
+        return { ataque: 99, meio: 1, defesa: 0 };
+      case "equilibrada":
+        return { ataque: 99, meio: 1, defesa: 1 };
+    }
+  }
+  switch (mentalidade) {
+    case "defensiva":
+      return { ataque: 0, meio: 2, defesa: 99 };
+    case "ofensiva":
+      return { ataque: 0, meio: 1, defesa: 99 };
+    case "equilibrada":
+      return { ataque: 0, meio: 1, defesa: 99 };
+  }
+}
+
 /** Deslocamento das linhas no campo (0 a 1): adiantadas sobem, recuadas descem. */
 export function deslocamentoDasLinhas(linhas: Linhas): number {
   switch (linhas) {

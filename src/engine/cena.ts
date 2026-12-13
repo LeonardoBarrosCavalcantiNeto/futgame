@@ -3,6 +3,7 @@ import { ehGoleiro, type Jogador } from "../core/modelos/jogador";
 import { setorDaPosicao } from "./forca-time";
 import { FORMACOES, type Ponto } from "./formacoes";
 import { calcularPosicoes, type PosicoesTick } from "./posicionamento";
+import { cotasDoEscanteio } from "./tatica";
 import {
   TICKS_POR_PARTIDA,
   type CausaPerda,
@@ -207,6 +208,8 @@ interface ContextoDoTick {
   quemFicou: Agente;
   parado: boolean;
   causa: CausaPerda | null;
+  /** Tática de cada time (para as cotas do escanteio). */
+  taticas?: Partial<Record<Lado, import("./tatica").Tatica>>;
   /** Companheiro a quem o passe interceptado era endereçado. */
   receptor: Agente | null;
   pontosFora: PontosDaBolaFora | null;
@@ -559,28 +562,15 @@ function pontoDoMergulho(chute: DadosDoChute, goleiro: Agente): Ponto {
   }
 }
 
-/**
- * Quantos jogadores de cada setor vão para a área no escanteio, por papel no lance
- * (hoje fixo; a tática futura vai escolher quantos sobem). Quem cobra sobe a frente
- * e deixa meio/defesa para o contra-ataque; quem defende sobe a defesa inteira e
- * deixa a frente deles fora.
- */
-const JOGADORES_NA_AREA_QUEM_COBRA: Record<string, number> = {
-  ataque: 99,
-  meio: 1,
-  defesa: 1,
-  goleiro: 0,
-};
-const JOGADORES_NA_AREA_QUEM_DEFENDE: Record<string, number> = {
-  ataque: 0,
-  meio: 1,
-  defesa: 99,
-  goleiro: 0,
-};
-
-function vaiParaAreaDoEscanteio(agente: Agente, quemCobra: boolean): boolean {
-  const tabela = quemCobra ? JOGADORES_NA_AREA_QUEM_COBRA : JOGADORES_NA_AREA_QUEM_DEFENDE;
-  const limite = tabela[agente.setor] ?? 0;
+function vaiParaAreaDoEscanteio(
+  agente: Agente,
+  quemCobra: boolean,
+  mentalidade: import("./tatica").Mentalidade = "equilibrada",
+): boolean {
+  if (agente.setor === "goleiro") return false;
+  const papel = quemCobra ? "cobra" : "defende";
+  const cotas = cotasDoEscanteio(papel, mentalidade);
+  const limite = cotas[agente.setor as keyof typeof cotas] ?? 0;
   return agente.ordemNoSetor < limite;
 }
 
@@ -728,7 +718,10 @@ function decidirMovimento(
         alvo = { x: agente.x, y: CAMPO_Y / 2 };
         return { alvo, velocidade: agente.velocidadeMax * reforco, aceleracao };
       }
-      if (vaiParaAreaDoEscanteio(agente, agente.lado === chute.chutador.lado)) {
+      const mentalidadeDoAgente = contexto.taticas?.[agente.lado]?.mentalidade ?? "equilibrada";
+      if (
+        vaiParaAreaDoEscanteio(agente, agente.lado === chute.chutador.lado, mentalidadeDoAgente)
+      ) {
         alvo = pontoNaAreaDoEscanteio(agente, chute);
         reforco *= REFORCO_RECEPCAO;
         return { alvo, velocidade: agente.velocidadeMax * reforco, aceleracao };
@@ -1167,6 +1160,7 @@ export function criarCena(
       quemFicou,
       parado: registro.lance.tipo === "FALTA",
       causa,
+      taticas,
       receptor:
         causa === "PASSE_INTERCEPTADO" ? escolherReceptor(quemTinha, ativos, aleatorio) : null,
       pontosFora:
