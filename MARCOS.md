@@ -56,7 +56,7 @@ Convenções e estado técnico detalhado: `AGENTS.md`.
 - [x] Fadiga (minutagem recente) afetando o rendimento; barrinha de energia no elenco, detalhe e menu de pausa; textos explicativos removidos das telas
 - [x] Calibração da tática (padrão idêntico; ofensiva/defensiva proporcionais)
 
-## Marco 4 — Mercado, Copa e finanças 🔶 em andamento (11 passos)
+## Marco 4 — Mercado, Copa e finanças ✅ concluído (11 passos)
 
 - [x] 1a Valor de mercado/salário sugerido (puro)
 - [x] 1b Repositório de contratos + débito/crédito de orçamento
@@ -74,7 +74,7 @@ Convenções e estado técnico detalhado: `AGENTS.md`.
 - [x] 8 Tela de finanças (aba no topo: saldo em caixa, receitas/despesas, orçamento de transferências, resumo por categoria e lançamentos recentes — já no tema preto/amarelo)
 - [x] 9 Integração mercado × elenco/escalação (contratado entra no elenco e sai do vendedor; vendido/emprestado sai da origem; escalação salva com quem saiu remonta automática; jogador emprestado não pode ser transferido no meio do empréstimo)
 - [x] 10 Calibração econômica (valores/salários/orçamentos) — salário sugerido 0,5%/mês; orçamento inicial recalibrado com piso; teste de calibração contra o pack
-- [ ] 11 Revisão final do Marco 4
+- [x] 11 Revisão final do Marco 4 (varredura sem TODOs/restos no código do marco; lista de uniformização visual abaixo)
 
 ## Marco 5 — Longevidade e distribuição (planejado)
 
@@ -98,4 +98,4 @@ Convenções e estado técnico detalhado: `AGENTS.md`.
 - **Premiação — distribuição futura (decisão do Leonardo, 14/12/2026; substituir a do passo 6)**: (1) na liga, **todos os clubes recebem premiação conforme a posição na tabela** (não só campeão/vice); (2) na Copa, a premiação é **por fase avançada** — o clube recebe a de cada fase que passa, e **quem é eliminado não recebe a prêmio da fase em que caiu** (ex.: eliminado nas quartas recebe até as oitavas, não a das quartas); (3) os **valores atuais são só base provisória** — no futuro, calibrar para valores mais condizentes com a vida real (passo 10). Aplicar quando mexer de novo em `core/financas/receitas.ts`/`servico-virada.ts`/`servico-copa-jogo.ts`.
 - **Copa (Marco 4, simplificação aprovada e depois adiada)**: Série B joga a 1ª fase (jogo único), Série A entra nas oitavas — **ver pendência acima** antes de mexer de novo.
 - **Visual (Marco 4)**: preto/amarelo (fundo `#0a0a0a`, destaque `#facc15`) em `src/ui/tema.ts`; topo com abas em `src/ui/TopoNavegacao.tsx`; listas longas sempre com rolagem interna limitada à altura da tela (`estiloListaRolavel`, 58vh ou teto por tela).
-- **Uniformização visual (pendente, Leonardo 14/12/2026)**: ao terminar o Marco 4, **listar todas as telas ainda fora do visual preto/amarelo** e estilizá-las no mesmo padrão, sem inconsistências. Já no tema: principal, competições e mercado. Provavelmente fora (conferir na hora): seleção de clube, escalação/editor, elenco/detalhe, partida (campo/feed/placar), menus de pausa/intervalo/goleiro, resultado. (Finanças já entrou no tema no passo 8.)
+- **Uniformização visual (pendente, levantada no passo 11 — 14/12/2026)**: já no tema preto/amarelo (`src/ui/tema.ts`): principal, competições, mercado e finanças (com `TopoNavegacao`). **Fora do tema, para estilizar no mesmo padrão**: (1) seleção de clube (`ui/selecao/SelecaoClube.tsx` — azul `#3b82f6`, bordas slate); (2) escalação e editor (`ui/escalacao/EscalacaoTela.tsx`, `EscalacaoEditor.tsx` — botões/seleção azuis `#2563eb`/`#1e3a5f`); (3) elenco e detalhe do jogador (`ui/elenco/ElencoTela.tsx`, `DetalheJogadorTela.tsx` — bordas slate, azul no empréstimo; a barrinha de energia mantém as cores funcionais verde/amarelo/vermelho); (4) menus da partida (`ui/partida/PainelPausa.tsx`, `IntervaloMenu.tsx`, `GoleiroExpulsoMenu.tsx`, `ResultadoTela.tsx`, `PartidaFluxo.tsx` — azuis/slate nos cards e botões; o campo/feed mantêm cores próprias do jogo); (5) fundo da página no `App.tsx` (`#111827` em vez de `TEMA.fundo`) e navegação: mercado/elenco/detalhe/escalação ainda usam botão "Voltar" em vez do `TopoNavegacao` das demais telas.

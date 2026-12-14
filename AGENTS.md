@@ -12,11 +12,11 @@ Convenções do repo: português em identificadores, arquivos, comentários, men
 - **Marcos, tarefas e decisões**: registrados em `MARCOS.md` (atualizar ao fechar cada passo).
 - **Modelo/subagentes**: principal atual Muse Ember 1.1 Free (`opencode/muse-ember-1.1-free`); substituto designado **Muse Ember 1.1 Free via OpenRouter** (`openrouter/meta/muse-ember-1.1:free`) quando os tokens acabarem (detalhes e ordem de reserva em `MARCOS.md`, seção "Modelo e subagentes").
 
-## Estado atual — Marco 2 em andamento (confie no código/git, não no README, que está defasado)
+## Estado atual — Marco 4 concluído (confie no código/git e em `MARCOS.md`, não no README, que está defasado)
 
-- Marco 1 jogável, mas `src/App.tsx` ainda usa esse fluxo antigo: `pack-minimo.json`, slot 1 fixo, `recomecarJogo`, e `prepararPartida` sorteia adversário/resultados sem gravar nada no banco.
-- Backend do Marco 2 pronto e testado, ainda não ligado à UI: round-robin turno/returno, classificação com desempates, calendário da temporada, `iniciarTemporada`, `jogarRodada` (simulação rápida das duas ligas, exceto o clube do jogador), `avancar` e a fachada `src/data/servico-carreira.ts` (`iniciarCarreira`, `carregarCarreira`, `avancarCarreira`, `partidaPendenteDaCarreira`, `gravarPartidaDoTreinador`).
-- Pendente no Marco 2: ligar a UI (tela principal com "Avançar", Competições, Elenco/detalhe), gravar a partida 2D do jogador, artilharia (eventos GOL já são gravados; falta consulta/tela) e acesso/rebaixamento + virada de temporada (hoje `clubes.competicao_id` não muda após o import).
+- Marcos 0–4 concluídos e jogáveis: carreira com ligas turno/returno, acesso/rebaixamento e virada de temporada; partida 2D com pausa (tática na hora, substituição na próxima parada), moral/fadiga/lesões/suspensões; mercado (comprar/vender/empréstimos 6/12/24 meses com opção), finanças lançadas por partida, folha mensal, patrocínio e premiação; Copa simplificada (formato adiado, ver `MARCOS.md`).
+- `src/App.tsx` usa o `pack-desenvolvimento.json` no slot 1 via `iniciarCarreira`/`carregarCarreira`; telas no tema preto/amarelo: principal, competições, mercado e finanças (com `TopoNavegacao`).
+- Próximas frentes (detalhes/decisões em `MARCOS.md`): **uniformização visual** das telas ainda fora do tema (seleção de clube, escalação/editor, elenco/detalhe, menus da partida, fundo da página no `App`); mercado estilo FIFA (propostas da CPU na janela, valor volátil, negociação por mensagens — passos 3.1–3.3); premiação por posição na liga e por fase na Copa; formato realista da Copa (divisões C/D/estaduais).
 
 ## Comandos
 
@@ -33,7 +33,7 @@ Convenções do repo: português em identificadores, arquivos, comentários, men
 - `src/engine` — motor da partida e da cena 2D, também puro. `simulacao-rapida.ts` é a mesma simulação da partida 2D sem os ticks.
 - `src/data` — banco, repositórios e serviços de jogo/temporada/rodada/avanco/carreira. É quem traduz engine+core para as telas.
 - `src/ui` — telas React e o Canvas; fala com `data`/`engine`, nunca com SQL direto.
-- `src/packs` — JSONs de dados. `pack-minimo.json` (só 2 clubes com elenco ≥18) é o do fluxo atual; `pack-desenvolvimento.json` (40 clubes fictícios, Série A/B com 20) é o do Marco 2, ainda não ligado.
+- `src/packs` — JSONs de dados. `pack-minimo.json` (só 2 clubes com elenco ≥18) é legado/testes; `pack-desenvolvimento.json` (40 clubes fictícios, Série A/B com 20) é o do fluxo atual no `App.tsx`.
 - `src-tauri` — casca nativa + migrações SQL em `migrations/`.
 
 ## Banco, saves e migrações — pegadinhas
