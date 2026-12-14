@@ -2,7 +2,7 @@ import type { Jogador } from "../modelos/jogador";
 import { calcularOvr } from "../ovr/calcular-ovr";
 
 /** Base monetária por ponto de OVR² (escala dos valores do pack). */
-const BASE_POR_OVR_QUADRADO = 120;
+export const BASE_POR_OVR_QUADRADO = 120;
 /** Reputação do clube vendedor multiplica o preço (50 → neutro). */
 const FATOR_REPUTACAO = 0.01;
 /** Jogador mais velho vale menos; pico aos 27 anos. */
@@ -42,7 +42,11 @@ export function valorDeMercado(
   return Math.max(0, Math.round(bruto / 1000) * 1000);
 }
 
-/** Salário mensal sugerido a partir do valor de mercado (~1,2% ao mês). */
+/**
+ * Salário mensal sugerido a partir do valor de mercado (~0,5% ao mês).
+ * Calibrado (passo 10): com 1,2%, a folha sugerida de um elenco grande
+ * superava a receita anual (bilheteria + patrocínio); a 0,5%, cabe com folga.
+ */
 export function salarioSugerido(valor: number): number {
-  return Math.max(0, Math.round((valor * 0.012) / 100) * 100);
+  return Math.max(0, Math.round((valor * 0.005) / 100) * 100);
 }

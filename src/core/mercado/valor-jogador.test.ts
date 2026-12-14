@@ -46,7 +46,8 @@ describe("valorDeMercado", () => {
     );
   });
 
-  it("salário sugerido cresce com o valor", () => {
+  it("salário sugerido cresce com o valor (0,5% ao mês, calibrado)", () => {
+    expect(salarioSugerido(1_000_000)).toBe(5000);
     expect(salarioSugerido(1_000_000)).toBeGreaterThan(salarioSugerido(100_000));
     expect(salarioSugerido(0)).toBe(0);
   });

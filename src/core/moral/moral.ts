@@ -1,4 +1,5 @@
 import type { Jogador } from "../modelos/jogador";
+import { BASE_POR_OVR_QUADRADO, salarioSugerido } from "../mercado/valor-jogador";
 import { calcularOvr } from "../ovr/calcular-ovr";
 
 /** Moral neutra (sem fator nenhum). */
@@ -46,10 +47,14 @@ export function calcularMoral(entradas: EntradasDeMoral): number {
   return Math.min(MORAL_MAXIMA, Math.max(MORAL_MINIMA, Math.round(moral)));
 }
 
-/** Salário de referência pelo OVR (mesma escala do valor de mercado). */
+/**
+ * Salário de referência pelo OVR: o sugerido para um jogador de mesmo OVR
+ * num clube de reputação neutra (valor-base ovr² × 120 × taxa do sugerido) —
+ * fonte única em `salarioSugerido`, sem constante duplicada.
+ */
 export function salarioEsperadoPeloOvr(jogador: Jogador): number {
   const ovr = calcularOvr(jogador);
-  return Math.max(100, Math.round((ovr * ovr * 120 * 0.012) / 100) * 100);
+  return Math.max(100, salarioSugerido(ovr * ovr * BASE_POR_OVR_QUADRADO));
 }
 
 /**
