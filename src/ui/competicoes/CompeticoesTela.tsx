@@ -1,45 +1,58 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
+import type { LinhaClassificacao } from "../../core/competicoes/classificacao";
+import { TopoNavegacao } from "../TopoNavegacao";
+import { estiloBotaoDestaque, estiloCard, estiloListaRolavel, TEMA } from "../tema";
 import type { LigaParaMostrar } from "./agrupar-resultados";
 
 interface CompeticoesTelaProps {
   ligas: LigaParaMostrar[];
   nomesDosClubes: ReadonlyMap<number, string>;
-  /** Clube do treinador, destacado na tabela. */
+  nomeClube: string;
+  nomeTreinador: string;
+  dataJogo: string;
   clubeId: number;
   ocupado: boolean;
   erro: string | null;
+  podeAvancar: boolean;
   onVoltar: () => void;
+  onAvancar: () => void;
+  onInicio: () => void;
+  onMercado: () => void;
+  onElenco: () => void;
+  onEscalacao: () => void;
 }
 
-const estiloSecao: CSSProperties = {
-  border: "1px solid #4b5563",
-  borderRadius: 8,
-  padding: "12px 16px",
-};
+const estiloColunasTabela = "36px 1fr 52px 40px 40px 40px 40px 44px 44px 52px";
 
-const estiloColunasTabela = "32px 1fr 36px 32px 32px 32px 32px 40px 40px 48px";
+function meuResumo(liga: LigaParaMostrar, clubeId: number): LinhaClassificacao | undefined {
+  return liga.classificacao.find((linha) => linha.clubeId === clubeId);
+}
 
 function Tabela({
   liga,
   nomesDosClubes,
   clubeId,
-}: { liga: LigaParaMostrar } & Pick<CompeticoesTelaProps, "nomesDosClubes" | "clubeId">) {
+}: {
+  liga: LigaParaMostrar;
+  nomesDosClubes: ReadonlyMap<number, string>;
+  clubeId: number;
+}) {
   return (
-    <div>
+    <div style={estiloListaRolavel}>
       <div
         style={{
           display: "grid",
           gridTemplateColumns: estiloColunasTabela,
           gap: 4,
-          padding: "6px 8px",
+          padding: "6px 10px",
           fontSize: 13,
-          opacity: 0.8,
-          borderBottom: "1px solid #4b5563",
+          color: TEMA.textoSecundario,
+          borderBottom: `1px solid ${TEMA.borda}`,
         }}
       >
-        <span>#</span>
+        <span>Pos.</span>
         <span>Clube</span>
-        <span style={{ textAlign: "right" }}>P</span>
+        <span style={{ textAlign: "right" }}>Pts</span>
         <span style={{ textAlign: "right" }}>J</span>
         <span style={{ textAlign: "right" }}>V</span>
         <span style={{ textAlign: "right" }}>E</span>
@@ -48,148 +61,341 @@ function Tabela({
         <span style={{ textAlign: "right" }}>GC</span>
         <span style={{ textAlign: "right" }}>SG</span>
       </div>
-      {liga.classificacao.map((linha) => (
-        <div
-          key={linha.clubeId}
-          style={{
-            display: "grid",
-            gridTemplateColumns: estiloColunasTabela,
-            gap: 4,
-            padding: "5px 8px",
-            borderBottom: "1px solid #374151",
-            fontWeight: linha.clubeId === clubeId ? 700 : 400,
-            background: linha.clubeId === clubeId ? "#1e3a5f" : "transparent",
-          }}
-        >
-          <span>{linha.posicao}</span>
-          <span>{nomesDosClubes.get(linha.clubeId) ?? `Clube ${linha.clubeId}`}</span>
-          <strong style={{ textAlign: "right" }}>{linha.pontos}</strong>
-          <span style={{ textAlign: "right" }}>{linha.jogos}</span>
-          <span style={{ textAlign: "right" }}>{linha.vitorias}</span>
-          <span style={{ textAlign: "right" }}>{linha.empates}</span>
-          <span style={{ textAlign: "right" }}>{linha.derrotas}</span>
-          <span style={{ textAlign: "right" }}>{linha.golsPro}</span>
-          <span style={{ textAlign: "right" }}>{linha.golsContra}</span>
-          <span style={{ textAlign: "right" }}>
-            {linha.saldo > 0 ? `+${linha.saldo}` : linha.saldo}
-          </span>
-        </div>
-      ))}
+      {liga.classificacao.map((linha) => {
+        const meu = linha.clubeId === clubeId;
+        return (
+          <div
+            key={linha.clubeId}
+            style={{
+              display: "grid",
+              gridTemplateColumns: estiloColunasTabela,
+              gap: 4,
+              padding: "7px 10px",
+              borderBottom: `1px solid ${TEMA.borda}`,
+              border: meu ? `1px solid ${TEMA.destaque}` : "1px solid transparent",
+              borderRadius: 6,
+              background: meu ? "rgba(250,204,21,0.12)" : "transparent",
+              fontWeight: meu ? 700 : 400,
+            }}
+          >
+            <span>{linha.posicao}</span>
+            <span>{nomesDosClubes.get(linha.clubeId) ?? `Clube ${linha.clubeId}`}</span>
+            <strong style={{ textAlign: "right", color: TEMA.destaque }}>{linha.pontos}</strong>
+            <span style={{ textAlign: "right" }}>{linha.jogos}</span>
+            <span style={{ textAlign: "right" }}>{linha.vitorias}</span>
+            <span style={{ textAlign: "right" }}>{linha.empates}</span>
+            <span style={{ textAlign: "right" }}>{linha.derrotas}</span>
+            <span style={{ textAlign: "right" }}>{linha.golsPro}</span>
+            <span style={{ textAlign: "right" }}>{linha.golsContra}</span>
+            <span style={{ textAlign: "right" }}>
+              {linha.saldo > 0 ? `+${linha.saldo}` : linha.saldo}
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
+function LinhaResumo({ rotulo, valor }: { rotulo: string; valor: string | number }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        padding: "5px 0",
+        borderBottom: `1px solid ${TEMA.borda}`,
+      }}
+    >
+      <span style={{ color: TEMA.textoSecundario }}>{rotulo}</span>
+      <strong style={{ color: TEMA.destaque }}>{valor}</strong>
+    </div>
+  );
+}
+
+/**
+ * Competições no estilo do esboço: primeiro a lista de ligas (com posição/pontos
+ * do meu clube); clicando numa, abre a tabela completa com meu resumo ao lado.
+ */
 export function CompeticoesTela({
   ligas,
   nomesDosClubes,
+  nomeClube,
+  nomeTreinador,
+  dataJogo,
   clubeId,
   ocupado,
   erro,
+  podeAvancar,
   onVoltar,
+  onAvancar,
+  onInicio,
+  onMercado,
+  onElenco,
+  onEscalacao,
 }: CompeticoesTelaProps) {
+  const [selecionada, setSelecionada] = useState<string | null>(null);
+  const ligaSelecionada = ligas.find((l) => l.nome === selecionada) ?? null;
+  const minhaLinha = ligaSelecionada ? meuResumo(ligaSelecionada, clubeId) : undefined;
+
+  const estiloCartaoLiga = (ativa: boolean): CSSProperties => ({
+    display: "grid",
+    gridTemplateColumns: "90px 1fr 110px 80px",
+    gap: 16,
+    alignItems: "center",
+    width: "100%",
+    textAlign: "left",
+    padding: "16px 20px",
+    background: ativa ? "rgba(250,204,21,0.1)" : TEMA.painel,
+    border: ativa ? `1px solid ${TEMA.destaque}` : `1px solid ${TEMA.borda}`,
+    borderRadius: 10,
+    color: TEMA.texto,
+    font: "inherit",
+    cursor: "pointer",
+  });
+
   return (
-    <div style={{ maxWidth: 720, margin: "0 auto", display: "grid", gap: 16 }}>
-      <header>
-        <h1 style={{ margin: 0, fontSize: 28 }}>Competições</h1>
-      </header>
+    <div>
+      <TopoNavegacao
+        nomeClube={nomeClube}
+        nomeTreinador={nomeTreinador}
+        dataJogo={dataJogo}
+        abaAtiva="competicao"
+        ocupado={ocupado}
+        podeAvancar={podeAvancar}
+        onAba={(aba) => {
+          if (aba === "inicio") onInicio();
+          else if (aba === "mercado") onMercado();
+          else if (aba === "elenco") onElenco();
+          else if (aba === "escalacao") onEscalacao();
+        }}
+        onAvancar={onAvancar}
+      />
 
-      {erro && <p style={{ color: "#f87171", margin: 0 }}>Erro: {erro}</p>}
+      <div style={{ padding: "16px 20px", display: "grid", gap: 16 }}>
+        {erro && <p style={{ color: TEMA.erro, margin: 0 }}>Erro: {erro}</p>}
 
-      {ligas.map((liga) => (
-        <section key={liga.nome} style={estiloSecao}>
-          <h2 style={{ fontSize: 20, margin: "0 0 10px" }}>{liga.nome}</h2>
-          <Tabela liga={liga} nomesDosClubes={nomesDosClubes} clubeId={clubeId} />
+        {!ligaSelecionada ? (
+          <>
+            <header>
+              <h1 style={{ margin: 0, fontSize: 28 }}>🏆 Competições</h1>
+              <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
+                Acompanhe o desempenho do {nomeClube} nas principais competições.
+              </p>
+            </header>
 
-          <h3 style={{ fontSize: 16, margin: "18px 0 8px" }}>Artilharia</h3>
-          {liga.artilharia.length === 0 ? (
-            <p style={{ margin: 0, opacity: 0.8 }}>Nenhum gol marcado ainda nesta liga.</p>
-          ) : (
-            <div>
-              {liga.artilharia.map((artilheiro, indice) => (
-                <div
-                  key={`${artilheiro.nome}-${artilheiro.clube}`}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "32px 1fr auto",
-                    gap: 8,
-                    padding: "4px 0",
-                    borderBottom: "1px solid #374151",
-                  }}
-                >
-                  <span>{indice + 1}º</span>
-                  <span>
-                    {artilheiro.nome} ({artilheiro.clube})
-                  </span>
-                  <strong>{artilheiro.gols}</strong>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <h3 style={{ fontSize: 16, margin: "18px 0 8px" }}>Cartões</h3>
-          {liga.cartoes.length === 0 ? (
-            <p style={{ margin: 0, opacity: 0.8 }}>Nenhum cartão ainda nesta liga.</p>
-          ) : (
-            <div>
-              {liga.cartoes.map((cartonado) => (
-                <div
-                  key={`${cartonado.nome}-${cartonado.clube}`}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr auto auto",
-                    gap: 8,
-                    padding: "4px 0",
-                    borderBottom: "1px solid #374151",
-                  }}
-                >
-                  <span>
-                    {cartonado.nome} ({cartonado.clube})
-                  </span>
-                  <span style={{ color: "#facc15" }}>{cartonado.amarelos}×🟨</span>
-                  <span style={{ color: "#f87171" }}>{cartonado.vermelhos}×🟥</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <h3 style={{ fontSize: 16, margin: "18px 0 8px" }}>Resultados</h3>
-          {liga.rodadas.length === 0 ? (
-            <p style={{ margin: 0, opacity: 0.8 }}>Nenhuma partida jogada ainda nesta liga.</p>
-          ) : (
-            [...liga.rodadas].reverse().map(({ rodada, jogos }) => (
-              <div key={rodada} style={{ marginBottom: 12 }}>
-                <h4 style={{ fontSize: 15, margin: "0 0 6px" }}>Rodada {rodada}</h4>
-                {jogos.map((jogo) => (
-                  <div
-                    key={jogo.partidaId}
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "1fr 64px 1fr",
-                      padding: "4px 0",
-                      borderBottom: "1px solid #374151",
-                    }}
+            <div style={{ display: "grid", gap: 12 }}>
+              {ligas.map((liga) => {
+                const minha = meuResumo(liga, clubeId);
+                return (
+                  <button
+                    key={liga.nome}
+                    type="button"
+                    disabled={ocupado}
+                    onClick={() => setSelecionada(liga.nome)}
+                    style={estiloCartaoLiga(false)}
                   >
-                    <span style={{ textAlign: "right" }}>{jogo.mandante}</span>
-                    <strong style={{ textAlign: "center" }}>
-                      {jogo.golsMandante} x {jogo.golsVisitante}
-                    </strong>
-                    <span>{jogo.visitante}</span>
-                  </div>
-                ))}
-              </div>
-            ))
-          )}
-        </section>
-      ))}
+                    <span
+                      aria-hidden
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        width: 72,
+                        height: 72,
+                        borderRadius: 10,
+                        background: TEMA.painelClaro,
+                        border: `1px solid ${TEMA.borda}`,
+                        fontSize: 22,
+                      }}
+                    >
+                      🏆
+                    </span>
+                    <span>
+                      <strong style={{ display: "block", fontSize: 18 }}>{liga.nome}</strong>
+                      <span style={{ color: TEMA.textoSecundario, fontSize: 13 }}>
+                        Pontos corridos · turno e returno
+                      </span>
+                    </span>
+                    <span style={{ textAlign: "center" }}>
+                      <span style={{ display: "block", color: TEMA.textoSecundario, fontSize: 12 }}>
+                        Posição
+                      </span>
+                      <strong style={{ color: TEMA.destaque, fontSize: 24 }}>
+                        {minha ? `${minha.posicao}º` : "—"}
+                      </strong>
+                    </span>
+                    <span style={{ textAlign: "center" }}>
+                      <span style={{ display: "block", color: TEMA.textoSecundario, fontSize: 12 }}>
+                        Pts
+                      </span>
+                      <strong style={{ fontSize: 24 }}>{minha?.pontos ?? 0}</strong>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <>
+            <header>
+              <h1 style={{ margin: 0, fontSize: 28 }}>🏆 {ligaSelecionada.nome}</h1>
+              <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
+                Tabela de Classificação
+              </p>
+            </header>
 
-      <button
-        type="button"
-        disabled={ocupado}
-        onClick={onVoltar}
-        style={{ padding: "10px 16px", fontSize: 16, cursor: ocupado ? "wait" : "pointer" }}
-      >
-        Voltar à tela principal
-      </button>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 300px",
+                gap: 16,
+                alignItems: "start",
+              }}
+            >
+              <section style={estiloCard}>
+                <Tabela liga={ligaSelecionada} nomesDosClubes={nomesDosClubes} clubeId={clubeId} />
+              </section>
+
+              <aside style={estiloCard}>
+                <h2 style={{ margin: "0 0 4px", fontSize: 18, textAlign: "center" }}>
+                  {nomeClube}
+                </h2>
+                {minhaLinha ? (
+                  <div>
+                    <LinhaResumo rotulo="Posição" valor={`${minhaLinha.posicao}º`} />
+                    <LinhaResumo rotulo="Pontos" valor={minhaLinha.pontos} />
+                    <LinhaResumo rotulo="Jogos" valor={minhaLinha.jogos} />
+                    <LinhaResumo rotulo="Vitórias" valor={minhaLinha.vitorias} />
+                    <LinhaResumo rotulo="Empates" valor={minhaLinha.empates} />
+                    <LinhaResumo rotulo="Derrotas" valor={minhaLinha.derrotas} />
+                    <LinhaResumo
+                      rotulo="Saldo de Gols"
+                      valor={minhaLinha.saldo > 0 ? `+${minhaLinha.saldo}` : minhaLinha.saldo}
+                    />
+                  </div>
+                ) : (
+                  <p style={{ color: TEMA.textoSecundario }}>Sem partidas ainda.</p>
+                )}
+              </aside>
+            </div>
+
+            <section style={estiloCard}>
+              <h3 style={{ margin: "0 0 10px", fontSize: 16 }}>⚽ Artilharia</h3>
+              {ligaSelecionada.artilharia.length === 0 ? (
+                <p style={{ margin: 0, color: TEMA.textoSecundario }}>Nenhum gol marcado ainda.</p>
+              ) : (
+                <div style={estiloListaRolavel}>
+                  {ligaSelecionada.artilharia.map((artilheiro, indice) => (
+                    <div
+                      key={`${artilheiro.nome}-${artilheiro.clube}`}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "36px 1fr auto",
+                        gap: 8,
+                        padding: "5px 0",
+                        borderBottom: `1px solid ${TEMA.borda}`,
+                      }}
+                    >
+                      <span>{indice + 1}º</span>
+                      <span>
+                        {artilheiro.nome} ({artilheiro.clube})
+                      </span>
+                      <strong style={{ color: TEMA.destaque }}>{artilheiro.gols}</strong>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <h3 style={{ margin: "18px 0 10px", fontSize: 16 }}>🟨 Cartões</h3>
+              {ligaSelecionada.cartoes.length === 0 ? (
+                <p style={{ margin: 0, color: TEMA.textoSecundario }}>Nenhum cartão ainda.</p>
+              ) : (
+                <div style={estiloListaRolavel}>
+                  {ligaSelecionada.cartoes.map((cartonado) => (
+                    <div
+                      key={`${cartonado.nome}-${cartonado.clube}`}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "1fr auto auto",
+                        gap: 8,
+                        padding: "5px 0",
+                        borderBottom: `1px solid ${TEMA.borda}`,
+                      }}
+                    >
+                      <span>
+                        {cartonado.nome} ({cartonado.clube})
+                      </span>
+                      <span style={{ color: "#facc15" }}>{cartonado.amarelos}×🟨</span>
+                      <span style={{ color: "#f87171" }}>{cartonado.vermelhos}×🟥</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <h3 style={{ margin: "18px 0 10px", fontSize: 16 }}>📅 Resultados</h3>
+              {ligaSelecionada.rodadas.length === 0 ? (
+                <p style={{ margin: 0, color: TEMA.textoSecundario }}>
+                  Nenhuma partida jogada ainda.
+                </p>
+              ) : (
+                <div style={estiloListaRolavel}>
+                  {[...ligaSelecionada.rodadas].reverse().map(({ rodada, jogos }) => (
+                    <div key={rodada} style={{ marginBottom: 12 }}>
+                      <h4 style={{ fontSize: 15, margin: "0 0 6px" }}>Rodada {rodada}</h4>
+                      {jogos.map((jogo) => (
+                        <div
+                          key={jogo.partidaId}
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "1fr 64px 1fr",
+                            padding: "4px 0",
+                            borderBottom: `1px solid ${TEMA.borda}`,
+                          }}
+                        >
+                          <span style={{ textAlign: "right" }}>{jogo.mandante}</span>
+                          <strong style={{ textAlign: "center" }}>
+                            {jogo.golsMandante} x {jogo.golsVisitante}
+                          </strong>
+                          <span>{jogo.visitante}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+
+        <div style={{ display: "flex", gap: 8, justifyContent: "space-between", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            disabled={ocupado}
+            onClick={() => (ligaSelecionada ? setSelecionada(null) : onVoltar())}
+            style={{
+              padding: "10px 16px",
+              borderRadius: 8,
+              border: `1px solid ${TEMA.borda}`,
+              background: "transparent",
+              color: TEMA.texto,
+              cursor: ocupado ? "wait" : "pointer",
+            }}
+          >
+            ← {ligaSelecionada ? "Voltar às competições" : "Voltar"}
+          </button>
+          {ligaSelecionada && (
+            <button
+              type="button"
+              disabled={ocupado}
+              onClick={onVoltar}
+              style={{ ...estiloBotaoDestaque, cursor: ocupado ? "wait" : "pointer" }}
+            >
+              📅 Ver Calendário {"›"}
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

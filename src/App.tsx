@@ -523,10 +523,27 @@ function App() {
           <CompeticoesTela
             ligas={ligas}
             nomesDosClubes={nomesDosClubes}
+            nomeClube={nomeClube}
+            nomeTreinador={carreira.save.nomeTreinador}
+            dataJogo={carreira.save.dataJogo}
             clubeId={carreira.clubeId}
             ocupado={ocupado}
             erro={erro}
+            podeAvancar={proximo !== null && !partidaPendente}
             onVoltar={() => setTela("principal")}
+            onAvancar={() => {
+              void avancar();
+            }}
+            onInicio={() => setTela("principal")}
+            onMercado={() => {
+              void abrirMercado();
+            }}
+            onElenco={() => {
+              void abrirElenco();
+            }}
+            onEscalacao={() => {
+              void abrirEscalacao();
+            }}
           />
         ) : tela === "elenco" ? (
           <ElencoTela
