@@ -1,0 +1,91 @@
+# MARCOS.md — futgame (brassfoot 2)
+
+Registro vivo de marcos, tarefas e decisões. Atualizar ao fechar cada passo.
+Convenções e estado técnico detalhado: `AGENTS.md`.
+
+## Instruções de trabalho (resumo)
+
+- Toda mensagem começa com: `Marco X : Passo Y/Z - "Tarefa a ser realizada"`.
+- "ok" do Leonardo = testes passaram e commit feito → próximo passo.
+- Ao final de cada passo: bloco 1 (verificação) e, só se limpo, bloco 2 (commit). Quem commita é o Leonardo.
+- Passos pequenos, um de cada vez; arquivo novo = conteúdo completo; arquivo existente = De/Para com trecho exato.
+
+## Modelo e subagentes
+
+- **Modelo principal atual**: Muse Ember 1.1 Free (`opencode/muse-ember-1.1-free`).
+- **Substituto designado quando os tokens do Muse Ember acabarem**: **Muse Ember 1.1 Free via OpenRouter** (`openrouter/meta/muse-ember-1.1:free`) — mesmo modelo, custo zero; basta trocar o provedor. Ordem de reserva (revisado em 13/12/2026, considerando também Google/NVIDIA/OpenRouter): 1) OpenRouter `:free`/`meta/muse-ember-1.1:free`; 2) NVIDIA `nvidia/z-ai/glm-5.3-flash` (gratuito); 3) Google `google/gemma-4-31b-it` (gratuito); 4) provedor OpenCode `opencode/subq-savant-1.4-free`. Quem assumir deve reler `MARCOS.md` + `AGENTS.md` antes de continuar e seguir as instruções de trabalho acima, sem mudar modelo por conta própria no meio de um passo.
+- **Subagentes**: `explore` (busca rápida no código), `general` (pesquisa/plano), `revisor` (revisar mudanças sem editar). Ao delegar, passar contexto completo (sessões novas não herdam esta conversa).
+
+## Marco 0 — Fundação ✅
+
+- [x] Estrutura Tauri 2 + React 19 + TS + Vite, ESLint/Prettier/husky/commitlint
+- [x] Expulsão no motor (em-campo, força com penalidade, cena tira o expulso)
+- [x] Validação de packs (Zod), gerador de pack de desenvolvimento
+
+## Marco 1 — Jogável ✅
+
+- [x] Carreira mínima: escolher clube, escalação automática, partida 2D, resultado
+- [x] Pack mínimo (2 clubes) + pack de desenvolvimento (40 clubes fictícios, Série A/B com 20)
+
+## Marco 2 — Liga completa ✅ (13 passos)
+
+- [x] Round-robin turno/returno, classificação com desempates
+- [x] Calendário da temporada (rodadas aos domingos, janelas, fim em 31/dez)
+- [x] Simulação rápida (mesma seed da 2D), persistência (SQLite por slot, migrações 001–003)
+- [x] `iniciarTemporada`, `jogarRodada`, `avancar`, fachada `servico-carreira`
+- [x] Tela principal com Avançar/próximo compromisso; partida do treinador gravada (2D e rápida)
+- [x] Tela de Competições (tabela, resultados, artilharia, cartões)
+- [x] Elenco (OVR/idade/contrato) + detalhe do jogador
+- [x] Acesso/rebaixamento (4 sobem/4 descem) + virada de temporada (clubes mudam `competicao_id`, ano novo em 1/jan)
+- [x] Teste de integração de temporada completa (760 jogos + virada)
+
+## Marco 3 — Tática, jogo ao vivo e desenvolvimento ✅ (17 passos)
+
+- [x] Escalação editável persistida (migração 004) + editor (troca titular↔reserva, formação)
+- [x] Menu de intervalo com substituições (máx. 3/time; re-simula com a mesma seed, retoma no tick)
+- [x] Carrinho no desarme (arrancada/deslize), escanteio com bola parada (espera na bandeira, posicionamento por papel/setor, cobrador na bandeira)
+- [x] Feed da partida com ícones (GOL/FALTA/ESCANTEIO/cartões/substituição/lesão)
+- [x] Cartões acumulados e suspensões (3 amarelos = 1 jogo; vermelho = 2 jogos), derivados dos eventos, filtrados na escalação
+- [x] Goleiro expulso: menu na hora para escolher substituto (de linha em campo ou reserva sacrificando um titular); goleiro pode cometer falta e ser expulso
+- [x] Lesões: ~0,11/partida; gravidade sorteada (leve 3–7d, moderada 10–21d, grave 28–60d), persistida (migração 005); lesionado fora por dias, filtrado na escalação
+- [x] Tática (mentalidade/linhas) persistida (migração 006), aplicada na força, nas posições da cena e nas cotas do escanteio; padrão = idêntico ao Marco 2
+- [x] Pausa a qualquer momento: painel com campo/banco (estilo dos jogos), tática/formação aplicadas na hora; substituições montáveis a qualquer momento e **executadas na próxima parada** (falta/gol/escanteio/lateral/intervalo); intervalo usa o mesmo painel
+- [x] IA tática da CPU (formação pelo elenco, mentalidade pela força relativa, ajuste no intervalo pelo placar)
+- [x] Evolução de jovens (minutagem até o potencial) + declínio por idade (30+, físico cai mais), na virada de temporada
+- [x] Moral/satisfação (minutagem, último resultado, salário vs OVR) afetando o rendimento (fator 0,85–1,10)
+- [x] Fadiga (minutagem recente) afetando o rendimento; barrinha de energia no elenco, detalhe e menu de pausa; textos explicativos removidos das telas
+- [x] Calibração da tática (padrão idêntico; ofensiva/defensiva proporcionais)
+
+## Marco 4 — Mercado, Copa e finanças 🔶 em andamento (11 passos)
+
+- [x] 1a Valor de mercado/salário sugerido (puro)
+- [x] 1b Repositório de contratos + débito/crédito de orçamento
+- [x] 1c Fechar contratação (transfere contrato, debita comprador, credita vendedor, finanças dos dois lados; valida janela/saldo antes)
+- [x] 1d Tela de mercado mínima + visual preto/amarelo no menu principal (topo com abas) e nas competições (lista de ligas → tabela com meu clube destacado + abas Artilharia/Cartões ao lado); orçamento inicial por reputação na importação
+- [x] 2 Copa do Brasil — **ver pendência abaixo** (núcleo, avanço no calendário e tela da chave feitos; formato com 30 clubes nas oitavas está errado e foi adiado)
+- [ ] 3 Venda de jogadores
+- [ ] 4 Empréstimos
+- [ ] 5 Finanças (receitas/despesas por partida, folha salarial)
+- [ ] 6 Patrocínios/premiação
+- [ ] 7 Negociação com IA (contraproposta)
+- [ ] 8 Tela de finanças
+- [ ] 9 Integração mercado × elenco/escalação (contratado entra no elenco; vendido sai)
+- [ ] 10 Calibração econômica (valores/salários/orçamentos)
+- [ ] 11 Revisão final do Marco 4
+
+## Marco 5 — Longevidade e distribuição (planejado)
+
+- [ ] Pack oficial, saves corrompidos/tratamento de erro, empacotamento/distribuição
+
+## Decisões e pendências registradas
+
+- **Copa do Brasil — MATEMÁTICA ERRADA, ADIADO (decisão do Leonardo, 13/12/2026)**: hoje a 1ª fase da Série B (10 vencedores) + Série A (20) = **30 clubes nas oitavas**, o que não fecha o mata-mata (oitavas exigem 16). A Copa real (126 clubes, 9 fases) só faz sentido com **todas as divisões nacionais (A, B, C, D) + estaduais**. **Deixar como está por enquanto** (a chave até a final funciona com 30→15→8→4→2 via `confrontosDaProximaFase`, mas o formato está conceitualmente errado). Resolver no futuro, quando as divisões C/D e/ou estaduais existirem: ou (a) todos os clubes nacionais numa chave de 64/128 com bye para os maiores, ou (b) manter o desenho atual só quando houver clubes suficientes para fechar as oitavas em 16.
+- **Janela/momento das substituições (Marco 3)**: montáveis a qualquer momento na pausa; executadas na próxima parada (falta, gol, escanteio, bola fora/lateral, intervalo). Tática/formação aplicam na hora, sem confirmar.
+- **Disciplina (Marco 3)**: 3 amarelos = 1 jogo de suspensão; vermelho = 2 jogos. Derivada dos eventos (sem tabela nova); quem fica fora cumpre.
+- **Lesões (Marco 3)**: chance ~0,11/partida; gravidade sorteada leve 3–7d (60%), moderada 10–21d (30%), grave 28–60d (10%), persistida no evento.
+- **Evolução/declínio (Marco 3)**: atualização na virada de temporada; jovem sobe até o potencial com minutagem; veterano (30+) declina (físico > técnico).
+- **Moral e fadiga (Marco 3)**: derivadas de minutagem/eventos (sem tabelas novas); fatores pequenos multiplicativos na força (moral 0,85–1,10; fadiga até −12%). Barrinha de energia = 100 − fadiga.
+- **Tática (Marco 3)**: sem tática (equilibrada/normais), resultado **idêntico** ao Marco 2 (provado por calibração). CPU tem IA própria; treinador tem a dele (persistida por clube).
+- **Mercado (Marco 4)**: orçamento inicial por reputação na importação (85≈8,5M, 60≈2,5M, 50≈1M); valor = OVR² × potencial × idade (pico 27) × reputação do vendedor; salário ≈ 1,2% do valor/mês. Janela: 1/jan–31/mar e 1/jul–31/ago.
+- **Copa (Marco 4, simplificação aprovada e depois adiada)**: Série B joga a 1ª fase (jogo único), Série A entra nas oitavas — **ver pendência acima** antes de mexer de novo.
+- **Visual (Marco 4)**: preto/amarelo (fundo `#0a0a0a`, destaque `#facc15`) em `src/ui/tema.ts`; topo com abas em `src/ui/TopoNavegacao.tsx`; listas longas sempre com rolagem interna limitada à altura da tela (`estiloListaRolavel`, 58vh ou teto por tela).

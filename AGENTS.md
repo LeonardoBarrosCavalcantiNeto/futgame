@@ -9,6 +9,8 @@ Convenções do repo: português em identificadores, arquivos, comentários, men
 - **Toda mensagem começa com:** `Marco X : Passo Y/Z - "Tarefa a ser realizada"` (ex.: `Marco 2 : Passo 7/13 - "7.5c: tela principal"`).
 - Quando o Leonardo falar **"ok"**, significa que os testes passaram e ele já fez o commit: seguir para o próximo passo.
 - **Ao final de cada passo**, mandar o bloco de commit para ele executar (quem commita é o Leonardo): primeiro o bloco de verificação (`npm run format; npm run lint; npm run typecheck; npm run test`, conferindo a saída do `test`) e, só se estiver limpo, o bloco `git add …; git commit -m "tipo(escopo): mensagem"`.
+- **Marcos, tarefas e decisões**: registrados em `MARCOS.md` (atualizar ao fechar cada passo).
+- **Modelo/subagentes**: principal atual Muse Ember 1.1 Free (`opencode/muse-ember-1.1-free`); substituto designado **Muse Ember 1.1 Free via OpenRouter** (`openrouter/meta/muse-ember-1.1:free`) quando os tokens acabarem (detalhes e ordem de reserva em `MARCOS.md`, seção "Modelo e subagentes").
 
 ## Estado atual — Marco 2 em andamento (confie no código/git, não no README, que está defasado)
 
