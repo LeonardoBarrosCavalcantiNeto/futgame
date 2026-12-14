@@ -6,6 +6,17 @@ import type { Save } from "../core/modelos/save";
 
 const DATA_INICIAL = "2027-01-01";
 
+/** Mensagem amigável para erros de save (slot vazio/corrompido/versão), sem jargão de banco. */
+export function mensagemAmigavelDeSave(erro: unknown): string {
+  const mensagem = erro instanceof Error ? erro.message : String(erro);
+  if (mensagem.includes("está vazio")) return "Este slot está vazio.";
+  if (mensagem.includes("versão mais nova")) return mensagem;
+  if (mensagem.includes("não tem clube")) {
+    return "Este save está incompleto (sem clube). Apague o slot e comece uma nova carreira.";
+  }
+  return "Não foi possível carregar este save. Ele pode estar corrompido — apague o slot e comece uma nova carreira.";
+}
+
 export async function novoJogo(
   slot: number,
   pack: Pack,

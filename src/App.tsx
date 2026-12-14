@@ -47,6 +47,7 @@ import { TelaPrincipal, type LinhaResumoClassificacao } from "./ui/principal/Tel
 import { SelecaoClube } from "./ui/selecao/SelecaoClube";
 import { TelaInicial } from "./ui/selecao/TelaInicial";
 import { saveRepositorio } from "./data/repositorios/save-repositorio";
+import { mensagemAmigavelDeSave } from "./data/servico-jogo";
 import type { InfoSlot } from "./core/modelos/save";
 import { MercadoTela, type JogadorDoMercado } from "./ui/mercado/MercadoTela";
 import { FinancasTela } from "./ui/financas/FinancasTela";
@@ -97,7 +98,10 @@ function App() {
         if (ativo) setSlots(lista);
       })
       .catch((e: unknown) => {
-        if (ativo) setErro(e instanceof Error ? e.message : String(e));
+        if (ativo) {
+          setSlots([]);
+          setErro(mensagemAmigavelDeSave(e));
+        }
       });
     return () => {
       ativo = false;
@@ -175,7 +179,8 @@ function App() {
     try {
       setSlots(await saveRepositorio.listarSlots());
     } catch (e) {
-      setErro(e instanceof Error ? e.message : String(e));
+      setSlots([]);
+      setErro(mensagemAmigavelDeSave(e));
     }
   }
 
@@ -186,7 +191,7 @@ function App() {
     try {
       await aplicarCarreira(await carregarCarreira(slot));
     } catch (e) {
-      setErro(e instanceof Error ? e.message : String(e));
+      setErro(mensagemAmigavelDeSave(e));
       await recarregarSlots();
     } finally {
       setOcupado(false);
@@ -201,7 +206,7 @@ function App() {
       await saveRepositorio.apagarSlot(slot);
       await recarregarSlots();
     } catch (e) {
-      setErro(e instanceof Error ? e.message : String(e));
+      setErro(mensagemAmigavelDeSave(e));
     } finally {
       setOcupado(false);
     }
@@ -1013,6 +1018,9 @@ function App() {
           }}
           onApagar={(slot) => {
             void apagarSlotUI(slot);
+          }}
+          onRecarregar={() => {
+            void recarregarSlots();
           }}
         />
       )}

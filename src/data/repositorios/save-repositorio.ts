@@ -51,9 +51,18 @@ export const saveRepositorio = {
   async listarSlots(): Promise<InfoSlot[]> {
     const slots: InfoSlot[] = [];
     for (let slot = 1; slot <= QUANTIDADE_SLOTS; slot++) {
-      const db = await abrirBancoDoSlot(slot);
-      const linhas = await db.select<LinhaSave[]>("SELECT * FROM saves LIMIT 1");
-      slots.push({ slot, save: linhas[0] ? paraSave(linhas[0]) : null });
+      // Um slot corrompido não derruba os outros: o erro fica isolado nele.
+      try {
+        const db = await abrirBancoDoSlot(slot);
+        const linhas = await db.select<LinhaSave[]>("SELECT * FROM saves LIMIT 1");
+        slots.push({ slot, save: linhas[0] ? paraSave(linhas[0]) : null });
+      } catch {
+        slots.push({
+          slot,
+          save: null,
+          erro: "Não foi possível abrir este save (pode estar corrompido).",
+        });
+      }
     }
     return slots;
   },

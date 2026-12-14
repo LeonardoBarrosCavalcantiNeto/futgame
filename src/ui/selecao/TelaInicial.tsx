@@ -10,6 +10,7 @@ interface TelaInicialProps {
   onContinuar: (slot: number) => void;
   onNovoJogo: (slot: number) => void;
   onApagar: (slot: number) => void;
+  onRecarregar?: () => void;
 }
 
 /** Tela inicial: continuar uma carreira salva ou começar uma nova em um dos slots. */
@@ -20,6 +21,7 @@ export function TelaInicial({
   onContinuar,
   onNovoJogo,
   onApagar,
+  onRecarregar,
 }: TelaInicialProps) {
   const [confirmandoApagar, setConfirmandoApagar] = useState<number | null>(null);
 
@@ -34,8 +36,23 @@ export function TelaInicial({
 
       {erro && <p style={{ color: TEMA.erro, margin: 0 }}>Erro: {erro}</p>}
 
+      {slots.length === 0 && onRecarregar && (
+        <button
+          type="button"
+          disabled={ocupado}
+          onClick={onRecarregar}
+          style={{
+            ...estiloBotaoSecundario,
+            justifySelf: "start",
+            cursor: ocupado ? "wait" : "pointer",
+          }}
+        >
+          ↻ Tentar de novo
+        </button>
+      )}
+
       <div style={{ display: "grid", gap: 12 }}>
-        {slots.map(({ slot, save }) => (
+        {slots.map(({ slot, save, erro: erroDoSlot }) => (
           <section
             key={slot}
             style={{ ...estiloCard, display: "flex", alignItems: "center", gap: 14 }}
@@ -46,12 +63,12 @@ export function TelaInicial({
                 height: 44,
                 borderRadius: 10,
                 background: TEMA.painelClaro,
-                border: `1px solid ${save ? TEMA.destaque : TEMA.borda}`,
+                border: `1px solid ${save || erroDoSlot ? (erroDoSlot ? TEMA.erro : TEMA.destaque) : TEMA.borda}`,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 fontSize: 18,
-                color: save ? TEMA.destaque : TEMA.textoSecundario,
+                color: erroDoSlot ? TEMA.erro : save ? TEMA.destaque : TEMA.textoSecundario,
                 flexShrink: 0,
               }}
             >
@@ -60,7 +77,9 @@ export function TelaInicial({
 
             <div style={{ flex: 1 }}>
               <strong>Slot {slot}</strong>
-              {save ? (
+              {erroDoSlot ? (
+                <p style={{ margin: "3px 0 0", color: TEMA.erro, fontSize: 14 }}>⚠️ {erroDoSlot}</p>
+              ) : save ? (
                 <p style={{ margin: "3px 0 0", color: TEMA.textoSecundario, fontSize: 14 }}>
                   {save.nomeTreinador} · {formatarData(save.dataJogo)}
                 </p>
@@ -71,16 +90,18 @@ export function TelaInicial({
               )}
             </div>
 
-            {save ? (
+            {erroDoSlot || save ? (
               <>
-                <button
-                  type="button"
-                  disabled={ocupado}
-                  onClick={() => onContinuar(slot)}
-                  style={{ ...estiloBotaoDestaque, cursor: ocupado ? "wait" : "pointer" }}
-                >
-                  Continuar ›
-                </button>
+                {save && (
+                  <button
+                    type="button"
+                    disabled={ocupado}
+                    onClick={() => onContinuar(slot)}
+                    style={{ ...estiloBotaoDestaque, cursor: ocupado ? "wait" : "pointer" }}
+                  >
+                    Continuar ›
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={ocupado}

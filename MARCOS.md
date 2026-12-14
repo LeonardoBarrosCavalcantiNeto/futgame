@@ -87,7 +87,7 @@ Esboços do Leonardo (14/12/2026) adaptados ao que o jogo modela hoje: sem escud
 ## Marco 6 — Longevidade e distribuição 🔶 em andamento (5 passos)
 
 - [x] 1 Continuar carreira e seleção de slots (tela inicial com os 3 slots: continuar, novo jogo no slot escolhido e apagar com confirmação; antes o app sempre recomeçava no slot 1)
-- [ ] 2 Saves corrompidos e erros amigáveis (falha ao abrir/carregar slot não trava o jogo: mensagem clara + opção de apagar o slot)
+- [x] 2 Saves corrompidos e erros amigáveis (slot quebrado isolado na listagem com aviso + apagar; falha ao carregar vira mensagem clara sem jargão de banco)
 - [ ] 3 Pack oficial (promover o pack de desenvolvimento a oficial, com salários/contratos coerentes e teste de temporada completa)
 - [ ] 4 Empacotamento e distribuição (bundle Tauri, ícone/instalador, build de release conferida)
 - [ ] 5 Revisão final e release do Marco 6
