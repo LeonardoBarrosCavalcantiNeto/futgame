@@ -46,6 +46,7 @@ import { TelaPrincipal, type LinhaResumoClassificacao } from "./ui/principal/Tel
 import { SelecaoClube } from "./ui/selecao/SelecaoClube";
 import { MercadoTela, type JogadorDoMercado } from "./ui/mercado/MercadoTela";
 import { FinancasTela } from "./ui/financas/FinancasTela";
+import { TEMA } from "./ui/tema";
 import { financaDoJogo, type LancamentoFinanca } from "./data/repositorios/financa-repositorio";
 import { valorDeMercado, salarioSugerido } from "./core/mercado/valor-jogador";
 import { fecharContratacao, valorAtualDoJogador, venderJogador } from "./data/servico-mercado";
@@ -89,8 +90,8 @@ function App() {
     display: "flex",
     flexDirection: "column",
     overflowY: "auto",
-    background: "#111827",
-    color: "#e5e7eb",
+    background: TEMA.fundo,
+    color: TEMA.texto,
   } as const;
 
   if (!validacao.ok) {

@@ -1,6 +1,13 @@
 import type { Jogador } from "../../core/modelos/jogador";
 import { calcularOvr } from "../../core/ovr/calcular-ovr";
 import type { Escalacao } from "../../engine/tipos-partida";
+import {
+  estiloBotaoDestaque,
+  estiloBotaoSecundario,
+  estiloCard,
+  estiloListaRolavel,
+  TEMA,
+} from "../tema";
 import { EscalacaoEditor } from "./EscalacaoEditor";
 
 interface EscalacaoTelaProps {
@@ -33,13 +40,15 @@ function Linha({ numero, jogador }: { numero: number; jogador: Jogador }) {
         gridTemplateColumns: "32px 48px 1fr 48px",
         gap: 8,
         padding: "6px 10px",
-        borderBottom: "1px solid #374151",
+        borderBottom: `1px solid ${TEMA.borda}`,
       }}
     >
-      <span>{numero}</span>
+      <span style={{ color: TEMA.textoSecundario }}>{numero}</span>
       <strong>{jogador.posicao}</strong>
       <span>{jogador.nome}</span>
-      <span style={{ textAlign: "right" }}>{calcularOvr(jogador)}</span>
+      <span style={{ textAlign: "right", color: TEMA.destaque, fontWeight: 700 }}>
+        {calcularOvr(jogador)}
+      </span>
     </div>
   );
 }
@@ -54,25 +63,9 @@ function Bloco({
   primeiroNumero: number;
 }) {
   return (
-    <section>
+    <section style={estiloCard}>
       <h2 style={{ fontSize: 18, margin: "0 0 8px" }}>{titulo}</h2>
-      <div style={{ border: "1px solid #4b5563", borderRadius: 8 }}>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "32px 48px 1fr 48px",
-            gap: 8,
-            padding: "6px 10px",
-            borderBottom: "1px solid #4b5563",
-            opacity: 0.7,
-            fontSize: 13,
-          }}
-        >
-          <span>Nº</span>
-          <span>Pos</span>
-          <span>Nome</span>
-          <span style={{ textAlign: "right" }}>OVR</span>
-        </div>
+      <div style={estiloListaRolavel}>
         {jogadores.map((jogador, i) => (
           <Linha key={jogador.id} numero={primeiroNumero + i} jogador={jogador} />
         ))}
@@ -97,13 +90,30 @@ export function EscalacaoTela({
   indisponiveis,
 }: EscalacaoTelaProps) {
   return (
-    <div style={{ maxWidth: 720, margin: "0 auto", display: "grid", gap: 16 }}>
+    <div style={{ display: "grid", gap: 14 }}>
       <header>
-        <h1 style={{ margin: 0, fontSize: 28 }}>{nomeClube}</h1>
-        <p style={{ margin: "4px 0 0", opacity: 0.8 }}>
-          Treinador: {nomeTreinador} · Formação {escalacao.formacao}
+        <h1 style={{ margin: 0, fontSize: 28 }}>
+          👕 Escalação{" "}
+          <span
+            style={{
+              fontSize: 15,
+              background: TEMA.painelClaro,
+              border: `1px solid ${TEMA.borda}`,
+              borderRadius: 6,
+              padding: "2px 9px",
+              verticalAlign: "middle",
+            }}
+          >
+            {escalacao.formacao}
+          </span>
+        </h1>
+        <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
+          Confira a escalação do {nomeClube} para a partida · Técnico: {nomeTreinador}
         </p>
       </header>
+
+      {erro && <p style={{ color: TEMA.erro, margin: 0 }}>Erro: {erro}</p>}
+
       {onSalvar ? (
         <EscalacaoEditor
           elenco={elenco}
@@ -122,25 +132,30 @@ export function EscalacaoTela({
           <Bloco titulo="Reservas" jogadores={escalacao.reservas} primeiroNumero={12} />
         </>
       )}
-      {erro && <p style={{ color: "#f87171", margin: 0 }}>Erro: {erro}</p>}
+
       {!onSalvar && (
         <button
           type="button"
           disabled={ocupado}
           onClick={onJogar}
-          style={{ padding: "10px 16px", fontSize: 16, cursor: ocupado ? "wait" : "pointer" }}
+          style={{ ...estiloBotaoDestaque, cursor: ocupado ? "wait" : "pointer" }}
         >
-          {ocupado ? "Preparando partida..." : "Jogar partida"}
+          {ocupado ? "Preparando partida..." : "Jogar partida ›"}
         </button>
       )}
+
       {onVoltar && (
         <button
           type="button"
           disabled={ocupado}
           onClick={onVoltar}
-          style={{ padding: "10px 16px", fontSize: 16, cursor: ocupado ? "wait" : "pointer" }}
+          style={{
+            ...estiloBotaoSecundario,
+            cursor: ocupado ? "wait" : "pointer",
+            justifySelf: "start",
+          }}
         >
-          Voltar
+          ← Voltar
         </button>
       )}
     </div>

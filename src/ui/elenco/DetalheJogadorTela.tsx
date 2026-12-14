@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import type { Jogador } from "../../core/modelos/jogador";
 import { formatarData } from "../principal/formatacao";
+import { estiloBotaoDestaque, estiloBotaoSecundario, TEMA } from "../tema";
 import { BarraEnergia } from "./BarraEnergia";
 import type { DetalheJogador } from "./detalhe-jogador";
 
@@ -28,7 +29,7 @@ const estiloLinhaRotuloValor: CSSProperties = {
   gridTemplateColumns: "1fr auto",
   gap: 8,
   padding: "6px 10px",
-  borderBottom: "1px solid #374151",
+  borderBottom: `1px solid ${TEMA.borda}`,
 };
 
 export function DetalheJogadorTela({
@@ -55,9 +56,11 @@ export function DetalheJogadorTela({
         </p>
       </header>
 
-      {erro && <p style={{ color: "#f87171", margin: 0 }}>Erro: {erro}</p>}
+      {erro && <p style={{ color: TEMA.erro, margin: 0 }}>Erro: {erro}</p>}
 
-      <section style={{ border: "1px solid #4b5563", borderRadius: 8 }}>
+      <section
+        style={{ border: `1px solid ${TEMA.borda}`, borderRadius: 8, background: TEMA.painel }}
+      >
         <h2 style={{ fontSize: 18, margin: "12px 16px 8px" }}>Dados</h2>
         <div style={estiloLinhaRotuloValor}>
           <span>Idade</span>
@@ -97,7 +100,7 @@ export function DetalheJogadorTela({
         </div>
         <div style={estiloLinhaRotuloValor}>
           <span>Suspensão</span>
-          <span style={{ color: detalhe.suspensao ? "#f87171" : undefined }}>
+          <span style={{ color: detalhe.suspensao ? TEMA.erro : undefined }}>
             {detalhe.suspensao
               ? `Suspenso — ${detalhe.suspensao.jogosRestantes} jogo(s): ${detalhe.suspensao.motivo}`
               : "Disponível"}
@@ -111,7 +114,7 @@ export function DetalheJogadorTela({
         </div>
         <div style={{ ...estiloLinhaRotuloValor, borderBottom: "none" }}>
           <span>Lesão</span>
-          <span style={{ color: detalhe.lesao ? "#f87171" : undefined }}>
+          <span style={{ color: detalhe.lesao ? TEMA.erro : undefined }}>
             {detalhe.lesao
               ? `Lesão ${detalhe.lesao.gravidade} — volta em ${formatarData(detalhe.lesao.voltaEm)} (${detalhe.lesao.diasRestantes} dia(s))`
               : "Sem lesão"}
@@ -119,7 +122,9 @@ export function DetalheJogadorTela({
         </div>
       </section>
 
-      <section style={{ border: "1px solid #4b5563", borderRadius: 8 }}>
+      <section
+        style={{ border: `1px solid ${TEMA.borda}`, borderRadius: 8, background: TEMA.painel }}
+      >
         <h2 style={{ fontSize: 18, margin: "12px 16px 8px" }}>Atributos</h2>
         {detalhe.atributos.map((atributo, indice) => (
           <div
@@ -138,8 +143,9 @@ export function DetalheJogadorTela({
       {onEmprestar && emprestimoAberto && (
         <div
           style={{
-            border: "1px solid #4b5563",
+            border: `1px solid ${TEMA.borda}`,
             borderRadius: 8,
+            background: TEMA.painel,
             padding: 12,
             display: "grid",
             gap: 8,
@@ -156,9 +162,10 @@ export function DetalheJogadorTela({
                 style={{
                   padding: "6px 12px",
                   borderRadius: 8,
-                  border: `1px solid ${duracao === meses ? "#2563eb" : "#4b5563"}`,
-                  background: duracao === meses ? "#2563eb" : "transparent",
-                  color: "#e5e7eb",
+                  border: `1px solid ${duracao === meses ? TEMA.destaque : TEMA.borda}`,
+                  background: duracao === meses ? TEMA.destaque : "transparent",
+                  color: duracao === meses ? TEMA.destaqueTexto : TEMA.textoSecundario,
+                  fontWeight: duracao === meses ? 700 : 500,
                   cursor: "pointer",
                 }}
               >
@@ -185,7 +192,7 @@ export function DetalheJogadorTela({
                 valorOpcao: comOpcao ? detalhe.valorDeMercado : null,
               })
             }
-            style={{ padding: "8px 14px", cursor: ocupado ? "wait" : "pointer" }}
+            style={{ ...estiloBotaoDestaque, cursor: ocupado ? "wait" : "pointer" }}
           >
             Confirmar empréstimo ({meses} meses)
           </button>
@@ -198,7 +205,7 @@ export function DetalheJogadorTela({
             type="button"
             disabled={ocupado}
             onClick={() => setEmprestimoAberto(true)}
-            style={{ padding: "10px 16px", fontSize: 16, cursor: ocupado ? "wait" : "pointer" }}
+            style={{ ...estiloBotaoSecundario, cursor: ocupado ? "wait" : "pointer" }}
           >
             Emprestar jogador
           </button>
@@ -207,9 +214,9 @@ export function DetalheJogadorTela({
           type="button"
           disabled={ocupado}
           onClick={onVoltar}
-          style={{ padding: "10px 16px", fontSize: 16, cursor: ocupado ? "wait" : "pointer" }}
+          style={{ ...estiloBotaoSecundario, cursor: ocupado ? "wait" : "pointer" }}
         >
-          Voltar ao elenco
+          ← Voltar ao elenco
         </button>
         {onVender && (
           <button
@@ -223,8 +230,8 @@ export function DetalheJogadorTela({
               padding: "10px 16px",
               fontSize: 16,
               background: confirmandoVenda ? "#b91c1c" : "transparent",
-              color: confirmandoVenda ? "#fff" : "#f87171",
-              border: "1px solid #f87171",
+              color: confirmandoVenda ? "#fff" : TEMA.erro,
+              border: `1px solid ${TEMA.erro}`,
               borderRadius: 8,
               cursor: ocupado ? "wait" : "pointer",
             }}

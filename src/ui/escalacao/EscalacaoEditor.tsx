@@ -3,6 +3,15 @@ import type { Jogador } from "../../core/modelos/jogador";
 import { calcularOvr } from "../../core/ovr/calcular-ovr";
 import { TATICA_PADRAO, type Linhas, type Mentalidade, type Tatica } from "../../engine/tatica";
 import type { Escalacao, Formacao } from "../../engine/tipos-partida";
+import { linhasDeAtributo } from "../elenco/detalhe-jogador";
+import {
+  estiloBotaoDestaque,
+  estiloBotaoSecundario,
+  estiloCard,
+  estiloListaRolavel,
+  TEMA,
+} from "../tema";
+import { CampoEscalacao } from "./CampoEscalacao";
 import {
   escalacaoNaFormacao,
   trocarTitularComReserva,
@@ -27,58 +36,84 @@ const FORMACOES_LISTA: readonly Formacao[] = ["4-3-3", "4-4-2", "4-2-3-1", "3-5-
 const MENTALIDADES: readonly Mentalidade[] = ["defensiva", "equilibrada", "ofensiva"];
 const LINHAS_LISTA: readonly Linhas[] = ["recuadas", "normais", "adiantadas"];
 
-function LinhaEditavel({
-  numero,
-  jogador,
-  selecionado,
-  motivo,
-  onClick,
-}: {
-  numero: number;
-  jogador: Jogador;
-  selecionado: boolean;
-  /** Se presente, o jogador está indisponível (suspenso/lesionado) e não é escolhível. */
-  motivo?: string;
-  onClick: () => void;
-}) {
+const ROTULO_POSICAO: Record<Jogador["posicao"], string> = {
+  GOL: "Goleiro",
+  ZAG: "Zagueiro",
+  LD: "Lateral direito",
+  LE: "Lateral esquerdo",
+  VOL: "Volante",
+  MC: "Meia central",
+  MEI: "Meia ofensivo",
+  PON: "Ponta",
+  ATA: "Atacante",
+};
+
+function estiloChip(ativo: boolean, ocupado: boolean): CSSProperties {
+  return {
+    padding: "6px 12px",
+    borderRadius: 8,
+    border: `1px solid ${ativo ? TEMA.destaque : TEMA.borda}`,
+    background: ativo ? TEMA.destaque : "transparent",
+    color: ativo ? TEMA.destaqueTexto : TEMA.textoSecundario,
+    fontWeight: ativo ? 700 : 500,
+    cursor: ocupado ? "wait" : "pointer",
+  };
+}
+
+function FichaDoJogador({ jogador, numero }: { jogador: Jogador; numero: number }) {
+  const atributos = linhasDeAtributo(jogador);
+
   return (
-    <button
-      type="button"
-      disabled={motivo !== undefined}
-      onClick={onClick}
-      style={{
-        display: "grid",
-        gridTemplateColumns: "32px 48px 1fr 48px",
-        gap: 8,
-        padding: "6px 10px",
-        borderBottom: "1px solid #374151",
-        borderTop: "none",
-        borderLeft: "none",
-        borderRight: "none",
-        background: selecionado ? "#1e3a5f" : "transparent",
-        color: "inherit",
-        font: "inherit",
-        textAlign: "left",
-        width: "100%",
-        boxSizing: "border-box",
-        cursor: motivo !== undefined ? "not-allowed" : "pointer",
-        opacity: motivo !== undefined ? 0.55 : 1,
-      }}
-    >
-      <span>{numero}</span>
-      <strong>{jogador.posicao}</strong>
-      <span>
-        {jogador.nome}
-        {motivo && <span style={{ color: "#f87171" }}> · {motivo}</span>}
-      </span>
-      <span style={{ textAlign: "right" }}>{calcularOvr(jogador)}</span>
-    </button>
+    <section style={estiloCard}>
+      <div style={{ display: "flex", gap: 12, alignItems: "baseline" }}>
+        <strong style={{ fontSize: 34, color: TEMA.texto }}>{numero}</strong>
+        <div>
+          <h3 style={{ margin: 0, fontSize: 17 }}>{jogador.nome}</h3>
+          <p style={{ margin: "2px 0 0", color: TEMA.textoSecundario, fontSize: 13 }}>
+            {ROTULO_POSICAO[jogador.posicao]}
+          </p>
+        </div>
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "baseline",
+          marginTop: 14,
+          borderTop: `1px solid ${TEMA.borda}`,
+          paddingTop: 10,
+        }}
+      >
+        <span style={{ color: TEMA.textoSecundario, fontWeight: 700 }}>GER</span>
+        <strong style={{ fontSize: 30, color: TEMA.destaque }}>{calcularOvr(jogador)}</strong>
+      </div>
+
+      <div style={{ marginTop: 8 }}>
+        {atributos.map((atributo) => (
+          <div
+            key={atributo.rotulo}
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              padding: "4px 0",
+              borderBottom: `1px solid ${TEMA.borda}`,
+              fontSize: 14,
+            }}
+          >
+            <span style={{ color: TEMA.textoSecundario }}>{atributo.rotulo}</span>
+            <strong>{atributo.valor}</strong>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
 /**
- * Editor da escalação: clique num titular e num reserva para trocar;
- * trocar de formação reaproveita quem dá. O botão Salvar grava no banco.
+ * Editor da escalação no estilo do esboço: campo com os titulares nas vagas,
+ * banco ao lado e ficha do jogador em destaque. Clique num titular (campo ou
+ * banco) para trocar; trocar de formação reaproveita quem dá.
  */
 export function EscalacaoEditor({
   elenco,
@@ -146,124 +181,139 @@ export function EscalacaoEditor({
     selecionado.tipo === posicao.tipo &&
     selecionado.indice === posicao.indice;
 
-  const estiloBotaoAlt = (ativo: boolean): CSSProperties => ({
-    padding: "6px 12px",
-    border: "1px solid #334155",
-    borderRadius: 6,
-    background: ativo ? "#2563eb" : "#1e293b",
-    color: "#e5e7eb",
-    cursor: ocupado ? "wait" : "pointer",
-  });
+  const jogadorDaFicha =
+    selecionado?.tipo === "titular"
+      ? escalacao.titulares[selecionado.indice]
+      : selecionado?.tipo === "reserva"
+        ? escalacao.reservas[selecionado.indice]
+        : escalacao.titulares[0];
+  const numeroDaFicha =
+    selecionado?.tipo === "reserva" ? 12 + selecionado.indice : (selecionado?.indice ?? 0) + 1;
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
+    <div style={{ display: "grid", gap: 14 }}>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <span>Mentalidade:</span>
-        {MENTALIDADES.map((nome) => (
-          <button
-            key={nome}
-            type="button"
-            disabled={ocupado}
-            onClick={() => onTaticaChange?.({ ...tatica, mentalidade: nome })}
-            style={estiloBotaoAlt(nome === tatica.mentalidade)}
-          >
-            {nome}
-          </button>
-        ))}
-        <span style={{ marginLeft: 12 }}>Linhas:</span>
-        {LINHAS_LISTA.map((nome) => (
-          <button
-            key={nome}
-            type="button"
-            disabled={ocupado}
-            onClick={() => onTaticaChange?.({ ...tatica, linhas: nome })}
-            style={estiloBotaoAlt(nome === tatica.linhas)}
-          >
-            {nome}
-          </button>
-        ))}
-      </div>
-
-      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <span>Formação:</span>
+        <span style={{ color: TEMA.textoSecundario, fontSize: 13 }}>Formação:</span>
         {FORMACOES_LISTA.map((nome) => (
           <button
             key={nome}
             type="button"
             disabled={ocupado}
             onClick={() => aoTrocarFormacao(nome)}
-            style={{
-              padding: "6px 12px",
-              border: "1px solid #334155",
-              borderRadius: 6,
-              background: nome === escalacao.formacao ? "#2563eb" : "#1e293b",
-              color: "#e5e7eb",
-              cursor: ocupado ? "wait" : "pointer",
-            }}
+            style={estiloChip(nome === escalacao.formacao, ocupado)}
+          >
+            {nome}
+          </button>
+        ))}
+        <span style={{ color: TEMA.textoSecundario, fontSize: 13, marginLeft: 12 }}>
+          Mentalidade:
+        </span>
+        {MENTALIDADES.map((nome) => (
+          <button
+            key={nome}
+            type="button"
+            disabled={ocupado}
+            onClick={() => onTaticaChange?.({ ...tatica, mentalidade: nome })}
+            style={estiloChip(nome === tatica.mentalidade, ocupado)}
+          >
+            {nome}
+          </button>
+        ))}
+        <span style={{ color: TEMA.textoSecundario, fontSize: 13, marginLeft: 12 }}>Linhas:</span>
+        {LINHAS_LISTA.map((nome) => (
+          <button
+            key={nome}
+            type="button"
+            disabled={ocupado}
+            onClick={() => onTaticaChange?.({ ...tatica, linhas: nome })}
+            style={estiloChip(nome === tatica.linhas, ocupado)}
           >
             {nome}
           </button>
         ))}
       </div>
 
-      {aviso && <p style={{ color: "#f87171", margin: 0 }}>Aviso: {aviso}</p>}
+      {aviso && <p style={{ color: TEMA.erro, margin: 0 }}>Aviso: {aviso}</p>}
 
-      <section>
-        <h2 style={{ fontSize: 18, margin: "0 0 8px" }}>Titulares</h2>
-        <div
-          style={{
-            border: "1px solid #4b5563",
-            borderRadius: 8,
-            maxHeight: "40vh",
-            overflowY: "auto",
-          }}
-        >
-          {escalacao.titulares.map((jogador, indice) => (
-            <LinhaEditavel
-              key={jogador.id}
-              numero={indice + 1}
-              jogador={jogador}
-              selecionado={estaSelecionado({ tipo: "titular", indice })}
-              motivo={indisponiveis.has(jogador.id) ? "indisponível" : undefined}
-              onClick={() => aoClicar({ tipo: "titular", indice })}
-            />
-          ))}
-        </div>
-      </section>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "minmax(0, 1.7fr) minmax(200px, 0.8fr) minmax(220px, 0.9fr)",
+          gap: 14,
+          alignItems: "start",
+        }}
+      >
+        <CampoEscalacao
+          titulares={escalacao.titulares}
+          formacao={escalacao.formacao}
+          selecionadoIndice={selecionado?.tipo === "titular" ? selecionado.indice : null}
+          indisponiveis={indisponiveis}
+          onClickTitular={(indice) => aoClicar({ tipo: "titular", indice })}
+        />
 
-      <section>
-        <h2 style={{ fontSize: 18, margin: "0 0 8px" }}>Reservas</h2>
-        <div
-          style={{
-            border: "1px solid #4b5563",
-            borderRadius: 8,
-            maxHeight: "32vh",
-            overflowY: "auto",
-          }}
-        >
-          {escalacao.reservas.length === 0 ? (
-            <p style={{ margin: 0, padding: "8px 10px", opacity: 0.8 }}>Sem reservas.</p>
-          ) : (
-            escalacao.reservas.map((jogador, indice) => (
-              <LinhaEditavel
-                key={jogador.id}
-                numero={12 + indice}
-                jogador={jogador}
-                selecionado={estaSelecionado({ tipo: "reserva", indice })}
-                motivo={indisponiveis.has(jogador.id) ? "indisponível" : undefined}
-                onClick={() => aoClicar({ tipo: "reserva", indice })}
-              />
-            ))
-          )}
-        </div>
-      </section>
+        <section style={estiloCard}>
+          <h2 style={{ fontSize: 17, margin: "0 0 10px" }}>🚌 Banco de Reservas</h2>
+          <div style={{ ...estiloListaRolavel, maxHeight: "46vh" }}>
+            {escalacao.reservas.length === 0 ? (
+              <p style={{ margin: 0, color: TEMA.textoSecundario }}>Sem reservas.</p>
+            ) : (
+              escalacao.reservas.map((jogador, indice) => {
+                const desabilitado = indisponiveis.has(jogador.id);
+                return (
+                  <button
+                    key={jogador.id}
+                    type="button"
+                    disabled={desabilitado}
+                    onClick={() => aoClicar({ tipo: "reserva", indice })}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      gap: 8,
+                      width: "100%",
+                      boxSizing: "border-box",
+                      padding: "7px 10px",
+                      borderRadius: 8,
+                      border: estaSelecionado({ tipo: "reserva", indice })
+                        ? `1px solid ${TEMA.destaque}`
+                        : "1px solid transparent",
+                      background: estaSelecionado({ tipo: "reserva", indice })
+                        ? "rgba(250,204,21,0.12)"
+                        : "transparent",
+                      color: TEMA.texto,
+                      font: "inherit",
+                      textAlign: "left",
+                      cursor: desabilitado ? "not-allowed" : "pointer",
+                      opacity: desabilitado ? 0.5 : 1,
+                    }}
+                  >
+                    <span>
+                      <strong style={{ color: TEMA.textoSecundario, marginRight: 8 }}>
+                        {12 + indice}
+                      </strong>
+                      {jogador.nome}
+                      {desabilitado && (
+                        <span style={{ color: TEMA.erro, fontSize: 12 }}> · indisponível</span>
+                      )}
+                    </span>
+                    <span style={{ color: TEMA.textoSecundario, fontSize: 13 }}>
+                      {jogador.posicao} · {calcularOvr(jogador)}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </section>
 
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {jogadorDaFicha && <FichaDoJogador jogador={jogadorDaFicha} numero={numeroDaFicha} />}
+      </div>
+
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "space-between" }}>
         <button
           type="button"
           disabled={ocupado}
           onClick={onSalvar}
-          style={{ padding: "10px 16px", fontSize: 16, cursor: ocupado ? "wait" : "pointer" }}
+          style={{ ...estiloBotaoSecundario, cursor: ocupado ? "wait" : "pointer" }}
         >
           {ocupado ? "Salvando..." : "Salvar escalação"}
         </button>
@@ -271,17 +321,9 @@ export function EscalacaoEditor({
           type="button"
           disabled={ocupado}
           onClick={onJogar}
-          style={{
-            padding: "10px 16px",
-            fontSize: 16,
-            background: "#2563eb",
-            color: "#e5e7eb",
-            border: "1px solid #2563eb",
-            borderRadius: 6,
-            cursor: ocupado ? "wait" : "pointer",
-          }}
+          style={{ ...estiloBotaoDestaque, cursor: ocupado ? "wait" : "pointer" }}
         >
-          {ocupado ? "Preparando partida..." : "Jogar partida"}
+          {ocupado ? "Preparando partida..." : "Confirmar Escalação ›"}
         </button>
       </div>
     </div>

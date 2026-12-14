@@ -10,7 +10,7 @@ export function BarraEnergia({ fadiga }: { fadiga: number }) {
         width: 52,
         height: 6,
         borderRadius: 3,
-        background: "#334155",
+        background: "#2a2a2a",
         overflow: "hidden",
         verticalAlign: "middle",
       }}

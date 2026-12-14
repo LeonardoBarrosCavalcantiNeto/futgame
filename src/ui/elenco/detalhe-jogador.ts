@@ -36,7 +36,7 @@ export function rotuloDoPe(pe: Pe): string {
   }
 }
 
-const ROTULOS_LINHA: Record<keyof AtributosLinha, string> = {
+export const ROTULOS_LINHA: Record<keyof AtributosLinha, string> = {
   ritmo: "Ritmo",
   finalizacao: "Finalização",
   passe: "Passe",
@@ -45,7 +45,7 @@ const ROTULOS_LINHA: Record<keyof AtributosLinha, string> = {
   fisico: "Físico",
 };
 
-const ROTULOS_GOLEIRO: Record<keyof AtributosGoleiro, string> = {
+export const ROTULOS_GOLEIRO: Record<keyof AtributosGoleiro, string> = {
   elasticidade: "Elasticidade",
   manejo: "Manejo",
   chute: "Chute",
@@ -53,6 +53,19 @@ const ROTULOS_GOLEIRO: Record<keyof AtributosGoleiro, string> = {
   velocidade: "Velocidade",
   posicionamento: "Posicionamento",
 };
+
+/** Linhas rotuladas dos atributos do jogador (linha ou goleiro), para fichas e detalhe. */
+export function linhasDeAtributo(jogador: Jogador): LinhaAtributo[] {
+  return jogador.posicao === "GOL"
+    ? (Object.keys(ROTULOS_GOLEIRO) as (keyof AtributosGoleiro)[]).map((chave) => ({
+        rotulo: ROTULOS_GOLEIRO[chave],
+        valor: jogador.atributos[chave],
+      }))
+    : (Object.keys(ROTULOS_LINHA) as (keyof AtributosLinha)[]).map((chave) => ({
+        rotulo: ROTULOS_LINHA[chave],
+        valor: jogador.atributos[chave],
+      }));
+}
 
 /** Monta o detalhe de um jogador para a tela (OVR, idade, contrato, pé, suspensão e atributos). */
 export function montarDetalhe(
@@ -63,16 +76,7 @@ export function montarDetalhe(
   fadiga = 0,
   reputacaoDoClube = 50,
 ): DetalheJogador {
-  const atributos: LinhaAtributo[] =
-    jogador.posicao === "GOL"
-      ? (Object.keys(ROTULOS_GOLEIRO) as (keyof AtributosGoleiro)[]).map((chave) => ({
-          rotulo: ROTULOS_GOLEIRO[chave],
-          valor: jogador.atributos[chave],
-        }))
-      : (Object.keys(ROTULOS_LINHA) as (keyof AtributosLinha)[]).map((chave) => ({
-          rotulo: ROTULOS_LINHA[chave],
-          valor: jogador.atributos[chave],
-        }));
+  const atributos = linhasDeAtributo(jogador);
 
   return {
     ovr: calcularOvr(jogador),

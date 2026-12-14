@@ -1,4 +1,13 @@
+import { useState } from "react";
+import {
+  estiloBotaoDestaque,
+  estiloBotaoSecundario,
+  estiloCard,
+  estiloListaRolavel,
+  TEMA,
+} from "../tema";
 import { BarraEnergia } from "./BarraEnergia";
+import { linhasDeAtributo } from "./detalhe-jogador";
 import type { GrupoDoElenco, JogadorDoElenco } from "./elenco";
 
 interface ElencoTelaProps {
@@ -7,10 +16,23 @@ interface ElencoTelaProps {
   ocupado: boolean;
   erro: string | null;
   onVoltar: () => void;
-  /** Abre o detalhe do jogador clicado. */
+  /** Abre o detalhe completo do jogador da prévia. */
   onSelecionar?: (jogador: JogadorDoElenco) => void;
 }
 
+const ROTULO_POSICAO: Record<JogadorDoElenco["jogador"]["posicao"], string> = {
+  GOL: "Goleiro",
+  ZAG: "Zagueiro",
+  LD: "Lateral direito",
+  LE: "Lateral esquerdo",
+  VOL: "Volante",
+  MC: "Meia central",
+  MEI: "Meia ofensivo",
+  PON: "Ponta",
+  ATA: "Atacante",
+};
+
+/** Elenco no estilo do esboço: tabela por setor à esquerda, ficha à direita. */
 export function ElencoTela({
   nomeClube,
   grupos,
@@ -19,120 +41,236 @@ export function ElencoTela({
   onVoltar,
   onSelecionar,
 }: ElencoTelaProps) {
+  const todos = grupos.flatMap((grupo) => grupo.jogadores);
+  const [selecionadoId, setSelecionadoId] = useState<number | null>(null);
+  const selecionado = todos.find((item) => item.jogador.id === selecionadoId) ?? todos[0] ?? null;
+
   return (
-    <div style={{ maxWidth: 720, margin: "0 auto", display: "grid", gap: 16 }}>
+    <div style={{ display: "grid", gap: 14 }}>
       <header>
-        <h1 style={{ margin: 0, fontSize: 28 }}>Elenco — {nomeClube}</h1>
+        <h1 style={{ margin: 0, fontSize: 28 }}>👥 Elenco</h1>
+        <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
+          Veja todos os jogadores do {nomeClube}.
+        </p>
       </header>
 
-      {erro && <p style={{ color: "#f87171", margin: 0 }}>Erro: {erro}</p>}
+      {erro && <p style={{ color: TEMA.erro, margin: 0 }}>Erro: {erro}</p>}
 
-      {grupos.map((grupo) => (
-        <section key={grupo.titulo}>
-          <h2 style={{ fontSize: 18, margin: "0 0 8px" }}>{grupo.titulo}</h2>
-          {grupo.jogadores.length === 0 ? (
-            <p style={{ margin: 0, opacity: 0.8 }}>Nenhum jogador neste setor.</p>
-          ) : (
-            <div
-              style={{
-                border: "1px solid #4b5563",
-                borderRadius: 8,
-                maxHeight: "44vh",
-                overflowY: "auto",
-              }}
-            >
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "minmax(0, 1.7fr) minmax(260px, 0.9fr)",
+          gap: 16,
+          alignItems: "start",
+        }}
+      >
+        <section style={estiloCard}>
+          <div style={{ ...estiloListaRolavel, maxHeight: "62vh" }}>
+            {grupos.map((grupo) => (
+              <div key={grupo.titulo} style={{ marginBottom: 14 }}>
+                <h2 style={{ fontSize: 15, margin: "0 0 6px", color: TEMA.destaque }}>
+                  {grupo.titulo}
+                </h2>
+                {grupo.jogadores.length === 0 ? (
+                  <p style={{ margin: 0, color: TEMA.textoSecundario, fontSize: 13 }}>
+                    Nenhum jogador neste setor.
+                  </p>
+                ) : (
+                  grupo.jogadores.map((item) => {
+                    const {
+                      jogador,
+                      ovr,
+                      idade,
+                      statusContrato,
+                      naEscalacao,
+                      suspensao,
+                      lesao,
+                      fadiga,
+                    } = item;
+                    const ativo = selecionado?.jogador.id === jogador.id;
+                    return (
+                      <button
+                        key={jogador.id}
+                        type="button"
+                        onClick={() => setSelecionadoId(jogador.id)}
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "52px 1fr 44px 52px 110px 1fr 28px",
+                          gap: 8,
+                          alignItems: "center",
+                          padding: "7px 10px",
+                          borderRadius: 8,
+                          border: ativo ? `1px solid ${TEMA.destaque}` : "1px solid transparent",
+                          background: ativo ? "rgba(250,204,21,0.12)" : "transparent",
+                          color: TEMA.texto,
+                          font: "inherit",
+                          textAlign: "left",
+                          width: "100%",
+                          boxSizing: "border-box",
+                          cursor: "pointer",
+                        }}
+                      >
+                        <span
+                          style={{
+                            background: TEMA.painelClaro,
+                            borderRadius: 5,
+                            padding: "2px 0",
+                            textAlign: "center",
+                            fontWeight: 700,
+                            fontSize: 12,
+                          }}
+                        >
+                          {jogador.posicao}
+                        </span>
+                        <span style={{ fontWeight: ativo ? 700 : 400 }}>
+                          {jogador.nome}
+                          {naEscalacao && <span style={{ color: TEMA.destaque }}> ★</span>}
+                        </span>
+                        <span style={{ textAlign: "right", color: TEMA.destaque, fontWeight: 800 }}>
+                          {ovr}
+                        </span>
+                        <span style={{ textAlign: "right", color: TEMA.textoSecundario }}>
+                          {idade} anos
+                        </span>
+                        <BarraEnergia fadiga={fadiga} />
+                        <span style={{ color: TEMA.textoSecundario, fontSize: 13 }}>
+                          {statusContrato}
+                          {suspensao && (
+                            <span style={{ color: TEMA.erro }}>
+                              {" "}
+                              · Suspenso ({suspensao.jogosRestantes})
+                            </span>
+                          )}
+                          {lesao && (
+                            <span style={{ color: TEMA.erro }}>
+                              {" "}
+                              · Lesão {lesao.gravidade} ({lesao.diasRestantes}d)
+                            </span>
+                          )}
+                        </span>
+                        <span style={{ textAlign: "right", color: TEMA.destaque }}>
+                          {naEscalacao ? "★" : ""}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section style={estiloCard}>
+          {selecionado ? (
+            <>
+              <h2 style={{ margin: 0, fontSize: 20 }}>{selecionado.jogador.nome}</h2>
+              <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
+                {ROTULO_POSICAO[selecionado.jogador.posicao]} · {nomeClube}
+              </p>
+
               <div
                 style={{
-                  display: "grid",
-                  gridTemplateColumns: "48px 1fr 48px 64px 64px 1fr 32px",
-                  gap: 8,
-                  padding: "6px 10px",
-                  borderBottom: "1px solid #4b5563",
-                  opacity: 0.7,
-                  fontSize: 13,
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "baseline",
+                  marginTop: 14,
+                  borderTop: `1px solid ${TEMA.borda}`,
+                  paddingTop: 10,
                 }}
               >
-                <span>Pos</span>
-                <span>Nome</span>
-                <span style={{ textAlign: "right" }}>OVR</span>
-                <span style={{ textAlign: "right" }}>Idade</span>
-                <span>Energia</span>
-                <span>Contrato</span>
-                <span style={{ textAlign: "right" }}>Esc.</span>
+                <span style={{ color: TEMA.textoSecundario, fontWeight: 700 }}>GER</span>
+                <strong style={{ fontSize: 32, color: TEMA.destaque }}>{selecionado.ovr}</strong>
               </div>
-              {grupo.jogadores.map((item) => {
-                const {
-                  jogador,
-                  ovr,
-                  idade,
-                  statusContrato,
-                  naEscalacao,
-                  suspensao,
-                  lesao,
-                  fadiga,
-                } = item;
-                return (
-                  <button
-                    key={jogador.id}
-                    type="button"
-                    disabled={!onSelecionar}
-                    onClick={() => onSelecionar?.(item)}
+
+              <div style={{ marginTop: 8 }}>
+                {[
+                  { rotulo: "Idade", valor: `${selecionado.idade} anos` },
+                  { rotulo: "Contrato", valor: selecionado.statusContrato },
+                  {
+                    rotulo: "Salário",
+                    valor: selecionado.jogador.contrato
+                      ? String(selecionado.jogador.contrato.salario)
+                      : "—",
+                  },
+                ].map((linha) => (
+                  <div
+                    key={linha.rotulo}
                     style={{
-                      display: "grid",
-                      gridTemplateColumns: "48px 1fr 48px 64px 64px 1fr 32px",
-                      gap: 8,
-                      padding: "6px 10px",
-                      borderBottom: "1px solid #374151",
-                      borderTop: "none",
-                      borderLeft: "none",
-                      borderRight: "none",
-                      background: "transparent",
-                      color: "inherit",
-                      font: "inherit",
-                      textAlign: "left",
-                      width: "100%",
-                      boxSizing: "border-box",
-                      cursor: onSelecionar ? "pointer" : "default",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      padding: "5px 0",
+                      borderBottom: `1px solid ${TEMA.borda}`,
+                      fontSize: 14,
                     }}
                   >
-                    <strong>{jogador.posicao}</strong>
-                    <span>{jogador.nome}</span>
-                    <span style={{ textAlign: "right" }}>{ovr}</span>
-                    <span style={{ textAlign: "right" }}>{idade} anos</span>
-                    <span>
-                      <BarraEnergia fadiga={fadiga} />
-                    </span>
-                    <span>
-                      {statusContrato}
-                      {suspensao && (
-                        <span style={{ color: "#f87171" }}>
-                          {" "}
-                          · Suspenso ({suspensao.jogosRestantes} jogo(s))
-                        </span>
-                      )}
-                      {lesao && (
-                        <span style={{ color: "#f87171" }}>
-                          {" "}
-                          · Lesão {lesao.gravidade} (volta em {lesao.diasRestantes}d)
-                        </span>
-                      )}
-                    </span>
-                    <span style={{ textAlign: "right" }}>{naEscalacao ? "★" : ""}</span>
-                  </button>
-                );
-              })}
-            </div>
+                    <span style={{ color: TEMA.textoSecundario }}>{linha.rotulo}</span>
+                    <strong>{linha.valor}</strong>
+                  </div>
+                ))}
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    padding: "5px 0",
+                    borderBottom: `1px solid ${TEMA.borda}`,
+                    fontSize: 14,
+                  }}
+                >
+                  <span style={{ color: TEMA.textoSecundario }}>Energia</span>
+                  <BarraEnergia fadiga={selecionado.fadiga} />
+                </div>
+              </div>
+
+              <h3 style={{ margin: "14px 0 6px", fontSize: 15 }}>📊 Atributos Principais</h3>
+              {linhasDeAtributo(selecionado.jogador).map((atributo) => (
+                <div
+                  key={atributo.rotulo}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    padding: "4px 0",
+                    fontSize: 14,
+                  }}
+                >
+                  <span style={{ color: TEMA.textoSecundario }}>{atributo.rotulo}</span>
+                  <strong>{atributo.valor}</strong>
+                </div>
+              ))}
+
+              {onSelecionar && (
+                <button
+                  type="button"
+                  disabled={ocupado}
+                  onClick={() => onSelecionar(selecionado)}
+                  style={{
+                    ...estiloBotaoDestaque,
+                    width: "100%",
+                    marginTop: 14,
+                    cursor: ocupado ? "wait" : "pointer",
+                  }}
+                >
+                  Ver detalhes ›
+                </button>
+              )}
+            </>
+          ) : (
+            <p style={{ margin: 0, color: TEMA.textoSecundario }}>Nenhum jogador no elenco.</p>
           )}
         </section>
-      ))}
+      </div>
 
       <button
         type="button"
         disabled={ocupado}
         onClick={onVoltar}
-        style={{ padding: "10px 16px", fontSize: 16, cursor: ocupado ? "wait" : "pointer" }}
+        style={{
+          ...estiloBotaoSecundario,
+          cursor: ocupado ? "wait" : "pointer",
+          justifySelf: "start",
+        }}
       >
-        Voltar à tela principal
+        ← Voltar
       </button>
     </div>
   );
