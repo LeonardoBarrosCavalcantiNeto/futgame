@@ -67,7 +67,7 @@ Convenções e estado técnico detalhado: `AGENTS.md`.
 - [ ] 3.1 Propostas da CPU na janela (transferência e empréstimo) + sinalizar vender/emprestar aumenta as chances
 - [ ] 3.2 Valor volátil da proposta (idade, momento atual, tempo de contrato — não só o valor de mercado)
 - [ ] 3.3 Negociação por mensagens com os clubes (contraproposta)
-- [ ] 4 Empréstimos
+- [x] 4 Empréstimos (6/12/24 meses, com opção de compra acertada; devolução no vencimento) — metas de contratação obrigatória ficam para o futuro, ver decisões
 - [ ] 5 Finanças (receitas/despesas por partida, folha salarial)
 - [ ] 6 Patrocínios/premiação
 - [ ] 7 Negociação com IA (contraproposta) — absorvido pelo 3.3
@@ -91,5 +91,6 @@ Convenções e estado técnico detalhado: `AGENTS.md`.
 - **Tática (Marco 3)**: sem tática (equilibrada/normais), resultado **idêntico** ao Marco 2 (provado por calibração). CPU tem IA própria; treinador tem a dele (persistida por clube).
 - **Mercado (Marco 4)**: orçamento inicial por reputação na importação (85≈8,5M, 60≈2,5M, 50≈1M); valor = OVR² × potencial × idade (pico 27) × reputação do vendedor; salário ≈ 1,2% do valor/mês. Janela: 1/jan–31/mar e 1/jul–31/ago.
 - **Mercado estilo FIFA (direção do Leonardo, 14/12/2026)**: por enquanto vale a versão simples (jogador propõe compra pelo valor; vende pelo valor de mercado para o maior orçamento). O destino é: na janela, clubes (CPU) fazem **propostas por jogadores** (transferência ou **empréstimo**); o jogador pode **sinalizar vender/emprestar** alguém, aumentando a chance de propostas; o **valor da proposta é volátil** (idade, momento atual — forma/minutagem — e tempo de contrato restantes, não só o valor de mercado); e a **negociação é por mensagens** com os clubes (contraproposta). Passos futuros: 3.1/3.2/3.3 acima (+ empréstimos no passo 4).
+- **Empréstimos (Marco 4, passo 4)**: durações 6/12/24 meses; empréstimo **com opção de compra** (valor acertado na hora; no fim, o destino decide comprar pelo valor ou devolver). Durante o empréstimo, o contrato ativo é o do destino. **Decisão futura (não implementar agora)**: metas de contratação/renovação como na vida real — jogadores contratados obrigatoriamente após bater metas do contrato (ex.: nº de jogos/gols). Fica registrado para quando o sistema de metas existir.
 - **Copa (Marco 4, simplificação aprovada e depois adiada)**: Série B joga a 1ª fase (jogo único), Série A entra nas oitavas — **ver pendência acima** antes de mexer de novo.
 - **Visual (Marco 4)**: preto/amarelo (fundo `#0a0a0a`, destaque `#facc15`) em `src/ui/tema.ts`; topo com abas em `src/ui/TopoNavegacao.tsx`; listas longas sempre com rolagem interna limitada à altura da tela (`estiloListaRolavel`, 58vh ou teto por tela).
