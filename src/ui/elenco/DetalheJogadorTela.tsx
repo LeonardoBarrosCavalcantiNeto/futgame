@@ -15,6 +15,12 @@ interface DetalheJogadorTelaProps {
   onVoltar: () => void;
   /** Vende o jogador para a CPU pelo valor de mercado. */
   onVender?: () => void;
+  /** Empresta o jogador para a CPU (duração/opção escolhidas na tela). */
+  onEmprestar?: (dados: {
+    meses: 6 | 12 | 24;
+    opcaoDeCompra: boolean;
+    valorOpcao: number | null;
+  }) => void;
 }
 
 const estiloLinhaRotuloValor: CSSProperties = {
@@ -34,8 +40,12 @@ export function DetalheJogadorTela({
   erro,
   onVoltar,
   onVender,
+  onEmprestar,
 }: DetalheJogadorTelaProps) {
   const [confirmandoVenda, setConfirmandoVenda] = useState(false);
+  const [emprestimoAberto, setEmprestimoAberto] = useState(false);
+  const [meses, setMeses] = useState<6 | 12 | 24>(12);
+  const [comOpcao, setComOpcao] = useState(false);
   return (
     <div style={{ maxWidth: 720, margin: "0 auto", display: "grid", gap: 16 }}>
       <header>
@@ -125,7 +135,74 @@ export function DetalheJogadorTela({
         ))}
       </section>
 
+      {onEmprestar && emprestimoAberto && (
+        <div
+          style={{
+            border: "1px solid #4b5563",
+            borderRadius: 8,
+            padding: 12,
+            display: "grid",
+            gap: 8,
+          }}
+        >
+          <strong>Emprestar este jogador</strong>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {([6, 12, 24] as const).map((duracao) => (
+              <button
+                key={duracao}
+                type="button"
+                disabled={ocupado}
+                onClick={() => setMeses(duracao)}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 8,
+                  border: `1px solid ${duracao === meses ? "#2563eb" : "#4b5563"}`,
+                  background: duracao === meses ? "#2563eb" : "transparent",
+                  color: "#e5e7eb",
+                  cursor: "pointer",
+                }}
+              >
+                {duracao} meses
+              </button>
+            ))}
+          </div>
+          <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <input
+              type="checkbox"
+              checked={comOpcao}
+              disabled={ocupado}
+              onChange={(e) => setComOpcao(e.target.checked)}
+            />
+            Com opção de compra ({detalhe.valorDeMercado.toLocaleString("pt-BR")})
+          </label>
+          <button
+            type="button"
+            disabled={ocupado}
+            onClick={() =>
+              onEmprestar({
+                meses,
+                opcaoDeCompra: comOpcao,
+                valorOpcao: comOpcao ? detalhe.valorDeMercado : null,
+              })
+            }
+            style={{ padding: "8px 14px", cursor: ocupado ? "wait" : "pointer" }}
+          >
+            Confirmar empréstimo ({meses} meses)
+          </button>
+        </div>
+      )}
+
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {onEmprestar && !emprestimoAberto && (
+          <button
+            type="button"
+            disabled={ocupado}
+            onClick={() => setEmprestimoAberto(true)}
+            style={{ padding: "10px 16px", fontSize: 16, cursor: ocupado ? "wait" : "pointer" }}
+          >
+            Emprestar jogador
+          </button>
+        )}
         <button
           type="button"
           disabled={ocupado}

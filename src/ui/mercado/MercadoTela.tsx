@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { Jogador } from "../../core/modelos/jogador";
 import { calcularOvr } from "../../core/ovr/calcular-ovr";
+import { DURACOES_DE_EMPRESTIMO, type DuracaoEmprestimo } from "../../core/mercado/emprestimo";
+import { salarioSugerido } from "../../core/mercado/valor-jogador";
 import { idadeNaData } from "../../core/mercado/valor-jogador";
 import { estiloBotaoDestaque, estiloCard, estiloListaRolavel, formatarMoeda, TEMA } from "../tema";
 
@@ -22,6 +24,12 @@ interface MercadoTelaProps {
   erro: string | null;
   onVoltar: () => void;
   onContratar: (jogadorId: number, valor: number) => void;
+  onEmprestar?: (dados: {
+    jogadorId: number;
+    meses: DuracaoEmprestimo;
+    opcaoDeCompra: boolean;
+    valorOpcao: number | null;
+  }) => void;
 }
 
 /**
@@ -39,9 +47,13 @@ export function MercadoTela({
   erro,
   onVoltar,
   onContratar,
+  onEmprestar,
 }: MercadoTelaProps) {
   const [selecionadoId, setSelecionadoId] = useState<number | null>(null);
   const [proposta, setProposta] = useState("");
+  const [meses, setMeses] = useState<DuracaoEmprestimo>(12);
+  const [comOpcao, setComOpcao] = useState(false);
+  const [valorOpcao, setValorOpcao] = useState("");
 
   const selecionado = jogadores.find((j) => j.jogador.id === selecionadoId) ?? null;
   const valorProposta = Number(proposta || selecionado?.valor || 0);
@@ -56,7 +68,17 @@ export function MercadoTela({
   function selecionar(item: JogadorDoMercado) {
     setSelecionadoId(item.jogador.id);
     setProposta(String(item.valor));
+    setComOpcao(false);
+    setValorOpcao(String(item.valor));
   }
+
+  const valorOpcaoNumerico = Number(valorOpcao);
+  const podeEmprestar =
+    janelaAberta &&
+    selecionado !== null &&
+    (!comOpcao || (Number.isFinite(valorOpcaoNumerico) && valorOpcaoNumerico >= 0)) &&
+    !ocupado &&
+    onEmprestar !== undefined;
 
   return (
     <div style={{ display: "grid", gap: 16, padding: "16px 20px" }}>
@@ -217,6 +239,92 @@ export function MercadoTela({
               >
                 📋 Fazer Proposta
               </button>
+
+              {onEmprestar && (
+                <div
+                  style={{
+                    display: "grid",
+                    gap: 8,
+                    borderTop: `1px solid ${TEMA.borda}`,
+                    paddingTop: 10,
+                  }}
+                >
+                  <strong style={{ fontSize: 14 }}>Empréstimo</strong>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {DURACOES_DE_EMPRESTIMO.map((duracao) => (
+                      <button
+                        key={duracao}
+                        type="button"
+                        disabled={ocupado}
+                        onClick={() => setMeses(duracao)}
+                        style={{
+                          padding: "6px 12px",
+                          borderRadius: 8,
+                          border: `1px solid ${duracao === meses ? TEMA.destaque : TEMA.borda}`,
+                          background: duracao === meses ? TEMA.destaque : "transparent",
+                          color: duracao === meses ? TEMA.destaqueTexto : TEMA.textoSecundario,
+                          fontWeight: duracao === meses ? 700 : 500,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {duracao} meses
+                      </button>
+                    ))}
+                  </div>
+                  <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>
+                    <input
+                      type="checkbox"
+                      checked={comOpcao}
+                      disabled={ocupado}
+                      onChange={(e) => setComOpcao(e.target.checked)}
+                    />
+                    Com opção de compra
+                  </label>
+                  {comOpcao && (
+                    <label
+                      style={{ display: "grid", gap: 4, fontSize: 13, color: TEMA.textoSecundario }}
+                    >
+                      Valor da opção (sugerido: {formatarMoeda(selecionado.valor)})
+                      <input
+                        type="number"
+                        value={valorOpcao}
+                        min={0}
+                        disabled={ocupado}
+                        onChange={(e) => setValorOpcao(e.target.value)}
+                        style={{
+                          padding: "8px 10px",
+                          borderRadius: 8,
+                          border: `1px solid ${TEMA.borda}`,
+                          background: TEMA.painelClaro,
+                          color: TEMA.texto,
+                        }}
+                      />
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    disabled={!podeEmprestar}
+                    onClick={() =>
+                      onEmprestar({
+                        jogadorId: selecionado.jogador.id,
+                        meses,
+                        opcaoDeCompra: comOpcao,
+                        valorOpcao: comOpcao ? valorOpcaoNumerico : null,
+                      })
+                    }
+                    style={{
+                      ...estiloBotaoDestaque,
+                      opacity: podeEmprestar ? 1 : 0.5,
+                      cursor: podeEmprestar ? "pointer" : "not-allowed",
+                    }}
+                  >
+                    Emprestar por {meses} meses
+                  </button>
+                  <p style={{ margin: 0, color: TEMA.textoSecundario, fontSize: 12 }}>
+                    Salário no empréstimo: {formatarMoeda(salarioSugerido(selecionado.valor))}/mês
+                  </p>
+                </div>
+              )}
             </div>
           )}
         </aside>

@@ -47,6 +47,7 @@ import { SelecaoClube } from "./ui/selecao/SelecaoClube";
 import { MercadoTela, type JogadorDoMercado } from "./ui/mercado/MercadoTela";
 import { valorDeMercado, salarioSugerido } from "./core/mercado/valor-jogador";
 import { fecharContratacao, valorAtualDoJogador, venderJogador } from "./data/servico-mercado";
+import { emprestarJogador } from "./data/servico-emprestimo";
 import { janelaDeTransferenciasAberta } from "./core/calendario/calendario-temporada";
 
 const SLOT_MARCO_1 = 1;
@@ -448,6 +449,80 @@ function App() {
     }
   }
 
+  /** Empresta um jogador do mercado para o meu clube (salário sugerido pelo valor). */
+  async function emprestarDoMercado(dados: {
+    jogadorId: number;
+    meses: 6 | 12 | 24;
+    opcaoDeCompra: boolean;
+    valorOpcao: number | null;
+  }) {
+    if (!carreira) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const banco = await getDb();
+      const atual = await valorAtualDoJogador(banco, dados.jogadorId, carreira.save.dataJogo);
+      if (!atual) throw new Error("Jogador não está disponível no mercado.");
+      await emprestarJogador(banco, carreira.temporadas, {
+        jogadorId: dados.jogadorId,
+        clubeOrigemId: atual.clubeId,
+        clubeDestinoId: carreira.clubeId,
+        meses: dados.meses,
+        opcaoDeCompra: dados.opcaoDeCompra,
+        valorOpcao: dados.valorOpcao,
+        salario: salarioSugerido(atual.valor),
+        dataInicio: carreira.save.dataJogo,
+      });
+      await abrirMercado();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  /** Empresta o jogador selecionado para a CPU (maior orçamento). */
+  async function emprestarSelecionado(dados: {
+    meses: 6 | 12 | 24;
+    opcaoDeCompra: boolean;
+    valorOpcao: number | null;
+  }) {
+    if (!carreira || !jogadorSelecionado) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const banco = await getDb();
+      const clubes = await clubeRepositorio.listar();
+      const destino = clubes
+        .filter((c) => c.id !== carreira.clubeId)
+        .sort((a, b) => b.orcamentoTransferencias - a.orcamentoTransferencias)[0];
+      if (!destino) throw new Error("Nenhum clube para emprestar.");
+      const valor = dados.valorOpcao ?? detalheValorMercado(jogadorSelecionado.jogador);
+      await emprestarJogador(banco, carreira.temporadas, {
+        jogadorId: jogadorSelecionado.jogador.id,
+        clubeOrigemId: carreira.clubeId,
+        clubeDestinoId: destino.id,
+        meses: dados.meses,
+        opcaoDeCompra: dados.opcaoDeCompra,
+        valorOpcao: dados.valorOpcao,
+        salario: salarioSugerido(dados.valorOpcao ?? valor),
+        dataInicio: carreira.save.dataJogo,
+      });
+      setEscalacao(null);
+      setJogadorSelecionado(null);
+      setTela("elenco");
+      await abrirElenco();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  function detalheValorMercado(jogador: Jogador): number {
+    return valorDeMercado(jogador, reputacaoDoClube, carreira?.save.dataJogo ?? "2027-01-01");
+  }
+
   /** Vende o jogador selecionado para a CPU pelo valor de mercado atual. */
   async function venderSelecionado() {
     if (!carreira || !jogadorSelecionado) return;
@@ -653,6 +728,9 @@ function App() {
             onContratar={(jogadorId, valor) => {
               void contratarJogador(jogadorId, valor);
             }}
+            onEmprestar={(dados) => {
+              void emprestarDoMercado(dados);
+            }}
           />
         ) : tela === "detalhe" && jogadorSelecionado ? (
           <DetalheJogadorTela
@@ -672,6 +750,9 @@ function App() {
             onVoltar={() => setTela("elenco")}
             onVender={() => {
               void venderSelecionado();
+            }}
+            onEmprestar={(dados) => {
+              void emprestarSelecionado(dados);
             }}
           />
         ) : (
