@@ -3,6 +3,10 @@ import {
   bilheteriaDoJogo,
   CUSTO_FIXO_PARTIDA,
   mesesEncerradosEntre,
+  patrocinioMensal,
+  PREMIO_CAMPEAO_COPA,
+  premiacaoDaCopa,
+  premiacaoDeLiga,
   premiacaoDoResultado,
 } from "./receitas";
 
@@ -17,6 +21,20 @@ describe("receitas de partida", () => {
     expect(mesesEncerradosEntre("2027-01-15", "2027-02-01")).toEqual(["2027-01"]);
     expect(mesesEncerradosEntre("2027-01-15", "2027-03-02")).toEqual(["2027-01", "2027-02"]);
     expect(mesesEncerradosEntre("2027-12-31", "2028-01-01")).toEqual(["2027-12"]);
+  });
+
+  it("patrocínio mensal cresce com a reputação", () => {
+    expect(patrocinioMensal(85)).toBeGreaterThan(patrocinioMensal(55));
+    expect(patrocinioMensal(50)).toBe(50000);
+  });
+
+  it("premiação de liga e da Copa (campeão cheio, vice metade)", () => {
+    expect(premiacaoDeLiga(1, 1)).toBe(2000000);
+    expect(premiacaoDeLiga(1, 2)).toBe(1000000);
+    expect(premiacaoDeLiga(2, 1)).toBe(800000);
+    expect(premiacaoDeLiga(1, 3)).toBe(0);
+    expect(premiacaoDaCopa(true)).toBe(PREMIO_CAMPEAO_COPA);
+    expect(premiacaoDaCopa(false)).toBe(Math.round(PREMIO_CAMPEAO_COPA / 2));
   });
 
   it("premiação por resultado", () => {

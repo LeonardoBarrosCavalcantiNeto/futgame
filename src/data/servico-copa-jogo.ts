@@ -15,7 +15,8 @@ import { criarPartidaRepositorio } from "./repositorios/partida-repositorio";
 import { atualizarStatusDaTemporada } from "./servico-rodada";
 import type { RepositoriosDaTemporada } from "./servico-temporada";
 import { resultadoParaGravar } from "../engine/eventos-para-gravar";
-import { lancarFinancasDaPartida } from "./servico-financas";
+import { premiacaoDaCopa } from "../core/financas/receitas";
+import { lancarFinancasDaPartida, lancarPremiacao } from "./servico-financas";
 import { escalacaoDaCPU } from "../engine/ia-tatica";
 
 /**
@@ -48,6 +49,8 @@ export async function jogarFaseDaCopa(
   }
 
   const vencedores: number[] = [];
+  const perdedores: number[] = [];
+  let dataDaFinal: string | null = null;
   for (const jogos of grupos.values()) {
     const resultados: ResultadoDeJogo[] = [];
     let pendenteDoTreinador = false;
@@ -111,13 +114,37 @@ export async function jogarFaseDaCopa(
       new Aleatorio(seedBase + primeiro.mandanteId * 31 + primeiro.visitanteId),
     );
     vencedores.push(vencedor);
+    perdedores.push(vencedor === primeiro.mandanteId ? primeiro.visitanteId : primeiro.mandanteId);
+    if (fase === "final") dataDaFinal = jogos[0]?.data ?? dataDaFinal;
   }
 
   await atualizarStatusDaTemporada(repositorios, temporadaId);
 
   const proxima = proximaFase(fase);
   if (proxima === "campeao") {
-    return { vencedores, campeao: vencedores[0] ?? null };
+    const campeao = vencedores[0] ?? null;
+    const vice = perdedores[0];
+    if (campeao !== null && dataDaFinal) {
+      const banco = await obterBanco();
+      const ano = Number(dataDaFinal.slice(0, 4));
+      await lancarPremiacao(
+        banco,
+        campeao,
+        dataDaFinal,
+        premiacaoDaCopa(true),
+        `Premiação de campeão da Copa ${ano}`,
+      );
+      if (vice !== undefined) {
+        await lancarPremiacao(
+          banco,
+          vice,
+          dataDaFinal,
+          premiacaoDaCopa(false),
+          `Premiação de vice-campeão da Copa ${ano}`,
+        );
+      }
+    }
+    return { vencedores, campeao };
   }
 
   if (vencedores.length > 0 && vencedores.length === grupos.size) {

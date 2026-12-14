@@ -34,6 +34,33 @@ export function mesesEncerradosEntre(dataAnterior: string, dataNova: string): st
   return meses;
 }
 
+/** Patrocínio mensal base (reputação 50 ≈ 50 mil/mês). */
+const PATROCINIO_BASE = 50000;
+
+/** Patrocínio mensal de um clube, pela reputação (85 ≈ 71 mil, 50 = 50 mil). */
+export function patrocinioMensal(reputacao: number): number {
+  const fator = 1 + (reputacao - 50) * 0.012;
+  return Math.round((PATROCINIO_BASE * Math.max(0.4, fator)) / 1000) * 1000;
+}
+
+/** Prêmios de fim de temporada. Vice = metade do campeão. */
+export const PREMIO_CAMPEAO_SERIE_A = 2000000;
+export const PREMIO_CAMPEAO_SERIE_B = 800000;
+export const PREMIO_CAMPEAO_COPA = 1500000;
+
+/** Premiação de liga por nível da competição e posição final (1º/2º; resto = 0). */
+export function premiacaoDeLiga(nivel: number, posicao: number): number {
+  const base = nivel <= 1 ? PREMIO_CAMPEAO_SERIE_A : PREMIO_CAMPEAO_SERIE_B;
+  if (posicao === 1) return base;
+  if (posicao === 2) return Math.round(base / 2);
+  return 0;
+}
+
+/** Premiação da Copa: campeão cheio, vice metade. */
+export function premiacaoDaCopa(ehCampeao: boolean): number {
+  return ehCampeao ? PREMIO_CAMPEAO_COPA : Math.round(PREMIO_CAMPEAO_COPA / 2);
+}
+
 /** Premiação do clube pelo resultado de um jogo (vitória/empate/derrota). */
 export function premiacaoDoResultado(golsDoClube: number, golsDoAdversario: number): number {
   if (golsDoClube > golsDoAdversario) return PREMIO_VITORIA;

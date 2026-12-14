@@ -1,6 +1,7 @@
 import {
   bilheteriaDoJogo,
   CUSTO_FIXO_PARTIDA,
+  patrocinioMensal,
   premiacaoDoResultado,
 } from "../core/financas/receitas";
 import type { Banco } from "./banco";
@@ -102,8 +103,66 @@ export async function lancarFolhaSalarial(
   return folha;
 }
 
-/** Lança a folha de cada mês encerrado para cada clube informado. */
-export async function lancarFolhasDosMesesEncerrados(
+/**
+ * Lança o patrocínio mensal de um clube (pela reputação, receita).
+ * Idempotente por mês: se já houver patrocínio daquele mês, não lança de novo.
+ */
+export async function lancarPatrocinioMensal(
+  banco: Banco,
+  clubeId: number,
+  data: string,
+): Promise<number> {
+  const clube = await clubeRepositorio.buscarPorId(clubeId, banco);
+  const valor = patrocinioMensal(clube?.reputacao ?? 50);
+  const descricao = `Patrocínio de ${data.slice(0, 7)}`;
+  const financas = criarFinancaRepositorio(async () => banco);
+  const existentes = await financas.listarDoClube(clubeId);
+  if (existentes.some((l) => l.categoria === "PATROCINIO" && l.descricao === descricao)) {
+    return valor;
+  }
+  await financas.lancar({
+    clubeId,
+    data,
+    tipo: "RECEITA",
+    categoria: "PATROCINIO",
+    valor,
+    descricao,
+  });
+  return valor;
+}
+
+/**
+ * Lança uma premiação de título (liga/Copa) para um clube. Idempotente pela
+ * descrição: a virada/final pode ser reprocessada sem pagar de novo.
+ */
+export async function lancarPremiacao(
+  banco: Banco,
+  clubeId: number,
+  data: string,
+  valor: number,
+  descricao: string,
+): Promise<void> {
+  if (valor <= 0) return;
+  const financas = criarFinancaRepositorio(async () => banco);
+  const existentes = await financas.listarDoClube(clubeId);
+  if (existentes.some((l) => l.categoria === "PREMIACAO" && l.descricao === descricao)) {
+    return;
+  }
+  await financas.lancar({
+    clubeId,
+    data,
+    tipo: "RECEITA",
+    categoria: "PREMIACAO",
+    valor,
+    descricao,
+  });
+}
+
+/**
+ * Ao cruzar a virada de mês: lança folha salarial **e** patrocínio de cada mês
+ * encerrado para cada clube informado (os dois são mensais e idempotentes).
+ */
+export async function lancarFechamentoMensalDosMesesEncerrados(
   banco: Banco,
   clubeIds: readonly number[],
   meses: readonly string[],
@@ -111,6 +170,7 @@ export async function lancarFolhasDosMesesEncerrados(
   for (const mes of meses) {
     for (const clubeId of clubeIds) {
       await lancarFolhaSalarial(banco, clubeId, `${mes}-28`);
+      await lancarPatrocinioMensal(banco, clubeId, `${mes}-28`);
     }
   }
 }

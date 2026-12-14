@@ -6,6 +6,8 @@ import { atualizarDesenvolvimentoDaTemporada } from "./desenvolvimento";
 import type { RepositoriosDaTemporada, TemporadaIniciada } from "./servico-temporada";
 import { iniciarTemporada } from "./servico-temporada";
 import { abrirCopaDoAno } from "./servico-copa";
+import { premiacaoDeLiga } from "../core/financas/receitas";
+import { lancarPremiacao } from "./servico-financas";
 
 export interface ResultadoDaVirada {
   /** Ano da temporada que acabou. */
@@ -78,6 +80,23 @@ export async function virarTemporada(
   const movimentacoes = calcularMovimentacoes(classificacoes);
 
   const banco = await obterBanco();
+
+  // Premiação dos dois primeiros de cada liga (campeão cheio, vice metade).
+  // Antes de iniciarTemporada: se a virada for retomada pelo caminho jaViradas,
+  // o prêmio já foi pago — e a guarda por descrição impede duplicidade.
+  for (const { competicao, classificacao } of classificacoes) {
+    for (const linha of classificacao.slice(0, 2)) {
+      const valor = premiacaoDeLiga(competicao.nivel ?? 99, linha.posicao);
+      const titulo = linha.posicao === 1 ? "campeão" : "vice-campeão";
+      await lancarPremiacao(
+        banco,
+        linha.clubeId,
+        dataAtual,
+        valor,
+        `Premiação de ${titulo} da ${competicao.nome} ${anoAnterior}`,
+      );
+    }
+  }
 
   // Evolução/declínio pelo ano que acabou (minutagem dos eventos da temporada).
   const clubeIds: number[] = [];

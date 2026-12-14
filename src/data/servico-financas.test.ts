@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { criarBancoDeTeste } from "./banco-de-teste";
-import { lancarFinancasDaPartida, lancarFolhaSalarial } from "./servico-financas";
+import {
+  lancarFinancasDaPartida,
+  lancarFolhaSalarial,
+  lancarPatrocinioMensal,
+  lancarPremiacao,
+} from "./servico-financas";
 import { criarFinancaRepositorio } from "./repositorios/financa-repositorio";
 import { criarContratoRepositorio } from "./repositorios/contrato-repositorio";
 import type { Partida } from "../core/modelos/partida";
@@ -80,5 +85,24 @@ describe("finanças por partida", () => {
       (l) => l.categoria === "SALARIO",
     );
     expect(folhas).toHaveLength(1);
+  });
+
+  it("patrocínio do mesmo mês não lança duas vezes; premiação idempotente", async () => {
+    const { banco, mandanteId } = await preparar();
+    const financas = criarFinancaRepositorio(async () => banco);
+
+    const valor = await lancarPatrocinioMensal(banco, mandanteId, "2027-04-28");
+    expect(valor).toBeGreaterThan(0);
+    await lancarPatrocinioMensal(banco, mandanteId, "2027-04-30");
+    await lancarPremiacao(banco, mandanteId, "2027-12-31", 2000000, "Premiação de campeão");
+    await lancarPremiacao(banco, mandanteId, "2027-12-31", 2000000, "Premiação de campeão");
+
+    const lancamentos = await financas.listarDoClube(mandanteId);
+    expect(lancamentos.filter((l) => l.categoria === "PATROCINIO")).toHaveLength(1);
+    expect(
+      lancamentos.filter(
+        (l) => l.categoria === "PREMIACAO" && l.descricao === "Premiação de campeão",
+      ),
+    ).toHaveLength(1);
   });
 });
