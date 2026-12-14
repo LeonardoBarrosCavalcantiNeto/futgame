@@ -46,7 +46,7 @@ import { TelaPrincipal, type LinhaResumoClassificacao } from "./ui/principal/Tel
 import { SelecaoClube } from "./ui/selecao/SelecaoClube";
 import { MercadoTela, type JogadorDoMercado } from "./ui/mercado/MercadoTela";
 import { valorDeMercado, salarioSugerido } from "./core/mercado/valor-jogador";
-import { fecharContratacao, valorAtualDoJogador } from "./data/servico-mercado";
+import { fecharContratacao, valorAtualDoJogador, venderJogador } from "./data/servico-mercado";
 import { janelaDeTransferenciasAberta } from "./core/calendario/calendario-temporada";
 
 const SLOT_MARCO_1 = 1;
@@ -55,6 +55,7 @@ const validacao = validarPack(JSON.stringify(packDesenvolvimento));
 function App() {
   const [carreira, setCarreira] = useState<Carreira | null>(null);
   const [nomeClube, setNomeClube] = useState("");
+  const [reputacaoDoClube, setReputacaoDoClube] = useState(50);
   const [nomesDosClubes, setNomesDosClubes] = useState<ReadonlyMap<number, string>>(new Map());
   const [partidaPendente, setPartidaPendente] = useState<Partida | null>(null);
   const [ultimoAvanco, setUltimoAvanco] = useState<ResultadoDoAvanco | null>(null);
@@ -109,6 +110,7 @@ function App() {
     const nomes = new Map(clubes.map((clube) => [clube.id, clube.nome]));
     setNomesDosClubes(nomes);
     setNomeClube(nomes.get(daCarreira.clubeId) ?? "");
+    setReputacaoDoClube(clubes.find((clube) => clube.id === daCarreira.clubeId)?.reputacao ?? 50);
     setPartidaPendente(await partidaPendenteDaCarreira(daCarreira));
 
     // Resumo da classificação da minha liga (topo da tela principal).
@@ -446,6 +448,37 @@ function App() {
     }
   }
 
+  /** Vende o jogador selecionado para a CPU pelo valor de mercado atual. */
+  async function venderSelecionado() {
+    if (!carreira || !jogadorSelecionado) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const banco = await getDb();
+      const valor = jogadorSelecionado.jogador
+        ? ((await valorAtualDoJogador(banco, jogadorSelecionado.jogador.id, carreira.save.dataJogo))
+            ?.valor ?? 0)
+        : 0;
+      if (valor <= 0) throw new Error("Jogador sem valor de mercado.");
+      await venderJogador(banco, carreira.temporadas, {
+        jogadorId: jogadorSelecionado.jogador.id,
+        clubeVendedorId: carreira.clubeId,
+        valor,
+        salario: salarioSugerido(valor),
+        dataInicio: carreira.save.dataJogo,
+        dataFim: `${Number(carreira.save.dataJogo.slice(0, 4)) + 2}-12-31`,
+      });
+      setEscalacao(null);
+      setJogadorSelecionado(null);
+      setTela("elenco");
+      await abrirElenco();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   async function jogar() {
     if (!carreira) return;
     if (!partidaPendente) {
@@ -630,12 +663,16 @@ function App() {
               jogadorSelecionado.suspensao,
               jogadorSelecionado.lesao,
               jogadorSelecionado.fadiga,
+              reputacaoDoClube,
             )}
             naEscalacao={jogadorSelecionado.naEscalacao}
             nomeClube={nomeClube}
             ocupado={ocupado}
             erro={erro}
             onVoltar={() => setTela("elenco")}
+            onVender={() => {
+              void venderSelecionado();
+            }}
           />
         ) : (
           <TelaPrincipal

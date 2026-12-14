@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import type { Jogador } from "../../core/modelos/jogador";
 import { formatarData } from "../principal/formatacao";
 import { BarraEnergia } from "./BarraEnergia";
@@ -13,6 +13,8 @@ interface DetalheJogadorTelaProps {
   ocupado: boolean;
   erro: string | null;
   onVoltar: () => void;
+  /** Vende o jogador para a CPU pelo valor de mercado. */
+  onVender?: () => void;
 }
 
 const estiloLinhaRotuloValor: CSSProperties = {
@@ -31,7 +33,9 @@ export function DetalheJogadorTela({
   ocupado,
   erro,
   onVoltar,
+  onVender,
 }: DetalheJogadorTelaProps) {
+  const [confirmandoVenda, setConfirmandoVenda] = useState(false);
   return (
     <div style={{ maxWidth: 720, margin: "0 auto", display: "grid", gap: 16 }}>
       <header>
@@ -72,6 +76,10 @@ export function DetalheJogadorTela({
               ? `${detalhe.statusContrato} · salário ${jogador.contrato.salario}`
               : detalhe.statusContrato}
           </span>
+        </div>
+        <div style={estiloLinhaRotuloValor}>
+          <span>Valor de mercado</span>
+          <strong>{detalhe.valorDeMercado.toLocaleString("pt-BR")}</strong>
         </div>
         <div style={estiloLinhaRotuloValor}>
           <span>Escalação</span>
@@ -117,14 +125,39 @@ export function DetalheJogadorTela({
         ))}
       </section>
 
-      <button
-        type="button"
-        disabled={ocupado}
-        onClick={onVoltar}
-        style={{ padding: "10px 16px", fontSize: 16, cursor: ocupado ? "wait" : "pointer" }}
-      >
-        Voltar ao elenco
-      </button>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <button
+          type="button"
+          disabled={ocupado}
+          onClick={onVoltar}
+          style={{ padding: "10px 16px", fontSize: 16, cursor: ocupado ? "wait" : "pointer" }}
+        >
+          Voltar ao elenco
+        </button>
+        {onVender && (
+          <button
+            type="button"
+            disabled={ocupado}
+            onClick={() => {
+              if (confirmandoVenda) onVender();
+              else setConfirmandoVenda(true);
+            }}
+            style={{
+              padding: "10px 16px",
+              fontSize: 16,
+              background: confirmandoVenda ? "#b91c1c" : "transparent",
+              color: confirmandoVenda ? "#fff" : "#f87171",
+              border: "1px solid #f87171",
+              borderRadius: 8,
+              cursor: ocupado ? "wait" : "pointer",
+            }}
+          >
+            {confirmandoVenda
+              ? `Confirmar venda por ${detalhe.valorDeMercado.toLocaleString("pt-BR")}`
+              : "Vender jogador"}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

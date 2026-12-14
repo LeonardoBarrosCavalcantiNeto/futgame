@@ -9,6 +9,18 @@ import { criarContratoRepositorio } from "./repositorios/contrato-repositorio";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
 import type { TemporadaIniciada } from "./servico-temporada";
 
+/** Escolhe, entre os clubes informados, quem pode pagar `valor` (maior orçamento primeiro). */
+export function escolherComprador(
+  clubes: readonly { id: number; orcamentoTransferencias: number }[],
+  valor: number,
+  clubeVendedorId: number,
+): number | null {
+  const candidatos = clubes
+    .filter((clube) => clube.id !== clubeVendedorId && clube.orcamentoTransferencias >= valor)
+    .sort((a, b) => b.orcamentoTransferencias - a.orcamentoTransferencias);
+  return candidatos[0]?.id ?? null;
+}
+
 export interface ResultadoContratacao {
   jogadorId: number;
   clubeCompradorId: number;
@@ -103,6 +115,46 @@ export async function fecharContratacao(
     salario: dados.salario,
     contratoId,
   };
+}
+
+/**
+ * Vende um jogador do seu clube para a CPU: escolhe o clube com maior orçamento
+ * que paga o valor pedido, transfere o contrato e movimenta orçamentos/finanças.
+ * Sem comprador com saldo, lança erro sem mexer em nada.
+ */
+export async function venderJogador(
+  banco: Banco,
+  temporadas: readonly TemporadaIniciada[],
+  dados: {
+    jogadorId: number;
+    clubeVendedorId: number;
+    valor: number;
+    salario: number;
+    dataInicio: string;
+    dataFim: string;
+  },
+): Promise<ResultadoContratacao> {
+  const contratos = criarContratoRepositorio(async () => banco);
+  const atual = await contratos.buscarAtivoDoJogador(dados.jogadorId);
+  if (!atual) throw new Error("Jogador sem contrato ativo para vender.");
+  if (atual.clubeId !== dados.clubeVendedorId) {
+    throw new Error("O jogador não pertence ao seu clube.");
+  }
+
+  const clubes = await clubeRepositorio.listar();
+  const compradorId = escolherComprador(clubes, dados.valor, dados.clubeVendedorId);
+  if (compradorId === null) {
+    throw new Error("Nenhum clube tem orçamento para pagar esse valor.");
+  }
+
+  return fecharContratacao(banco, temporadas, {
+    jogadorId: dados.jogadorId,
+    clubeCompradorId: compradorId,
+    valor: dados.valor,
+    salario: dados.salario,
+    dataInicio: dados.dataInicio,
+    dataFim: dados.dataFim,
+  });
 }
 
 /** Valor atual de mercado de um jogador (pela reputação do clube dono). */

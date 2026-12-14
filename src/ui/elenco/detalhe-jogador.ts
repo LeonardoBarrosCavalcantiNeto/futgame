@@ -1,5 +1,6 @@
 import type { AtributosGoleiro, AtributosLinha, Jogador, Pe } from "../../core/modelos/jogador";
 import { calcularOvr } from "../../core/ovr/calcular-ovr";
+import { valorDeMercado as calcularValorDeMercado } from "../../core/mercado/valor-jogador";
 import { calcularIdade, statusDoContrato } from "./elenco";
 
 export interface LinhaAtributo {
@@ -18,6 +19,8 @@ export interface DetalheJogador {
   lesao: { gravidade: string; voltaEm: string; diasRestantes: number } | null;
   /** Fadiga atual (0 descansado – 100 exausto). */
   fadiga: number;
+  /** Valor de mercado atual (para a venda). */
+  valorDeMercado: number;
   /** Atributos na ordem de exibição (linha ou goleiro, conforme a posição). */
   atributos: LinhaAtributo[];
 }
@@ -58,6 +61,7 @@ export function montarDetalhe(
   suspensao: { jogosRestantes: number; motivo: string } | null = null,
   lesao: { gravidade: string; voltaEm: string; diasRestantes: number } | null = null,
   fadiga = 0,
+  reputacaoDoClube = 50,
 ): DetalheJogador {
   const atributos: LinhaAtributo[] =
     jogador.posicao === "GOL"
@@ -78,6 +82,7 @@ export function montarDetalhe(
     suspensao,
     lesao,
     fadiga,
+    valorDeMercado: calcularValorDeMercado(jogador, reputacaoDoClube, dataReferencia),
     atributos,
   };
 }
