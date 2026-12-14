@@ -32,7 +32,6 @@ export async function emprestarJogador(
     dataInicio: string;
   },
 ): Promise<{ emprestimoId: number; dataFim: string }> {
-  validarEmprestimo(dados.meses, dados.opcaoDeCompra, dados.valorOpcao);
   const calendario = temporadas[0]?.calendario as CalendarioTemporada | undefined;
   if (!calendario) throw new Error("Não há temporada em andamento para emprestar.");
   if (!janelaDeTransferenciasAberta(calendario, dados.dataInicio)) {
@@ -51,6 +50,13 @@ export async function emprestarJogador(
   if (await emprestimos.buscarAtivoDoJogador(dados.jogadorId)) {
     throw new Error("O jogador já está emprestado.");
   }
+  validarEmprestimo(
+    dados.meses,
+    dados.opcaoDeCompra,
+    dados.valorOpcao,
+    dados.dataInicio,
+    contratoAnterior.dataFim,
+  );
 
   const emprestimoId = await emprestimos.criarEmprestimo({
     jogadorId: dados.jogadorId,

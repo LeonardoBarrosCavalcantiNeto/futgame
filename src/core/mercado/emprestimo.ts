@@ -26,10 +26,20 @@ export function dataFimDoEmprestimo(dataInicio: string, meses: DuracaoEmprestimo
   return adicionarDias(dataInicio, meses * 30);
 }
 
+/** Contrato original precisa passar do fim do empréstimo por pelo menos este tanto. */
+export const SOBRA_MINIMA_DE_CONTRATO_MESES = 2;
+
+/**
+ * Valida um empréstimo: duração permitida, opção coerente e contrato de origem
+ * com pelo menos 2 meses além do fim do empréstimo (ninguém empresta quem está
+ * acabando o contrato — voltaria sem vínculo).
+ */
 export function validarEmprestimo(
   meses: number,
   opcaoDeCompra: boolean,
   valorOpcao: number | null,
+  dataInicio: string,
+  dataFimContratoOrigem: string,
 ): void {
   if (!DURACOES_DE_EMPRESTIMO.includes(meses as DuracaoEmprestimo)) {
     throw new Error(`Duração de empréstimo inválida: ${meses} meses (use 6, 12 ou 24).`);
@@ -39,5 +49,12 @@ export function validarEmprestimo(
   }
   if (!opcaoDeCompra && valorOpcao !== null) {
     throw new Error("Valor de opção só vale com opção de compra marcada.");
+  }
+  const fimEmprestimo = dataFimDoEmprestimo(dataInicio, meses as DuracaoEmprestimo);
+  const sobraMinima = adicionarDias(fimEmprestimo, SOBRA_MINIMA_DE_CONTRATO_MESES * 30);
+  if (dataFimContratoOrigem < sobraMinima) {
+    throw new Error(
+      `Contrato acaba em ${dataFimContratoOrigem}: empréstimo de ${meses} meses exige contrato até ${sobraMinima} (pelo menos ${SOBRA_MINIMA_DE_CONTRATO_MESES} meses além do fim).`,
+    );
   }
 }

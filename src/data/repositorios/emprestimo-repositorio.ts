@@ -68,8 +68,16 @@ export function criarEmprestimoRepositorio(obterBanco: () => Promise<Banco>) {
     meses: DuracaoEmprestimo;
     opcaoDeCompra: boolean;
     valorOpcao: number | null;
+    /** Fim do contrato de origem (para exigir sobra mínima). Opcional nos testes antigos. */
+    dataFimContratoOrigem?: string;
   }): Promise<number> {
-    validarEmprestimo(dados.meses, dados.opcaoDeCompra, dados.valorOpcao);
+    validarEmprestimo(
+      dados.meses,
+      dados.opcaoDeCompra,
+      dados.valorOpcao,
+      dados.dataInicio,
+      dados.dataFimContratoOrigem ?? "9999-12-31",
+    );
     if (dados.clubeOrigemId === dados.clubeDestinoId) {
       throw new Error("Não dá para emprestar para o próprio clube.");
     }
