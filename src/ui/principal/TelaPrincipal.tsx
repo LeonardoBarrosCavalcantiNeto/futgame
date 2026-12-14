@@ -2,7 +2,13 @@ import type { EventoCalendario } from "../../core/calendario/calendario-temporad
 import type { Partida } from "../../core/modelos/partida";
 import type { ResultadoDoAvanco } from "../../data/servico-avanco";
 import type { ResultadoDaVirada } from "../../data/servico-virada";
-import { estiloBotaoDestaque, estiloBotaoSecundario, estiloCard, TEMA } from "../tema";
+import {
+  estiloBotaoDestaque,
+  estiloBotaoSecundario,
+  estiloCard,
+  estiloListaRolavel,
+  TEMA,
+} from "../tema";
 import { TopoNavegacao } from "../TopoNavegacao";
 import { descreverEvento, formatarData } from "./formatacao";
 
@@ -167,82 +173,88 @@ export function TelaPrincipal({
 
             <section style={estiloCard}>
               <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>📰 Últimos resultados</h2>
-              {!rodadaAvancada || rodadaAvancada.rodadas.length === 0 ? (
-                <p style={{ margin: 0, color: TEMA.textoSecundario }}>
-                  Nenhuma rodada jogada ainda.
-                </p>
-              ) : (
-                rodadaAvancada.rodadas.map(({ competicao, resumos }) => (
-                  <div key={competicao.id} style={{ marginBottom: 12 }}>
-                    <h3 style={{ fontSize: 15, margin: "0 0 6px" }}>
-                      {competicao.nome} · Rodada {rodadaAvancada.evento.rodada ?? "?"}
-                    </h3>
-                    {resumos.map((resumo) => (
-                      <div
-                        key={resumo.partidaId}
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "1fr 64px 1fr",
-                          padding: "4px 0",
-                          borderBottom: `1px solid ${TEMA.borda}`,
-                        }}
-                      >
-                        <span style={{ textAlign: "right" }}>{nomeClubeDe(resumo.mandanteId)}</span>
-                        <strong style={{ textAlign: "center" }}>
-                          {resumo.golsMandante} x {resumo.golsVisitante}
-                        </strong>
-                        <span>{nomeClubeDe(resumo.visitanteId)}</span>
-                      </div>
-                    ))}
-                  </div>
-                ))
-              )}
+              <div style={estiloListaRolavel}>
+                {!rodadaAvancada || rodadaAvancada.rodadas.length === 0 ? (
+                  <p style={{ margin: 0, color: TEMA.textoSecundario }}>
+                    Nenhuma rodada jogada ainda.
+                  </p>
+                ) : (
+                  rodadaAvancada.rodadas.map(({ competicao, resumos }) => (
+                    <div key={competicao.id} style={{ marginBottom: 12 }}>
+                      <h3 style={{ fontSize: 15, margin: "0 0 6px" }}>
+                        {competicao.nome} · Rodada {rodadaAvancada.evento.rodada ?? "?"}
+                      </h3>
+                      {resumos.map((resumo) => (
+                        <div
+                          key={resumo.partidaId}
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "1fr 64px 1fr",
+                            padding: "4px 0",
+                            borderBottom: `1px solid ${TEMA.borda}`,
+                          }}
+                        >
+                          <span style={{ textAlign: "right" }}>
+                            {nomeClubeDe(resumo.mandanteId)}
+                          </span>
+                          <strong style={{ textAlign: "center" }}>
+                            {resumo.golsMandante} x {resumo.golsVisitante}
+                          </strong>
+                          <span>{nomeClubeDe(resumo.visitanteId)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ))
+                )}
+              </div>
             </section>
           </div>
 
           <section style={estiloCard}>
             <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>🏆 Classificação</h2>
-            {resumoClassificacao.length === 0 ? (
-              <p style={{ margin: 0, color: TEMA.textoSecundario }}>Sem partidas ainda.</p>
-            ) : (
-              <div>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "36px 1fr 48px",
-                    gap: 8,
-                    color: TEMA.textoSecundario,
-                    fontSize: 13,
-                    padding: "4px 8px",
-                  }}
-                >
-                  <span>Pos.</span>
-                  <span>Clube</span>
-                  <span style={{ textAlign: "right" }}>Pts</span>
-                </div>
-                {resumoClassificacao.map((linha) => (
+            <div style={estiloListaRolavel}>
+              {resumoClassificacao.length === 0 ? (
+                <p style={{ margin: 0, color: TEMA.textoSecundario }}>Sem partidas ainda.</p>
+              ) : (
+                <div>
                   <div
-                    key={linha.posicao}
                     style={{
                       display: "grid",
                       gridTemplateColumns: "36px 1fr 48px",
                       gap: 8,
-                      padding: "6px 8px",
-                      borderRadius: 6,
-                      border: linha.ehMeuClube
-                        ? `1px solid ${TEMA.destaque}`
-                        : "1px solid transparent",
-                      background: linha.ehMeuClube ? "rgba(250,204,21,0.12)" : "transparent",
-                      fontWeight: linha.ehMeuClube ? 700 : 400,
+                      color: TEMA.textoSecundario,
+                      fontSize: 13,
+                      padding: "4px 8px",
                     }}
                   >
-                    <span>{linha.posicao}</span>
-                    <span>{linha.clubeNome}</span>
-                    <span style={{ textAlign: "right" }}>{linha.pontos}</span>
+                    <span>Pos.</span>
+                    <span>Clube</span>
+                    <span style={{ textAlign: "right" }}>Pts</span>
                   </div>
-                ))}
-              </div>
-            )}
+                  {resumoClassificacao.map((linha) => (
+                    <div
+                      key={linha.posicao}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "36px 1fr 48px",
+                        gap: 8,
+                        padding: "6px 8px",
+                        borderRadius: 6,
+                        border: linha.ehMeuClube
+                          ? `1px solid ${TEMA.destaque}`
+                          : "1px solid transparent",
+                        background: linha.ehMeuClube ? "rgba(250,204,21,0.12)" : "transparent",
+                        fontWeight: linha.ehMeuClube ? 700 : 400,
+                      }}
+                    >
+                      <span>{linha.posicao}</span>
+                      <span>{linha.clubeNome}</span>
+                      <span style={{ textAlign: "right" }}>{linha.pontos}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </section>
         </div>
       </div>

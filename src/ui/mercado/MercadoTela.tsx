@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Jogador } from "../../core/modelos/jogador";
 import { calcularOvr } from "../../core/ovr/calcular-ovr";
 import { idadeNaData } from "../../core/mercado/valor-jogador";
-import { estiloBotaoDestaque, estiloCard, formatarMoeda, TEMA } from "../tema";
+import { estiloBotaoDestaque, estiloCard, estiloListaRolavel, formatarMoeda, TEMA } from "../tema";
 
 export interface JogadorDoMercado {
   jogador: Jogador;
@@ -96,58 +96,60 @@ export function MercadoTela({
               Nenhum jogador disponível no mercado.
             </p>
           ) : (
-            jogadores.map((item) => {
-              const ativo = item.jogador.id === selecionadoId;
-              return (
-                <button
-                  key={item.jogador.id}
-                  type="button"
-                  onClick={() => selecionar(item)}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 90px 80px 70px 110px",
-                    gap: 8,
-                    alignItems: "center",
-                    width: "100%",
-                    textAlign: "left",
-                    padding: "9px 10px",
-                    background: ativo ? "rgba(250,204,21,0.12)" : "transparent",
-                    border: ativo ? `1px solid ${TEMA.destaque}` : "1px solid transparent",
-                    borderRadius: 8,
-                    color: TEMA.texto,
-                    font: "inherit",
-                    cursor: "pointer",
-                  }}
-                >
-                  <span>
-                    <strong>{item.jogador.nome}</strong>{" "}
-                    <span style={{ color: TEMA.textoSecundario, fontSize: 12 }}>
-                      · {item.clubeNome}
+            <div style={estiloListaRolavel}>
+              {jogadores.map((item) => {
+                const ativo = item.jogador.id === selecionadoId;
+                return (
+                  <button
+                    key={item.jogador.id}
+                    type="button"
+                    onClick={() => selecionar(item)}
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr 90px 80px 70px 110px",
+                      gap: 8,
+                      alignItems: "center",
+                      width: "100%",
+                      textAlign: "left",
+                      padding: "9px 10px",
+                      background: ativo ? "rgba(250,204,21,0.12)" : "transparent",
+                      border: ativo ? `1px solid ${TEMA.destaque}` : "1px solid transparent",
+                      borderRadius: 8,
+                      color: TEMA.texto,
+                      font: "inherit",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <span>
+                      <strong>{item.jogador.nome}</strong>{" "}
+                      <span style={{ color: TEMA.textoSecundario, fontSize: 12 }}>
+                        · {item.clubeNome}
+                      </span>
                     </span>
-                  </span>
-                  <span>
-                    <span
-                      style={{
-                        background: TEMA.painelClaro,
-                        borderRadius: 6,
-                        padding: "2px 8px",
-                        fontSize: 12,
-                        fontWeight: 700,
-                      }}
-                    >
-                      {item.jogador.posicao}
+                    <span>
+                      <span
+                        style={{
+                          background: TEMA.painelClaro,
+                          borderRadius: 6,
+                          padding: "2px 8px",
+                          fontSize: 12,
+                          fontWeight: 700,
+                        }}
+                      >
+                        {item.jogador.posicao}
+                      </span>
                     </span>
-                  </span>
-                  <span style={{ textAlign: "right" }}>
-                    {idadeNaData(item.jogador.dataNascimento, dataJogo)}
-                  </span>
-                  <span style={{ textAlign: "right", color: TEMA.destaque, fontWeight: 800 }}>
-                    {calcularOvr(item.jogador)}
-                  </span>
-                  <span style={{ textAlign: "right" }}>{formatarMoeda(item.valor)}</span>
-                </button>
-              );
-            })
+                    <span style={{ textAlign: "right" }}>
+                      {idadeNaData(item.jogador.dataNascimento, dataJogo)}
+                    </span>
+                    <span style={{ textAlign: "right", color: TEMA.destaque, fontWeight: 800 }}>
+                      {calcularOvr(item.jogador)}
+                    </span>
+                    <span style={{ textAlign: "right" }}>{formatarMoeda(item.valor)}</span>
+                  </button>
+                );
+              })}
+            </div>
           )}
         </section>
 

@@ -14,6 +14,12 @@ export const TEMA = {
   sucesso: "#4ade80",
 } as const;
 
+/** Lista longa com rolagem interna: altura limitada à tela, nunca a página inteira. */
+export const estiloListaRolavel: CSSProperties = {
+  maxHeight: "58vh",
+  overflowY: "auto",
+};
+
 export const estiloCard: CSSProperties = {
   background: TEMA.painel,
   border: `1px solid ${TEMA.borda}`,

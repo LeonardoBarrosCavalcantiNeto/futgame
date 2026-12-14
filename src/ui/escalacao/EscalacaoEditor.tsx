@@ -210,7 +210,14 @@ export function EscalacaoEditor({
 
       <section>
         <h2 style={{ fontSize: 18, margin: "0 0 8px" }}>Titulares</h2>
-        <div style={{ border: "1px solid #4b5563", borderRadius: 8 }}>
+        <div
+          style={{
+            border: "1px solid #4b5563",
+            borderRadius: 8,
+            maxHeight: "40vh",
+            overflowY: "auto",
+          }}
+        >
           {escalacao.titulares.map((jogador, indice) => (
             <LinhaEditavel
               key={jogador.id}
@@ -226,7 +233,14 @@ export function EscalacaoEditor({
 
       <section>
         <h2 style={{ fontSize: 18, margin: "0 0 8px" }}>Reservas</h2>
-        <div style={{ border: "1px solid #4b5563", borderRadius: 8 }}>
+        <div
+          style={{
+            border: "1px solid #4b5563",
+            borderRadius: 8,
+            maxHeight: "32vh",
+            overflowY: "auto",
+          }}
+        >
           {escalacao.reservas.length === 0 ? (
             <p style={{ margin: 0, padding: "8px 10px", opacity: 0.8 }}>Sem reservas.</p>
           ) : (

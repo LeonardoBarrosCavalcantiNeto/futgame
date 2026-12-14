@@ -33,7 +33,14 @@ export function ElencoTela({
           {grupo.jogadores.length === 0 ? (
             <p style={{ margin: 0, opacity: 0.8 }}>Nenhum jogador neste setor.</p>
           ) : (
-            <div style={{ border: "1px solid #4b5563", borderRadius: 8 }}>
+            <div
+              style={{
+                border: "1px solid #4b5563",
+                borderRadius: 8,
+                maxHeight: "44vh",
+                overflowY: "auto",
+              }}
+            >
               <div
                 style={{
                   display: "grid",
