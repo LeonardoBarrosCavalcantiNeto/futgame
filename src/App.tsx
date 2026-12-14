@@ -29,7 +29,11 @@ import type { ResultadoDoAvanco } from "./data/servico-avanco";
 import type { ResultadoDaVirada } from "./data/servico-virada";
 import type { Escalacao } from "./engine/tipos-partida";
 import packDesenvolvimento from "./packs/pack-desenvolvimento.json";
-import { agruparResultados, type LigaParaMostrar } from "./ui/competicoes/agrupar-resultados";
+import {
+  agruparResultados,
+  montarChaveDaCopa,
+  type LigaParaMostrar,
+} from "./ui/competicoes/agrupar-resultados";
 import { CompeticoesTela } from "./ui/competicoes/CompeticoesTela";
 import { montarElenco, type GrupoDoElenco, type JogadorDoElenco } from "./ui/elenco/elenco";
 import { montarDetalhe } from "./ui/elenco/detalhe-jogador";
@@ -240,8 +244,10 @@ function App() {
         );
         montadas.push({
           nome: competicao.nome,
-          classificacao,
+          classificacao: competicao.tipo === "COPA" ? [] : classificacao,
           rodadas: agruparResultados(partidas, nomesDosClubes),
+          copa:
+            competicao.tipo === "COPA" ? montarChaveDaCopa(partidas, nomesDosClubes) : undefined,
           artilharia: artilharia.map((e) => ({
             nome: e.nome ?? `Jogador ${e.jogadorId}`,
             clube: nomesDosClubes.get(e.clubeId) ?? `Clube ${e.clubeId}`,
@@ -261,6 +267,47 @@ function App() {
             })),
         });
       }
+      // Copa do Brasil do ano (fora de `temporadas`, que só tem ligas).
+      const ano = Number(carreira.save.dataJogo.slice(0, 4));
+      const copa = (await repositoriosDoJogo.competicoes.listar()).find((c) => c.tipo === "COPA");
+      if (copa) {
+        const temporadaCopa = await repositoriosDoJogo.temporadas.buscar(copa.id, ano);
+        if (temporadaCopa) {
+          const partidasCopa = await repositoriosDoJogo.partidas.listarDaTemporada(
+            temporadaCopa.id,
+          );
+          const artilhariaCopa = await artilhariaDaTemporada(
+            repositoriosDoJogo.partidas,
+            getDb,
+            temporadaCopa.id,
+          );
+          const estatisticasCopa = await estatisticasDosJogadores(
+            repositoriosDoJogo.partidas,
+            getDb,
+            temporadaCopa.id,
+          );
+          montadas.push({
+            nome: copa.nome,
+            classificacao: [],
+            rodadas: agruparResultados(partidasCopa, nomesDosClubes),
+            artilharia: artilhariaCopa.map((e) => ({
+              nome: e.nome ?? `Jogador ${e.jogadorId}`,
+              clube: nomesDosClubes.get(e.clubeId) ?? `Clube ${e.clubeId}`,
+              gols: e.gols,
+            })),
+            cartoes: estatisticasCopa
+              .filter((e) => e.amarelos > 0 || e.vermelhos > 0)
+              .map((e) => ({
+                nome: e.nome ?? `Jogador ${e.jogadorId}`,
+                clube: nomesDosClubes.get(e.clubeId) ?? `Clube ${e.clubeId}`,
+                amarelos: e.amarelos,
+                vermelhos: e.vermelhos,
+              })),
+            copa: montarChaveDaCopa(partidasCopa, nomesDosClubes),
+          });
+        }
+      }
+
       setLigas(montadas);
       setTela("competicoes");
     } catch (e) {

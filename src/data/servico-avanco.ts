@@ -7,6 +7,8 @@ import { compararDatas } from "../core/calendario/datas";
 import type { Competicao } from "../core/modelos/competicao";
 import type { Partida } from "../core/modelos/partida";
 import { jogarRodada, type EscalacaoDoClube, type ResumoDaPartida } from "./servico-rodada";
+import { jogarFaseDaCopa, rodadaDaFase } from "./servico-copa-jogo";
+import { datasDaCopa } from "../core/copa/chaveamento";
 import type { RepositoriosDaTemporada, TemporadaIniciada } from "./servico-temporada";
 
 export interface ResultadoDoAvanco {
@@ -80,6 +82,36 @@ export async function avancar(
   if (!calendario) throw new Error("Não há temporada em andamento.");
   const evento = proximoEvento(calendario, dataAtual);
   if (!evento) throw new Error("A temporada acabou: não há próximo compromisso.");
+
+  // Copa do Brasil: se o avanço cruza uma data da Copa, joga aquela fase em modo rápido
+  // (menos a partida do treinador, que fica agendada). Não mexe no calendário da liga.
+  const ano = calendario.ano;
+  const datasCopa = datasDaCopa(ano);
+  const copas = (await repositorios.competicoes.listar()).filter((c) => c.tipo === "COPA");
+  for (const copa of copas) {
+    const temporadaCopa = await repositorios.temporadas.buscar(copa.id, ano);
+    if (!temporadaCopa) continue;
+    const todasAsDatas = Object.values(datasCopa).flat();
+    const cruzou = todasAsDatas.some(
+      (data) => compararDatas(data, dataAtual) > 0 && compararDatas(data, evento.data) <= 0,
+    );
+    if (!cruzou) continue;
+    const daCopa = await repositorios.partidas.listarDaTemporada(temporadaCopa.id);
+    const pendentes = daCopa.filter(
+      (p) => p.status === "AGENDADA" && compararDatas(p.data, evento.data) <= 0,
+    );
+    const fasesParaJogar = [...new Set(pendentes.map((p) => rodadaDaFase(p.rodada)))];
+    for (const fase of fasesParaJogar) {
+      await jogarFaseDaCopa(
+        repositorios,
+        repositorios.obterBanco,
+        temporadaCopa.id,
+        fase,
+        clubeId,
+        ano,
+      );
+    }
+  }
 
   const rodadas: ResultadoDoAvanco["rodadas"] = [];
   let partidaDoTreinador: Partida | null = null;

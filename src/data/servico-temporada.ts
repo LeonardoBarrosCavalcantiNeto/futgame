@@ -26,6 +26,8 @@ export interface RepositoriosDaTemporada {
   competicoes: CompeticaoRepositorio;
   temporadas: TemporadaRepositorio;
   partidas: PartidaRepositorio;
+  /** Como obter o banco (para serviços que precisam dele diretamente, como a Copa). */
+  obterBanco: () => Promise<Banco>;
 }
 
 export interface TemporadaIniciada {
@@ -41,6 +43,7 @@ export function criarRepositoriosDaTemporada(
     competicoes: criarCompeticaoRepositorio(obterBanco),
     temporadas: criarTemporadaRepositorio(obterBanco),
     partidas: criarPartidaRepositorio(obterBanco),
+    obterBanco,
   };
 }
 

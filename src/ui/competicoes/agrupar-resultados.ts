@@ -21,6 +21,21 @@ export interface LigaParaMostrar {
   rodadas: RodadaDeResultados[];
   artilharia: ArtilheiroParaMostrar[];
   cartoes: CartonadoParaMostrar[];
+  /** Presente só na Copa: chave por fases. */
+  copa?: FaseParaMostrar[];
+}
+
+export interface FaseParaMostrar {
+  nome: string;
+  confrontos: ConfrontoParaMostrar[];
+}
+
+export interface ConfrontoParaMostrar {
+  mandante: string;
+  visitante: string;
+  /** Placar agregado do confronto (null = ainda não jogado). */
+  agregado: string | null;
+  jogos: { mandante: string; visitante: string; placar: string; data: string }[];
 }
 
 export interface ArtilheiroParaMostrar {
@@ -40,6 +55,72 @@ export interface CartonadoParaMostrar {
  * Agrupa as partidas finalizadas da temporada por rodada (em ordem crescente),
  * já com os nomes dos clubes resolvidos. Partida agendada ou sem placar fica de fora.
  */
+const NOMES_DAS_FASES: Record<number, string> = {
+  1: "1ª fase",
+  2: "Oitavas de final",
+  3: "Quartas de final",
+  4: "Semifinais",
+  5: "Final",
+};
+
+/** Monta a chave da Copa por fases (confrontos com agregado), já com nomes resolvidos. */
+export function montarChaveDaCopa(
+  partidas: readonly Partida[],
+  nomesDosClubes: ReadonlyMap<number, string>,
+): FaseParaMostrar[] {
+  const nomeClube = (id: number) => nomesDosClubes.get(id) ?? `Clube ${id}`;
+  const porFase = new Map<number, Map<string, ConfrontoParaMostrar>>();
+  const agregado = new Map<string, { a: number; b: number }>();
+
+  for (const partida of partidas) {
+    const chave = [partida.mandanteId, partida.visitanteId].sort((x, y) => x - y).join("-");
+    const porConfronto = porFase.get(partida.rodada) ?? new Map<string, ConfrontoParaMostrar>();
+    let confronto = porConfronto.get(chave);
+    if (!confronto) {
+      confronto = {
+        mandante: nomeClube(partida.mandanteId),
+        visitante: nomeClube(partida.visitanteId),
+        agregado: null,
+        jogos: [],
+      };
+      porConfronto.set(chave, confronto);
+    }
+    const placar =
+      partida.golsMandante !== null && partida.golsVisitante !== null
+        ? `${partida.golsMandante} x ${partida.golsVisitante}`
+        : "—";
+    confronto.jogos.push({
+      mandante: nomeClube(partida.mandanteId),
+      visitante: nomeClube(partida.visitanteId),
+      placar,
+      data: partida.data,
+    });
+
+    if (partida.golsMandante !== null && partida.golsVisitante !== null) {
+      const soma = agregado.get(chave) ?? { a: 0, b: 0 };
+      // Agregado contado do lado do mandante do primeiro jogo.
+      const mandanteDoConfronto = confronto.mandante;
+      if (nomeClube(partida.mandanteId) === mandanteDoConfronto) {
+        soma.a += partida.golsMandante;
+        soma.b += partida.golsVisitante;
+      } else {
+        soma.a += partida.golsVisitante;
+        soma.b += partida.golsMandante;
+      }
+      agregado.set(chave, soma);
+      confronto.agregado = `${soma.a} x ${soma.b}`;
+    }
+    porFase.set(partida.rodada, porConfronto);
+  }
+
+  return [...porFase.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([rodada, confrontos]) => ({
+      nome: NOMES_DAS_FASES[rodada] ?? `Fase ${rodada}`,
+      confrontos: [...confrontos.values()],
+    }));
+}
+
 export function agruparResultados(
   partidas: readonly Partida[],
   nomesDosClubes: ReadonlyMap<number, string>,

@@ -286,7 +286,9 @@ export function CompeticoesTela({
                     <span>
                       <strong style={{ display: "block", fontSize: 18 }}>{liga.nome}</strong>
                       <span style={{ color: TEMA.textoSecundario, fontSize: 13 }}>
-                        Pontos corridos · turno e returno
+                        {liga.copa
+                          ? "Mata-mata · jogo único e ida e volta"
+                          : "Pontos corridos · turno e returno"}
                       </span>
                     </span>
                     <span style={{ textAlign: "center" }}>
@@ -313,60 +315,121 @@ export function CompeticoesTela({
             <header>
               <h1 style={{ margin: 0, fontSize: 28 }}>🏆 {ligaSelecionada.nome}</h1>
               <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
-                Tabela de Classificação
+                {ligaSelecionada.copa ? "Mata-mata" : "Tabela de Classificação"}
               </p>
             </header>
 
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 300px",
-                gap: 16,
-                alignItems: "start",
-              }}
-            >
-              <section style={estiloCard}>
-                <Tabela liga={ligaSelecionada} nomesDosClubes={nomesDosClubes} clubeId={clubeId} />
-              </section>
-
-              <aside style={estiloCard}>
-                <TabelaLateral liga={ligaSelecionada} />
-              </aside>
-            </div>
-
-            <section style={estiloCard}>
-              <h3 style={{ margin: "0 0 10px", fontSize: 16 }}>📅 Resultados</h3>
-              {ligaSelecionada.rodadas.length === 0 ? (
-                <p style={{ margin: 0, color: TEMA.textoSecundario }}>
-                  Nenhuma partida jogada ainda.
-                </p>
-              ) : (
-                <div style={estiloListaRolavel}>
-                  {[...ligaSelecionada.rodadas].reverse().map(({ rodada, jogos }) => (
-                    <div key={rodada} style={{ marginBottom: 12 }}>
-                      <h4 style={{ fontSize: 15, margin: "0 0 6px" }}>Rodada {rodada}</h4>
-                      {jogos.map((jogo) => (
+            {ligaSelecionada.copa ? (
+              <div style={{ display: "grid", gap: 16 }}>
+                {ligaSelecionada.copa.map((fase) => (
+                  <section key={fase.nome} style={estiloCard}>
+                    <h3 style={{ margin: "0 0 10px", fontSize: 17 }}>{fase.nome}</h3>
+                    <div style={estiloListaRolavel}>
+                      {fase.confrontos.map((confronto, indice) => (
                         <div
-                          key={jogo.partidaId}
+                          key={indice}
                           style={{
-                            display: "grid",
-                            gridTemplateColumns: "1fr 64px 1fr",
-                            padding: "4px 0",
+                            padding: "8px 0",
                             borderBottom: `1px solid ${TEMA.borda}`,
                           }}
                         >
-                          <span style={{ textAlign: "right" }}>{jogo.mandante}</span>
-                          <strong style={{ textAlign: "center" }}>
-                            {jogo.golsMandante} x {jogo.golsVisitante}
-                          </strong>
-                          <span>{jogo.visitante}</span>
+                          <div
+                            style={{
+                              display: "grid",
+                              gridTemplateColumns: "1fr auto 1fr",
+                              alignItems: "center",
+                            }}
+                          >
+                            <span style={{ textAlign: "right" }}>{confronto.mandante}</span>
+                            <strong style={{ padding: "0 10px", color: TEMA.destaque }}>
+                              {confronto.agregado ?? "x"}
+                            </strong>
+                            <span>{confronto.visitante}</span>
+                          </div>
+                          {confronto.jogos.map((jogo, j) => (
+                            <div
+                              key={j}
+                              style={{
+                                display: "grid",
+                                gridTemplateColumns: "1fr auto 1fr",
+                                fontSize: 12,
+                                color: TEMA.textoSecundario,
+                                padding: "2px 0",
+                              }}
+                            >
+                              <span style={{ textAlign: "right" }}>
+                                {jogo.mandante} {jogo.placar} {jogo.visitante}
+                              </span>
+                              <span />
+                              <span>{jogo.data}</span>
+                            </div>
+                          ))}
                         </div>
                       ))}
                     </div>
-                  ))}
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 300px",
+                    gap: 16,
+                    alignItems: "start",
+                  }}
+                >
+                  <section style={estiloCard}>
+                    <Tabela
+                      liga={ligaSelecionada}
+                      nomesDosClubes={nomesDosClubes}
+                      clubeId={clubeId}
+                    />
+                  </section>
+
+                  <aside style={estiloCard}>
+                    <TabelaLateral liga={ligaSelecionada} />
+                  </aside>
                 </div>
-              )}
-            </section>
+              </>
+            )}
+
+            {!ligaSelecionada.copa && (
+              <section style={estiloCard}>
+                <h3 style={{ margin: "0 0 10px", fontSize: 16 }}>📅 Resultados</h3>
+                {ligaSelecionada.rodadas.length === 0 ? (
+                  <p style={{ margin: 0, color: TEMA.textoSecundario }}>
+                    Nenhuma partida jogada ainda.
+                  </p>
+                ) : (
+                  <div style={estiloListaRolavel}>
+                    {[...ligaSelecionada.rodadas].reverse().map(({ rodada, jogos }) => (
+                      <div key={rodada} style={{ marginBottom: 12 }}>
+                        <h4 style={{ fontSize: 15, margin: "0 0 6px" }}>Rodada {rodada}</h4>
+                        {jogos.map((jogo) => (
+                          <div
+                            key={jogo.partidaId}
+                            style={{
+                              display: "grid",
+                              gridTemplateColumns: "1fr 64px 1fr",
+                              padding: "4px 0",
+                              borderBottom: `1px solid ${TEMA.borda}`,
+                            }}
+                          >
+                            <span style={{ textAlign: "right" }}>{jogo.mandante}</span>
+                            <strong style={{ textAlign: "center" }}>
+                              {jogo.golsMandante} x {jogo.golsVisitante}
+                            </strong>
+                            <span>{jogo.visitante}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
           </>
         )}
 
