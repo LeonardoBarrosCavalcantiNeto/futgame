@@ -1,5 +1,6 @@
+import initSqlJs from "sql.js";
 import { describe, expect, it } from "vitest";
-import { criarBancoDeTeste } from "./banco-de-teste";
+import { criarBancoDeTeste, MIGRACOES } from "./banco-de-teste";
 
 describe("banco de teste (SQLite em memória com as migrações reais)", () => {
   it("cria as tabelas do schema", async () => {
@@ -52,6 +53,30 @@ describe("banco de teste (SQLite em memória com as migrações reais)", () => {
     await expect(
       banco.execute("INSERT INTO competicoes (nome, tipo) VALUES ($1, $2)", ["X", "INVALIDO"]),
     ).rejects.toThrow();
+  });
+
+  it("migração 008 preserva finanças existentes e aceita OPERACIONAL", async () => {
+    const SQL = await initSqlJs();
+    const db = new SQL.Database();
+    db.run("PRAGMA foreign_keys = ON");
+    for (const migracao of MIGRACOES.slice(0, 7)) db.exec(migracao);
+    db.run(
+      `INSERT INTO clubes (id, nome, sigla, cor_primaria, cor_secundaria, reputacao)
+       VALUES (1, 'A FC', 'AFC', '#f00', '#fff', 70)`,
+    );
+    db.run(
+      `INSERT INTO financas (clube_id, data, tipo, categoria, valor)
+       VALUES (1, '2027-04-04', 'RECEITA', 'BILHETERIA', 80000)`,
+    );
+
+    db.exec(MIGRACOES[7]);
+
+    const total = db.exec("SELECT COUNT(*) FROM financas")[0].values[0][0];
+    expect(total).toBe(1);
+    db.run(
+      `INSERT INTO financas (clube_id, data, tipo, categoria, valor)
+       VALUES (1, '2027-04-04', 'DESPESA', 'OPERACIONAL', 15000)`,
+    );
   });
 
   it("devolve um banco novo e vazio a cada chamada", async () => {

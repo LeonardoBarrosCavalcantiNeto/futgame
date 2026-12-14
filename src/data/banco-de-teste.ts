@@ -10,7 +10,7 @@ import financasOperacional from "../../src-tauri/migrations/008_financas_operaci
 import type { Banco } from "./banco";
 
 /** Mesmas migrações do app (src-tauri/migrations), na mesma ordem. */
-const MIGRACOES = [
+export const MIGRACOES = [
   schemaInicial,
   clubeCompeticao,
   atributosOpcionais,

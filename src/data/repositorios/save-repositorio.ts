@@ -29,13 +29,18 @@ function paraSave(linha: LinhaSave): Save {
 }
 
 // Ordem respeita as chaves estrangeiras (filhas antes das mães).
-const TABELAS_PARA_LIMPAR = [
+// `emprestimos` referencia jogadores/clubes SEM cascade: fora daqui, apagar o
+// slot com qualquer empréstimo gravado estoura FK (787) ao apagar jogadores.
+export const TABELAS_PARA_LIMPAR = [
   "saves",
   "eventos_partida",
   "partidas",
   "temporadas",
   "financas",
   "contratos",
+  "emprestimos",
+  "escalacoes",
+  "taticas",
   "atributos_jogador",
   "jogadores",
   "clubes",

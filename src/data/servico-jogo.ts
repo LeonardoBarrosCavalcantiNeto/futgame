@@ -67,8 +67,9 @@ export async function recomecarJogo(
   nomeClube: string,
 ): Promise<Save> {
   await ativarSlot(slot);
-  if (await saveRepositorio.buscarDoSlotAtivo()) {
-    await saveRepositorio.apagarSlot(slot);
-  }
+  // Limpeza incondicional: um recomeço anterior que falhou no meio pode ter
+  // apagado o save mas deixado o resto das tabelas — importar por cima disso
+  // duplicaria clubes/competições.
+  await saveRepositorio.apagarSlot(slot);
   return novoJogo(slot, pack, nomeTreinador, nomeClube);
 }
