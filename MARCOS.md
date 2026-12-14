@@ -81,8 +81,8 @@ Convenções e estado técnico detalhado: `AGENTS.md`.
 Esboços do Leonardo (14/12/2026) adaptados ao que o jogo modela hoje: sem escudo/foto/cidade no pack (clube = sigla nas cores do pack; jogador = número da vaga/OVR), GER = OVR.
 
 - [x] 1 Seleção de clube, escalação e elenco no tema (lista + ficha do clube; campo de escalação clicável + banco + ficha GER/atributos; elenco com prévia lateral e detalhe uniformizado; fundo da página do `App` no `TEMA.fundo`)
-- [ ] 2 Menus da partida no tema (pausa, intervalo, goleiro expulso, resultado, fluxo)
-- [ ] 3 Navegação uniforme (topo com abas nas telas que hoje usam "Voltar": mercado, elenco, detalhe, escalação)
+- [x] 2 Menus da partida no tema: pausa e intervalo são o mesmo menu (placar + Continuar/Estatísticas/Tática e Escalação); goleiro expulso e lesão abrem o painel de substituição com aviso no topo; resultado e tela da partida no tema. Mercado ganhou o topo com abas (`TopoNavegacao`)
+- [ ] 3 Navegação uniforme no restante (topo com abas em elenco, detalhe e escalação, que hoje usam "Voltar")
 
 ## Marco 6 — Longevidade e distribuição (planejado)
 

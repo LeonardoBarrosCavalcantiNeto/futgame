@@ -767,7 +767,25 @@ function App() {
           <MercadoTela
             jogadores={mercado}
             nomeClube={nomeClube}
+            nomeTreinador={carreira.save.nomeTreinador}
             dataJogo={carreira.save.dataJogo}
+            podeAvancar={proximo !== null && !partidaPendente}
+            onAvancar={() => {
+              void avancar();
+            }}
+            onInicio={() => setTela("principal")}
+            onCompeticao={() => {
+              void abrirCompeticoes();
+            }}
+            onElenco={() => {
+              void abrirElenco();
+            }}
+            onEscalacao={() => {
+              void abrirEscalacao();
+            }}
+            onFinancas={() => {
+              void abrirFinancas();
+            }}
             orcamento={orcamento}
             janelaAberta={janelaDeTransferenciasAberta(
               carreira.temporadas[0]!.calendario,

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Jogador } from "../../core/modelos/jogador";
 import { calcularOvr } from "../../core/ovr/calcular-ovr";
 import type { Escalacao } from "../../engine/tipos-partida";
+import { estiloBotaoSecundario, TEMA } from "../tema";
 
 export interface EscolhaDoGoleiro {
   jogadorId: number;
@@ -33,12 +34,12 @@ function Linha({
         gridTemplateColumns: "48px 1fr 48px 1fr",
         gap: 8,
         padding: "8px 10px",
-        borderBottom: "1px solid #374151",
+        borderBottom: `1px solid ${TEMA.borda}`,
         borderTop: "none",
         borderLeft: "none",
         borderRight: "none",
         background: "transparent",
-        color: "inherit",
+        color: TEMA.texto,
         font: "inherit",
         textAlign: "left",
         width: "100%",
@@ -49,7 +50,7 @@ function Linha({
       <strong>{jogador.posicao}</strong>
       <span>{jogador.nome}</span>
       <span style={{ textAlign: "right" }}>{calcularOvr(jogador)}</span>
-      <span style={{ opacity: 0.8 }}>{rotulo}</span>
+      <span style={{ color: TEMA.textoSecundario }}>{rotulo}</span>
     </button>
   );
 }
@@ -66,22 +67,20 @@ export function GoleiroExpulsoMenu({ escalacao, ocupado, onEscolher }: GoleiroEx
   const goleiroReserva = escalacao.reservas.find((jogador) => jogador.posicao === "GOL");
 
   return (
-    <div
-      style={{
-        border: "1px solid #f87171",
-        borderRadius: 8,
-        padding: "12px 16px",
-        background: "#0f172a",
-        display: "grid",
-        gap: 12,
-      }}
-    >
-      <h2 style={{ margin: 0, fontSize: 20 }}>Seu goleiro foi expulso!</h2>
+    <div style={{ display: "grid", gap: 12 }}>
+      <h2 style={{ margin: 0, fontSize: 18 }}>Quem vai para o gol?</h2>
 
       {goleiroReserva && reservaEscolhido === null && (
         <div>
           <strong>Goleiro reserva:</strong>
-          <div style={{ border: "1px solid #4b5563", borderRadius: 8, marginTop: 6 }}>
+          <div
+            style={{
+              border: `1px solid ${TEMA.borda}`,
+              borderRadius: 8,
+              marginTop: 6,
+              background: TEMA.fundo,
+            }}
+          >
             <Linha
               jogador={goleiroReserva}
               rotulo="Entra no gol (sacrifique um titular)"
@@ -94,7 +93,14 @@ export function GoleiroExpulsoMenu({ escalacao, ocupado, onEscolher }: GoleiroEx
       {reservaEscolhido !== null && (
         <div>
           <strong>Quem sai para o reserva entrar?</strong>
-          <div style={{ border: "1px solid #4b5563", borderRadius: 8, marginTop: 6 }}>
+          <div
+            style={{
+              border: `1px solid ${TEMA.borda}`,
+              borderRadius: 8,
+              marginTop: 6,
+              background: TEMA.fundo,
+            }}
+          >
             {escalacao.titulares
               .filter((jogador) => jogador.posicao !== "GOL")
               .map((jogador) => (
@@ -112,7 +118,7 @@ export function GoleiroExpulsoMenu({ escalacao, ocupado, onEscolher }: GoleiroEx
             type="button"
             disabled={ocupado}
             onClick={() => setReservaEscolhido(null)}
-            style={{ marginTop: 8, padding: "6px 12px", cursor: ocupado ? "wait" : "pointer" }}
+            style={{ ...estiloBotaoSecundario, marginTop: 8, cursor: ocupado ? "wait" : "pointer" }}
           >
             Voltar
           </button>
@@ -122,7 +128,14 @@ export function GoleiroExpulsoMenu({ escalacao, ocupado, onEscolher }: GoleiroEx
       {reservaEscolhido === null && (
         <div>
           <strong>Jogador de linha já em campo:</strong>
-          <div style={{ border: "1px solid #4b5563", borderRadius: 8, marginTop: 6 }}>
+          <div
+            style={{
+              border: `1px solid ${TEMA.borda}`,
+              borderRadius: 8,
+              marginTop: 6,
+              background: TEMA.fundo,
+            }}
+          >
             {escalacao.titulares
               .filter((jogador) => jogador.posicao !== "GOL")
               .map((jogador) => (

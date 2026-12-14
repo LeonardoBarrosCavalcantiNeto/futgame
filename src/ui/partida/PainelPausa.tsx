@@ -6,6 +6,7 @@ import type { Escalacao, Formacao } from "../../engine/tipos-partida";
 import type { Linhas, Mentalidade, Tatica } from "../../engine/tatica";
 import { BarraEnergia } from "../elenco/BarraEnergia";
 import { escalacaoNaFormacao } from "../escalacao/trocar-jogadores";
+import { estiloBotaoDestaque, estiloBotaoSecundario, TEMA } from "../tema";
 import type { TrocaDoIntervalo } from "./IntervaloMenu";
 
 interface PainelPausaProps {
@@ -48,10 +49,11 @@ function BotaoAlt({
       onClick={onClick}
       style={{
         padding: "6px 12px",
-        border: "1px solid #334155",
-        borderRadius: 6,
-        background: ativo ? "#2563eb" : "#1e293b",
-        color: "#e5e7eb",
+        border: `1px solid ${ativo ? TEMA.destaque : TEMA.borda}`,
+        borderRadius: 8,
+        background: ativo ? TEMA.destaque : "transparent",
+        color: ativo ? TEMA.destaqueTexto : TEMA.textoSecundario,
+        fontWeight: ativo ? 700 : 500,
         cursor: disabled ? "wait" : "pointer",
         textTransform: "capitalize",
       }}
@@ -113,16 +115,18 @@ function JogadorNoCampo({
           width: 34,
           height: 34,
           borderRadius: "10px 10px 14px 14px",
-          background: ehGoleiro
-            ? "linear-gradient(180deg,#22c55e,#15803d)"
-            : "linear-gradient(180deg,#b91c1c,#7f1d1d)",
-          border: selecionado ? "3px solid #facc15" : "2px solid rgba(255,255,255,0.9)",
+          background: ehGoleiro ? TEMA.destaque : "#f5f5f5",
+          border: selecionado
+            ? `3px solid ${TEMA.destaque}`
+            : ehGoleiro
+              ? "2px solid rgba(0,0,0,0.5)"
+              : "2px solid rgba(0,0,0,0.45)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           fontSize: 13,
           fontWeight: 800,
-          color: "#fff",
+          color: ehGoleiro ? TEMA.destaqueTexto : "#111827",
           textShadow: "0 1px 2px rgba(0,0,0,0.6)",
           boxShadow: "0 2px 6px rgba(0,0,0,0.45)",
           opacity: saindo ? 0.4 : 1,
@@ -221,18 +225,17 @@ export function PainelPausa({
   return (
     <div
       style={{
-        border: "1px solid #2563eb",
+        border: `1px solid ${TEMA.borda}`,
         borderRadius: 10,
         padding: "14px 16px",
-        background: "linear-gradient(180deg,#111827,#0f172a)",
+        background: TEMA.painelClaro,
         display: "grid",
         gap: 12,
-        boxShadow: "0 8px 30px rgba(0,0,0,0.45)",
       }}
     >
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-        <h2 style={{ margin: 0, fontSize: 20 }}>Pausado</h2>
-        <span style={{ opacity: 0.8, fontSize: 13 }}>
+        <h2 style={{ margin: 0, fontSize: 18 }}>Tática e substituições</h2>
+        <span style={{ color: TEMA.textoSecundario, fontSize: 13 }}>
           {bolaParada ? "Bola parada" : "Bola em jogo"}
         </span>
       </div>
@@ -411,17 +414,14 @@ export function PainelPausa({
                   width: 30,
                   height: 30,
                   borderRadius: "10px 10px 14px 14px",
-                  background:
-                    jogador.posicao === "GOL"
-                      ? "linear-gradient(180deg,#22c55e,#15803d)"
-                      : "linear-gradient(180deg,#1d4ed8,#1e3a8a)",
-                  border: "2px solid rgba(255,255,255,0.85)",
+                  background: jogador.posicao === "GOL" ? TEMA.destaque : "#f5f5f5",
+                  border: "2px solid rgba(0,0,0,0.45)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   fontSize: 11,
                   fontWeight: 800,
-                  color: "#fff",
+                  color: jogador.posicao === "GOL" ? TEMA.destaqueTexto : "#111827",
                   boxShadow: "0 1px 4px rgba(0,0,0,0.45)",
                 }}
               >
@@ -455,12 +455,7 @@ export function PainelPausa({
           disabled={ocupado || trocas.length === 0}
           onClick={() => onConfirmarSubstituicoes(trocas)}
           style={{
-            padding: "10px 16px",
-            fontSize: 16,
-            background: "#2563eb",
-            color: "#e5e7eb",
-            border: "1px solid #2563eb",
-            borderRadius: 6,
+            ...estiloBotaoDestaque,
             cursor: ocupado || trocas.length === 0 ? "not-allowed" : "pointer",
             opacity: trocas.length === 0 ? 0.55 : 1,
           }}
@@ -471,7 +466,7 @@ export function PainelPausa({
           type="button"
           disabled={ocupado}
           onClick={onFechar}
-          style={{ padding: "10px 16px", fontSize: 16, cursor: ocupado ? "wait" : "pointer" }}
+          style={{ ...estiloBotaoSecundario, cursor: ocupado ? "wait" : "pointer" }}
         >
           Voltar ao jogo
         </button>

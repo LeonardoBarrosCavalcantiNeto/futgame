@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Lado, ResultadoPartida } from "../../engine/tipos-partida";
+import { estiloBotaoSecundario, TEMA } from "../tema";
 
 interface ResultadoTelaProps {
   resultado: ResultadoPartida;
@@ -11,7 +12,7 @@ const estiloLinha: CSSProperties = {
   display: "grid",
   gridTemplateColumns: "1fr 160px 1fr",
   padding: "8px 12px",
-  borderBottom: "1px solid #374151",
+  borderBottom: `1px solid ${TEMA.borda}`,
 };
 
 function Linha({
@@ -26,7 +27,7 @@ function Linha({
   return (
     <div style={estiloLinha}>
       <strong style={{ textAlign: "right" }}>{casa}</strong>
-      <span style={{ textAlign: "center", opacity: 0.8 }}>{titulo}</span>
+      <span style={{ textAlign: "center", color: TEMA.textoSecundario }}>{titulo}</span>
       <strong style={{ textAlign: "left" }}>{fora}</strong>
     </div>
   );
@@ -55,7 +56,7 @@ export function ResultadoTela({ resultado, nomesDosTimes, onVoltar }: ResultadoT
         <span style={{ textAlign: "right", fontSize: 22, fontWeight: 600 }}>
           {nomesDosTimes.CASA}
         </span>
-        <span style={{ fontSize: 40, fontWeight: 700 }}>
+        <span style={{ fontSize: 40, fontWeight: 700, color: TEMA.destaque }}>
           {placar.casa} x {placar.fora}
         </span>
         <span style={{ textAlign: "left", fontSize: 22, fontWeight: 600 }}>
@@ -63,7 +64,7 @@ export function ResultadoTela({ resultado, nomesDosTimes, onVoltar }: ResultadoT
         </span>
       </div>
 
-      <div style={{ border: "1px solid #4b5563", borderRadius: 8 }}>
+      <div style={{ border: `1px solid ${TEMA.borda}`, borderRadius: 10, background: TEMA.painel }}>
         <Linha casa={posse("CASA")} titulo="Posse de bola" fora={posse("FORA")} />
         <Linha
           casa={estatisticas.CASA.finalizacoes}
@@ -93,8 +94,8 @@ export function ResultadoTela({ resultado, nomesDosTimes, onVoltar }: ResultadoT
         />
       </div>
 
-      <button type="button" onClick={onVoltar} style={{ padding: "10px 16px", fontSize: 16 }}>
-        Voltar à tela principal
+      <button type="button" onClick={onVoltar} style={estiloBotaoSecundario}>
+        ← Voltar à tela principal
       </button>
     </div>
   );

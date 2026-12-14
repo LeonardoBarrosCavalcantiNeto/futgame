@@ -4,6 +4,8 @@ import { simularPartida } from "../../engine/partida";
 import type { EventoPartida, Lado, ResultadoPartida } from "../../engine/tipos-partida";
 import type { EstiloJogador } from "../campo/PartidaCampo";
 import { GoleiroExpulsoMenu, type EscolhaDoGoleiro } from "./GoleiroExpulsoMenu";
+import { MenuPausa, type GolDoPlacar } from "./MenuPausa";
+import { TEMA } from "../tema";
 import type { TrocaDoIntervalo } from "./IntervaloMenu";
 import { PainelPausa } from "./PainelPausa";
 import { PartidaTela } from "./PartidaTela";
@@ -60,7 +62,9 @@ export function PartidaFluxo({
   const [eventos, setEventos] = useState<readonly EventoPartida[]>(eventosIniciais);
   const [resultado, setResultado] = useState(resultadoInicial);
   const [tempoInicialMs, setTempoInicialMs] = useState(0);
-  const [intervaloJaFeito] = useState(false);
+  const [intervaloJaFeito, setIntervaloJaFeito] = useState(false);
+  /** Jogador lesionado já atendido (menu de substituição visto/tratado). */
+  const [lesaoTratadaId, setLesaoTratadaId] = useState<number | null>(null);
   const [erroDoMenu, setErroDoMenu] = useState<string | null>(null);
   const [escolhaDoGoleiro, setEscolhaDoGoleiro] = useState<EscolhaDoGoleiro | null>(null);
   const [taticaCorrente, setTaticaCorrente] = useState(taticaDoTreinador);
@@ -81,6 +85,62 @@ export function PartidaFluxo({
     : undefined;
   const mostrarMenuDoGoleiro =
     vermelhoDoGoleiro !== undefined && escolhaDoGoleiro === null && !verResultado;
+
+  // Lesão de jogador do treinador (primeira ainda não atendida): pausa com o
+  // mesmo painel de substituição, com aviso no topo.
+  const idsDoTreinador =
+    escalacoesVigentes && ladoDoTreinador
+      ? new Set(
+          [
+            ...escalacoesVigentes[ladoDoTreinador].titulares,
+            ...escalacoesVigentes[ladoDoTreinador].reservas,
+          ].map((jogador) => jogador.id),
+        )
+      : new Set<number>();
+  const eventoLesao = ladoDoTreinador
+    ? eventos.find(
+        (evento) =>
+          evento.tipo === "LESAO" &&
+          evento.time === ladoDoTreinador &&
+          evento.jogadorId !== null &&
+          idsDoTreinador.has(evento.jogadorId) &&
+          evento.jogadorId !== lesaoTratadaId,
+      )
+    : undefined;
+  const mostrarMenuDaLesao = eventoLesao !== undefined && !verResultado && !mostrarMenuDoGoleiro;
+
+  /** Placar/gols/cartões até um tick (para a casca do menu). */
+  function dadosDoPlacar(tickAtual: number) {
+    const ateAgora = eventos.filter((evento) => evento.tick <= tickAtual);
+    const gols: GolDoPlacar[] = ateAgora
+      .filter((evento) => evento.tipo === "GOL")
+      .map((evento) => ({
+        lado: evento.time,
+        autor:
+          evento.jogadorId !== null ? (resto.nomes.get(evento.jogadorId) ?? "Jogador") : "Jogador",
+        minuto: evento.minuto,
+      }));
+    const cartoes = {
+      CASA: {
+        amarelos: ateAgora.filter((e) => e.time === "CASA" && e.tipo === "CARTAO_AMARELO").length,
+        vermelhos: ateAgora.filter((e) => e.time === "CASA" && e.tipo === "CARTAO_VERMELHO").length,
+      },
+      FORA: {
+        amarelos: ateAgora.filter((e) => e.time === "FORA" && e.tipo === "CARTAO_AMARELO").length,
+        vermelhos: ateAgora.filter((e) => e.time === "FORA" && e.tipo === "CARTAO_VERMELHO").length,
+      },
+    };
+    const ultimoMinuto = ateAgora.length > 0 ? ateAgora[ateAgora.length - 1].minuto : 0;
+    return {
+      gols,
+      cartoes,
+      placar: {
+        casa: gols.filter((gol) => gol.lado === "CASA").length,
+        fora: gols.filter((gol) => gol.lado === "FORA").length,
+      },
+      tempoRotulo: `${ultimoMinuto <= 45 ? "1º tempo" : "2º tempo"} · ${ultimoMinuto}'`,
+    };
+  }
 
   async function aoTerminar() {
     if (onTerminar && !terminou) {
@@ -217,38 +277,99 @@ export function PartidaFluxo({
     );
   }
 
-  const menuDoGoleiro =
-    mostrarMenuDoGoleiro && escalacoesVigentes && ladoDoTreinador ? (
-      <GoleiroExpulsoMenu
+  function painelDeSubstituicao(
+    tickAtual: number,
+    bolaParada: boolean,
+    fechar: () => void,
+    aoSair?: () => void,
+  ) {
+    if (!escalacoesVigentes || !ladoDoTreinador) return null;
+    return (
+      <PainelPausa
         escalacao={escalacoesVigentes[ladoDoTreinador]}
+        tatica={
+          taticaCorrente ?? taticaDoTreinador ?? { mentalidade: "equilibrada", linhas: "normais" }
+        }
+        trocasFeitas={trocasFeitas}
         ocupado={false}
-        onEscolher={aplicarEscolhaDoGoleiro}
+        bolaParada={bolaParada}
+        onTaticaChange={(tatica, escalacaoNova) =>
+          aplicarTaticaImediata(tatica, escalacaoNova, tickAtual)
+        }
+        onConfirmarSubstituicoes={(trocas) => {
+          confirmarPausa(trocas, tickAtual);
+          aoSair?.();
+          fechar();
+        }}
+        onFechar={() => {
+          aoSair?.();
+          fechar();
+        }}
+        fadigaPorJogador={fadigaDoTreinador}
+      />
+    );
+  }
+
+  const menuDoGoleiro =
+    mostrarMenuDoGoleiro && escalacoesVigentes && ladoDoTreinador && vermelhoDoGoleiro ? (
+      <MenuPausa
+        titulo="Goleiro expulso!"
+        aviso="Seu goleiro foi expulso! Escolha quem vai para o gol."
+        nomesDosTimes={resto.nomesDosTimes}
+        {...dadosDoPlacar(vermelhoDoGoleiro.tick)}
+        conteudoDireto={
+          <GoleiroExpulsoMenu
+            escalacao={escalacoesVigentes[ladoDoTreinador]}
+            ocupado={false}
+            onEscolher={aplicarEscolhaDoGoleiro}
+          />
+        }
       />
     ) : undefined;
 
-  function renderPainel(tickAtual: number, bolaParada: boolean, fechar: () => void) {
+  const menuDaLesao =
+    mostrarMenuDaLesao && escalacoesVigentes && ladoDoTreinador && eventoLesao ? (
+      <MenuPausa
+        titulo="Jogador lesionado!"
+        aviso={`${resto.nomes.get(eventoLesao.jogadorId ?? -1) ?? "Seu jogador"} se lesionou! Faça a substituição.`}
+        nomesDosTimes={resto.nomesDosTimes}
+        {...dadosDoPlacar(eventoLesao.tick)}
+        conteudoDireto={painelDeSubstituicao(eventoLesao.tick, true, () =>
+          setLesaoTratadaId(eventoLesao.jogadorId),
+        )}
+      />
+    ) : undefined;
+
+  function renderPainel(
+    tickAtual: number,
+    bolaParada: boolean,
+    fechar: () => void,
+    origem: "pausa" | "intervalo",
+  ) {
     if (!escalacoesVigentes || !ladoDoTreinador) return null;
+    // Ao sair do intervalo, retomar a reprodução no meio-tempo já marcado feito
+    // (senão o relógio do campo reinicia a partida do zero).
+    const aoSair =
+      origem === "intervalo"
+        ? () => {
+            setTempoInicialMs(cena.inicioDoTickMs(tickAtual));
+            setIntervaloJaFeito(true);
+          }
+        : undefined;
     return (
       <div style={{ display: "grid", gap: 8 }}>
-        {erroDoMenu && <p style={{ color: "#f87171", margin: 0 }}>Erro: {erroDoMenu}</p>}
-        <PainelPausa
-          escalacao={escalacoesVigentes[ladoDoTreinador]}
-          tatica={
-            taticaCorrente ?? taticaDoTreinador ?? { mentalidade: "equilibrada", linhas: "normais" }
-          }
-          trocasFeitas={trocasFeitas}
-          ocupado={false}
-          bolaParada={bolaParada}
-          onTaticaChange={(tatica, escalacaoNova) =>
-            aplicarTaticaImediata(tatica, escalacaoNova, tickAtual)
-          }
-          onConfirmarSubstituicoes={(trocas) => {
-            confirmarPausa(trocas, tickAtual);
+        {erroDoMenu && <p style={{ color: TEMA.erro, margin: 0 }}>Erro: {erroDoMenu}</p>}
+        <MenuPausa
+          titulo={origem === "intervalo" ? "Intervalo" : "Partida Pausada"}
+          nomesDosTimes={resto.nomesDosTimes}
+          {...dadosDoPlacar(tickAtual)}
+          onContinuar={() => {
+            aoSair?.();
             fechar();
           }}
-          onFechar={fechar}
-          fadigaPorJogador={fadigaDoTreinador}
-        />
+        >
+          {painelDeSubstituicao(tickAtual, bolaParada, fechar, aoSair)}
+        </MenuPausa>
       </div>
     );
   }
@@ -265,7 +386,7 @@ export function PartidaFluxo({
       }}
     >
       {erroAoTerminar && (
-        <p style={{ color: "#f87171", margin: 0 }}>
+        <p style={{ color: TEMA.erro, margin: 0 }}>
           Erro ao gravar a partida: {erroAoTerminar} Clique em "Ver resultado" para tentar de novo.
         </p>
       )}
@@ -275,12 +396,15 @@ export function PartidaFluxo({
         eventos={eventos}
         tempoInicialMs={tempoInicialMs}
         intervaloJaFeito={intervaloJaFeito}
-        menuDoIntervalo={undefined}
-        menuDoGoleiroExpulso={menuDoGoleiro}
-        tickDoVermelhoDoGoleiro={vermelhoDoGoleiro?.tick}
+        menuDoIntervalo={
+          escalacoesVigentes && ladoDoTreinador ? <span style={{ display: "none" }} /> : undefined
+        }
+        menuDoGoleiroExpulso={menuDoGoleiro ?? menuDaLesao}
+        tickDoVermelhoDoGoleiro={vermelhoDoGoleiro?.tick ?? eventoLesao?.tick}
         painelDaPausa={
           escalacoesVigentes && ladoDoTreinador
-            ? (tickAtual, bolaParada, fechar) => renderPainel(tickAtual, bolaParada, fechar)
+            ? (tickAtual, bolaParada, fechar, origem) =>
+                renderPainel(tickAtual, bolaParada, fechar, origem)
             : undefined
         }
         onFim={() => {

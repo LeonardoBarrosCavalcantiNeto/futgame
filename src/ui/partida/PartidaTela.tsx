@@ -10,6 +10,7 @@ import {
 } from "../../engine/tipos-partida";
 import { PartidaCampo, type EstiloJogador } from "../campo/PartidaCampo";
 import { estiloDoEvento } from "./feed";
+import { TEMA } from "../tema";
 import { VELOCIDADES, type Velocidade } from "../campo/relogio";
 
 /** Duração do intervalo, em ms de partida (6 s no 1x, menos nas velocidades maiores). */
@@ -33,7 +34,12 @@ interface PartidaTelaProps {
   /** tick do vermelho do goleiro (para saber quando mostrar o menu). */
   tickDoVermelhoDoGoleiro?: number;
   /** Renderizado quando o jogador pausa (substituições/tática a qualquer momento). */
-  painelDaPausa?: (tickAtual: number, bolaParada: boolean, fechar: () => void) => React.ReactNode;
+  painelDaPausa?: (
+    tickAtual: number,
+    bolaParada: boolean,
+    fechar: () => void,
+    origem: "pausa" | "intervalo",
+  ) => React.ReactNode;
 }
 
 const estiloTela: CSSProperties = {
@@ -45,8 +51,8 @@ const estiloTela: CSSProperties = {
   height: "100%",
   padding: 12,
   boxSizing: "border-box",
-  background: "#0f172a",
-  color: "#e5e7eb",
+  background: TEMA.fundo,
+  color: TEMA.texto,
   borderRadius: 8,
   fontFamily: "system-ui, sans-serif",
 };
@@ -69,7 +75,7 @@ const estiloCentro: CSSProperties = {
 };
 
 const estiloPlacar: CSSProperties = { fontSize: 32, fontWeight: 700, lineHeight: 1.1 };
-const estiloRelogio: CSSProperties = { fontSize: 16, color: "#94a3b8" };
+const estiloRelogio: CSSProperties = { fontSize: 16, color: TEMA.textoSecundario };
 
 const estiloCorpo: CSSProperties = { display: "flex", gap: 12, flex: 1, minHeight: 0 };
 const estiloCampo: CSSProperties = { flex: 1, minWidth: 0, minHeight: 0 };
@@ -81,26 +87,32 @@ const estiloFeed: CSSProperties = {
   overflowY: "auto",
   padding: 8,
   boxSizing: "border-box",
-  background: "#111827",
-  borderRadius: 6,
+  background: TEMA.painel,
+  border: `1px solid ${TEMA.borda}`,
+  borderRadius: 8,
   fontSize: 14,
 };
 
-const estiloEvento: CSSProperties = { padding: "4px 0", borderBottom: "1px solid #1f2937" };
-const estiloVazio: CSSProperties = { color: "#64748b", margin: 0 };
+const estiloEvento: CSSProperties = { padding: "4px 0", borderBottom: `1px solid ${TEMA.borda}` };
+const estiloVazio: CSSProperties = { color: TEMA.textoSecundario, margin: 0 };
 
 const estiloControles: CSSProperties = { display: "flex", justifyContent: "center", gap: 8 };
 
 const estiloBotao: CSSProperties = {
   padding: "6px 14px",
-  border: "1px solid #334155",
-  borderRadius: 6,
-  background: "#1e293b",
-  color: "#e5e7eb",
+  border: `1px solid ${TEMA.borda}`,
+  borderRadius: 8,
+  background: "transparent",
+  color: TEMA.texto,
   cursor: "pointer",
 };
 
-const estiloBotaoAtivo: CSSProperties = { background: "#2563eb", borderColor: "#2563eb" };
+const estiloBotaoAtivo: CSSProperties = {
+  background: TEMA.destaque,
+  borderColor: TEMA.destaque,
+  color: TEMA.destaqueTexto,
+  fontWeight: 700,
+};
 
 function estiloDoEventoNaTela(tipo: TipoEvento): CSSProperties {
   const estilo = estiloDoEvento(tipo);
@@ -214,7 +226,13 @@ export function PartidaTela({
       </div>
 
       {mostrarMenuDoGoleiro && menuDoGoleiroExpulso}
-      {mostrarPainel && painelDaPausa?.(situacao.tick, bolaParadaAgora, () => setPausado(false))}
+      {mostrarPainel &&
+        painelDaPausa?.(
+          situacao.tick,
+          bolaParadaAgora,
+          () => setPausado(false),
+          mostrarMenu && !pausado ? "intervalo" : "pausa",
+        )}
 
       <footer style={estiloControles}>
         <button
