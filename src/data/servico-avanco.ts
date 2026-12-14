@@ -9,6 +9,8 @@ import type { Partida } from "../core/modelos/partida";
 import { jogarRodada, type EscalacaoDoClube, type ResumoDaPartida } from "./servico-rodada";
 import { jogarFaseDaCopa, rodadaDaFase } from "./servico-copa-jogo";
 import { datasDaCopa } from "../core/copa/chaveamento";
+import { mesesEncerradosEntre } from "../core/financas/receitas";
+import { lancarFolhasDosMesesEncerrados } from "./servico-financas";
 import type { RepositoriosDaTemporada, TemporadaIniciada } from "./servico-temporada";
 
 export interface ResultadoDoAvanco {
@@ -131,6 +133,23 @@ export async function avancar(
       temporadas,
       clubeId,
       evento.data,
+    );
+  }
+
+  // Folha salarial: ao cruzar a virada de mês, lança a folha dos meses encerrados
+  // para todos os clubes das ligas (idempotente por mês/clube).
+  const mesesEncerrados = mesesEncerradosEntre(dataAtual, evento.data);
+  if (mesesEncerrados.length > 0) {
+    const clubeIds = new Set<number>();
+    for (const { competicao } of temporadas) {
+      for (const id of await repositorios.competicoes.listarIdsDosClubes(competicao.id)) {
+        clubeIds.add(id);
+      }
+    }
+    await lancarFolhasDosMesesEncerrados(
+      await repositorios.obterBanco(),
+      [...clubeIds],
+      mesesEncerrados,
     );
   }
 

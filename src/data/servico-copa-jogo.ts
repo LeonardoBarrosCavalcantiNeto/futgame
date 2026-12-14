@@ -15,6 +15,7 @@ import { criarPartidaRepositorio } from "./repositorios/partida-repositorio";
 import { atualizarStatusDaTemporada } from "./servico-rodada";
 import type { RepositoriosDaTemporada } from "./servico-temporada";
 import { resultadoParaGravar } from "../engine/eventos-para-gravar";
+import { lancarFinancasDaPartida } from "./servico-financas";
 import { escalacaoDaCPU } from "../engine/ia-tatica";
 
 /**
@@ -71,15 +72,18 @@ export async function jogarFaseDaCopa(
         partida.id,
         obterBanco,
       );
+      const seed = sementeDaPartida(partida.id);
       await partidas.registrarResultado(
         partida.id,
-        resultadoParaGravar(
-          resultado,
-          partida.mandanteId,
-          partida.visitanteId,
-          sementeDaPartida(partida.id),
-        ),
+        resultadoParaGravar(resultado, partida.mandanteId, partida.visitanteId, seed),
       );
+      await lancarFinancasDaPartida(await obterBanco(), {
+        ...partida,
+        golsMandante: resultado.placar.casa,
+        golsVisitante: resultado.placar.fora,
+        seed,
+        status: "FINALIZADA",
+      });
       resultados.push({
         mandanteId: partida.mandanteId,
         visitanteId: partida.visitanteId,

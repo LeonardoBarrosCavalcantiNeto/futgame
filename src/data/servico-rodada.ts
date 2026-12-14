@@ -5,6 +5,7 @@ import { sementeDaPartida } from "../engine/semente-da-partida";
 import { simularPartidaRapida } from "../engine/simulacao-rapida";
 import { escolherMentalidadeDaCPU, forcaMediaDoElenco } from "../engine/ia-tatica";
 import type { Escalacao, ResultadoPartida } from "../engine/tipos-partida";
+import { lancarFinancasDaPartida } from "./servico-financas";
 import type { RepositoriosDaTemporada } from "./servico-temporada";
 
 /** Como o serviço obtém a escalação de um clube (no app vem do banco; depois, da tática do jogador). */
@@ -49,10 +50,17 @@ async function gravar(
   resultado: ResultadoGravavel,
   seed: number,
 ): Promise<void> {
-  await repositorios.partidas.registrarResultado(
-    partida.id,
-    resultadoParaGravar(resultado, partida.mandanteId, partida.visitanteId, seed),
-  );
+  const gravavel = resultadoParaGravar(resultado, partida.mandanteId, partida.visitanteId, seed);
+  await repositorios.partidas.registrarResultado(partida.id, gravavel);
+  // Finanças só depois do resultado gravado (registrarResultado é retry-safe:
+  // se falhar no meio, a partida segue AGENDADA e nada aqui roda).
+  await lancarFinancasDaPartida(await repositorios.obterBanco(), {
+    ...partida,
+    golsMandante: gravavel.golsMandante,
+    golsVisitante: gravavel.golsVisitante,
+    seed,
+    status: "FINALIZADA",
+  });
 }
 
 /** Grava o resultado de uma partida já jogada, por exemplo a que o jogador viu em 2D. */
