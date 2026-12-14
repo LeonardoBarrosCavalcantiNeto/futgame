@@ -97,18 +97,91 @@ function Tabela({
   );
 }
 
-function LinhaResumo({ rotulo, valor }: { rotulo: string; valor: string | number }) {
+type AbaLateral = "artilharia" | "cartoes";
+
+function TabelaLateral({ liga }: { liga: LigaParaMostrar }) {
+  const [aba, setAba] = useState<AbaLateral>("artilharia");
+
+  const estiloAba = (ativa: boolean) => ({
+    padding: "6px 12px",
+    borderRadius: 8,
+    border: `1px solid ${ativa ? TEMA.destaque : TEMA.borda}`,
+    background: ativa ? TEMA.destaque : "transparent",
+    color: ativa ? TEMA.destaqueTexto : TEMA.textoSecundario,
+    fontWeight: ativa ? 700 : 500,
+    cursor: "pointer" as const,
+  });
+
   return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        padding: "5px 0",
-        borderBottom: `1px solid ${TEMA.borda}`,
-      }}
-    >
-      <span style={{ color: TEMA.textoSecundario }}>{rotulo}</span>
-      <strong style={{ color: TEMA.destaque }}>{valor}</strong>
+    <div>
+      <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
+        <button
+          type="button"
+          onClick={() => setAba("artilharia")}
+          style={estiloAba(aba === "artilharia")}
+        >
+          ⚽ Artilharia
+        </button>
+        <button
+          type="button"
+          onClick={() => setAba("cartoes")}
+          style={estiloAba(aba === "cartoes")}
+        >
+          🟨 Cartões
+        </button>
+      </div>
+
+      {aba === "artilharia" ? (
+        liga.artilharia.length === 0 ? (
+          <p style={{ margin: 0, color: TEMA.textoSecundario }}>Nenhum gol marcado ainda.</p>
+        ) : (
+          <div style={estiloListaRolavel}>
+            {liga.artilharia.map((artilheiro, indice) => (
+              <div
+                key={`${artilheiro.nome}-${artilheiro.clube}`}
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "36px 1fr auto",
+                  gap: 8,
+                  padding: "5px 0",
+                  borderBottom: `1px solid ${TEMA.borda}`,
+                }}
+              >
+                <span>{indice + 1}º</span>
+                <span>
+                  {artilheiro.nome}{" "}
+                  <span style={{ color: TEMA.textoSecundario }}>({artilheiro.clube})</span>
+                </span>
+                <strong style={{ color: TEMA.destaque }}>{artilheiro.gols}</strong>
+              </div>
+            ))}
+          </div>
+        )
+      ) : liga.cartoes.length === 0 ? (
+        <p style={{ margin: 0, color: TEMA.textoSecundario }}>Nenhum cartão ainda.</p>
+      ) : (
+        <div style={estiloListaRolavel}>
+          {liga.cartoes.map((cartonado) => (
+            <div
+              key={`${cartonado.nome}-${cartonado.clube}`}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr auto auto",
+                gap: 8,
+                padding: "5px 0",
+                borderBottom: `1px solid ${TEMA.borda}`,
+              }}
+            >
+              <span>
+                {cartonado.nome}{" "}
+                <span style={{ color: TEMA.textoSecundario }}>({cartonado.clube})</span>
+              </span>
+              <span style={{ color: "#facc15" }}>{cartonado.amarelos}×🟨</span>
+              <span style={{ color: "#f87171" }}>{cartonado.vermelhos}×🟥</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -136,7 +209,6 @@ export function CompeticoesTela({
 }: CompeticoesTelaProps) {
   const [selecionada, setSelecionada] = useState<string | null>(null);
   const ligaSelecionada = ligas.find((l) => l.nome === selecionada) ?? null;
-  const minhaLinha = ligaSelecionada ? meuResumo(ligaSelecionada, clubeId) : undefined;
 
   const estiloCartaoLiga = (ativa: boolean): CSSProperties => ({
     display: "grid",
@@ -258,82 +330,12 @@ export function CompeticoesTela({
               </section>
 
               <aside style={estiloCard}>
-                <h2 style={{ margin: "0 0 4px", fontSize: 18, textAlign: "center" }}>
-                  {nomeClube}
-                </h2>
-                {minhaLinha ? (
-                  <div>
-                    <LinhaResumo rotulo="Posição" valor={`${minhaLinha.posicao}º`} />
-                    <LinhaResumo rotulo="Pontos" valor={minhaLinha.pontos} />
-                    <LinhaResumo rotulo="Jogos" valor={minhaLinha.jogos} />
-                    <LinhaResumo rotulo="Vitórias" valor={minhaLinha.vitorias} />
-                    <LinhaResumo rotulo="Empates" valor={minhaLinha.empates} />
-                    <LinhaResumo rotulo="Derrotas" valor={minhaLinha.derrotas} />
-                    <LinhaResumo
-                      rotulo="Saldo de Gols"
-                      valor={minhaLinha.saldo > 0 ? `+${minhaLinha.saldo}` : minhaLinha.saldo}
-                    />
-                  </div>
-                ) : (
-                  <p style={{ color: TEMA.textoSecundario }}>Sem partidas ainda.</p>
-                )}
+                <TabelaLateral liga={ligaSelecionada} />
               </aside>
             </div>
 
             <section style={estiloCard}>
-              <h3 style={{ margin: "0 0 10px", fontSize: 16 }}>⚽ Artilharia</h3>
-              {ligaSelecionada.artilharia.length === 0 ? (
-                <p style={{ margin: 0, color: TEMA.textoSecundario }}>Nenhum gol marcado ainda.</p>
-              ) : (
-                <div style={estiloListaRolavel}>
-                  {ligaSelecionada.artilharia.map((artilheiro, indice) => (
-                    <div
-                      key={`${artilheiro.nome}-${artilheiro.clube}`}
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "36px 1fr auto",
-                        gap: 8,
-                        padding: "5px 0",
-                        borderBottom: `1px solid ${TEMA.borda}`,
-                      }}
-                    >
-                      <span>{indice + 1}º</span>
-                      <span>
-                        {artilheiro.nome} ({artilheiro.clube})
-                      </span>
-                      <strong style={{ color: TEMA.destaque }}>{artilheiro.gols}</strong>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <h3 style={{ margin: "18px 0 10px", fontSize: 16 }}>🟨 Cartões</h3>
-              {ligaSelecionada.cartoes.length === 0 ? (
-                <p style={{ margin: 0, color: TEMA.textoSecundario }}>Nenhum cartão ainda.</p>
-              ) : (
-                <div style={estiloListaRolavel}>
-                  {ligaSelecionada.cartoes.map((cartonado) => (
-                    <div
-                      key={`${cartonado.nome}-${cartonado.clube}`}
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr auto auto",
-                        gap: 8,
-                        padding: "5px 0",
-                        borderBottom: `1px solid ${TEMA.borda}`,
-                      }}
-                    >
-                      <span>
-                        {cartonado.nome} ({cartonado.clube})
-                      </span>
-                      <span style={{ color: "#facc15" }}>{cartonado.amarelos}×🟨</span>
-                      <span style={{ color: "#f87171" }}>{cartonado.vermelhos}×🟥</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <h3 style={{ margin: "18px 0 10px", fontSize: 16 }}>📅 Resultados</h3>
+              <h3 style={{ margin: "0 0 10px", fontSize: 16 }}>📅 Resultados</h3>
               {ligaSelecionada.rodadas.length === 0 ? (
                 <p style={{ margin: 0, color: TEMA.textoSecundario }}>
                   Nenhuma partida jogada ainda.
