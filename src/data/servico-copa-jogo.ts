@@ -117,7 +117,19 @@ export async function jogarFaseDaCopa(
   }
 
   if (vencedores.length > 0 && vencedores.length === grupos.size) {
-    await agendarProximaFase(obterBanco, temporadaId, proxima, vencedores, seedBase);
+    // Nas oitavas entram os vencedores da 1ª fase (Série B) + os clubes da Série A.
+    let participantes = vencedores;
+    if (proxima === "oitavas") {
+      const banco = await obterBanco();
+      const ligas = (await repositorios.competicoes.listar()).filter((c) => c.tipo === "LIGA");
+      const serieA = ligas.find((l) => l.nivel === 1);
+      if (serieA) {
+        const clubesA = await repositorios.competicoes.listarIdsDosClubes(serieA.id);
+        void banco;
+        participantes = [...vencedores, ...clubesA];
+      }
+    }
+    await agendarProximaFase(obterBanco, temporadaId, proxima, participantes, seedBase);
   }
 
   return { vencedores, campeao: null };

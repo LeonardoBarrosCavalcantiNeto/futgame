@@ -5,6 +5,7 @@ import type { Banco } from "./banco";
 import { atualizarDesenvolvimentoDaTemporada } from "./desenvolvimento";
 import type { RepositoriosDaTemporada, TemporadaIniciada } from "./servico-temporada";
 import { iniciarTemporada } from "./servico-temporada";
+import { abrirCopaDoAno } from "./servico-copa";
 
 export interface ResultadoDaVirada {
   /** Ano da temporada que acabou. */
@@ -51,6 +52,7 @@ export async function virarTemporada(
       const clubes = await repositorios.competicoes.listarIdsDosClubes(entrada.competicao.id);
       entrada.calendario = criarCalendarioDaTemporada(anoNovo, (clubes.length - 1) * 2);
     }
+    await abrirCopaDoAno(repositorios, anoNovo, seed);
     return { anoAnterior, anoNovo, movimentacoes: [], temporadas: jaViradas };
   }
 
@@ -99,6 +101,7 @@ export async function virarTemporada(
   }
 
   const temporadas = await iniciarTemporada(repositorios, anoNovo, seed);
+  await abrirCopaDoAno(repositorios, anoNovo, seed);
 
   return { anoAnterior, anoNovo, movimentacoes, temporadas };
 }
