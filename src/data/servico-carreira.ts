@@ -23,6 +23,7 @@ import {
 } from "./servico-avanco";
 import { carregarJogo, recomecarJogo, salvarJogo } from "./servico-jogo";
 import { virarTemporada } from "./servico-virada";
+import { abrirCopaDoAno } from "./servico-copa";
 import { gravarResultadoDaPartida, type EscalacaoDoClube } from "./servico-rodada";
 import {
   criarRepositoriosDaTemporada,
@@ -154,7 +155,12 @@ export async function abrirTemporadas(
   for (const liga of ligas) {
     if (await repositorios.temporadas.buscar(liga.id, ano)) existentes += 1;
   }
-  if (existentes === 0) return iniciarTemporada(repositorios, ano, seed);
+  if (existentes === 0) {
+    const iniciadas = await iniciarTemporada(repositorios, ano, seed);
+    await abrirCopaDoAno(repositorios, ano, seed);
+    return iniciadas;
+  }
+  await abrirCopaDoAno(repositorios, ano, seed);
   return carregarTemporadas(repositorios, ano);
 }
 

@@ -54,6 +54,7 @@ describe("abrirTemporadas", () => {
     const total = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM temporadas",
     );
-    expect(total[0]?.total).toBe(4);
+    // 2 anos x (Série A + Série B + Copa do Brasil)
+    expect(total[0]?.total).toBe(6);
   });
 });

@@ -31,6 +31,15 @@ export function criarCompeticaoRepositorio(obterBanco: () => Promise<Banco>) {
     return linhas[0] ? paraCompeticao(linhas[0]) : null;
   }
 
+  async function criar(nome: string, tipo: TipoCompeticao, nivel: number | null): Promise<number> {
+    const banco = await obterBanco();
+    const resultado = await banco.execute(
+      "INSERT INTO competicoes (nome, tipo, nivel) VALUES ($1, $2, $3)",
+      [nome, tipo, nivel],
+    );
+    return resultado.lastInsertId as number;
+  }
+
   async function listarIdsDosClubes(competicaoId: number): Promise<number[]> {
     const banco = await obterBanco();
     const linhas = await banco.select<{ id: number }[]>(
@@ -40,7 +49,7 @@ export function criarCompeticaoRepositorio(obterBanco: () => Promise<Banco>) {
     return linhas.map((linha) => linha.id);
   }
 
-  return { listar, buscarPorNome, listarIdsDosClubes };
+  return { listar, buscarPorNome, listarIdsDosClubes, criar };
 }
 
 export type CompeticaoRepositorio = ReturnType<typeof criarCompeticaoRepositorio>;
