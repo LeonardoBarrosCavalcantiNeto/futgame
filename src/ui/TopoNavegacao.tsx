@@ -2,7 +2,8 @@ import type { CSSProperties } from "react";
 import { formatarData } from "./principal/formatacao";
 import { TEMA } from "./tema";
 
-export type AbaPrincipal = "inicio" | "competicao" | "mercado" | "elenco" | "escalacao";
+export type AbaPrincipal =
+  "inicio" | "competicao" | "mercado" | "elenco" | "escalacao" | "financas";
 
 interface TopoNavegacaoProps {
   nomeClube: string;
@@ -22,6 +23,7 @@ const ABAS: { id: AbaPrincipal; rotulo: string; icone: string }[] = [
   { id: "mercado", rotulo: "Mercado", icone: "🤝" },
   { id: "elenco", rotulo: "Elenco", icone: "👥" },
   { id: "escalacao", rotulo: "Escalação", icone: "⚽" },
+  { id: "financas", rotulo: "Finanças", icone: "💰" },
 ];
 
 const estiloAba = (ativa: boolean): CSSProperties => ({

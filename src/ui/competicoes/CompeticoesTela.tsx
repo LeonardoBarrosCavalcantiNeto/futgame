@@ -20,6 +20,7 @@ interface CompeticoesTelaProps {
   onMercado: () => void;
   onElenco: () => void;
   onEscalacao: () => void;
+  onFinancas?: () => void;
 }
 
 const estiloColunasTabela = "36px 1fr 52px 40px 40px 40px 40px 44px 44px 52px";
@@ -206,6 +207,7 @@ export function CompeticoesTela({
   onMercado,
   onElenco,
   onEscalacao,
+  onFinancas,
 }: CompeticoesTelaProps) {
   const [selecionada, setSelecionada] = useState<string | null>(null);
   const ligaSelecionada = ligas.find((l) => l.nome === selecionada) ?? null;
@@ -240,6 +242,7 @@ export function CompeticoesTela({
           else if (aba === "mercado") onMercado();
           else if (aba === "elenco") onElenco();
           else if (aba === "escalacao") onEscalacao();
+          else if (aba === "financas") onFinancas?.();
         }}
         onAvancar={onAvancar}
       />

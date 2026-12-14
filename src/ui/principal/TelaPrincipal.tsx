@@ -41,6 +41,7 @@ interface TelaPrincipalProps {
   onVerCompeticoes: () => void;
   onVerElenco: () => void;
   onVerMercado?: () => void;
+  onVerFinancas?: () => void;
   /** Resumo da classificação da minha liga (topo), já resolvido pelo App. */
   resumoClassificacao?: readonly LinhaResumoClassificacao[];
 }
@@ -64,17 +65,21 @@ export function TelaPrincipal({
   onVerCompeticoes,
   onVerElenco,
   onVerMercado,
+  onVerFinancas,
   resumoClassificacao = [],
 }: TelaPrincipalProps) {
   const nomeClubeDe = (id: number) => nomesDosClubes.get(id) ?? `Clube ${id}`;
   const rodadaAvancada = ultimoAvanco?.evento.tipo === "RODADA" ? ultimoAvanco : null;
 
-  const abaParaTopo = (aba: "inicio" | "competicao" | "mercado" | "elenco" | "escalacao") => {
+  const abaParaTopo = (
+    aba: "inicio" | "competicao" | "mercado" | "elenco" | "escalacao" | "financas",
+  ) => {
     if (aba === "inicio") return;
     if (aba === "competicao") onVerCompeticoes();
     if (aba === "mercado") onVerMercado?.();
     if (aba === "elenco") onVerElenco();
     if (aba === "escalacao") onVerEscalacao();
+    if (aba === "financas") onVerFinancas?.();
   };
 
   return (

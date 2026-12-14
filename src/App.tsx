@@ -45,6 +45,8 @@ import { prepararPartida, type PartidaPronta } from "./ui/partida/preparar-parti
 import { TelaPrincipal, type LinhaResumoClassificacao } from "./ui/principal/TelaPrincipal";
 import { SelecaoClube } from "./ui/selecao/SelecaoClube";
 import { MercadoTela, type JogadorDoMercado } from "./ui/mercado/MercadoTela";
+import { FinancasTela } from "./ui/financas/FinancasTela";
+import { financaDoJogo, type LancamentoFinanca } from "./data/repositorios/financa-repositorio";
 import { valorDeMercado, salarioSugerido } from "./core/mercado/valor-jogador";
 import { fecharContratacao, valorAtualDoJogador, venderJogador } from "./data/servico-mercado";
 import { emprestarJogador } from "./data/servico-emprestimo";
@@ -69,10 +71,11 @@ function App() {
   const [elenco, setElenco] = useState<GrupoDoElenco[]>([]);
   const [jogadorSelecionado, setJogadorSelecionado] = useState<JogadorDoElenco | null>(null);
   const [mercado, setMercado] = useState<JogadorDoMercado[]>([]);
+  const [lancamentosFinancas, setLancamentosFinancas] = useState<LancamentoFinanca[]>([]);
   const [resumoClassificacao, setResumoClassificacao] = useState<LinhaResumoClassificacao[]>([]);
   const [orcamento, setOrcamento] = useState(0);
   const [tela, setTela] = useState<
-    "principal" | "escalacao" | "competicoes" | "elenco" | "detalhe" | "mercado"
+    "principal" | "escalacao" | "competicoes" | "elenco" | "detalhe" | "mercado" | "financas"
   >("principal");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -390,6 +393,23 @@ function App() {
     }
   }
 
+  /** Carrega os lançamentos financeiros do clube e abre a tela de finanças. */
+  async function abrirFinancas() {
+    if (!carreira) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const clubes = await clubeRepositorio.listar();
+      setOrcamento(clubes.find((c) => c.id === carreira.clubeId)?.orcamentoTransferencias ?? 0);
+      setLancamentosFinancas(await financaDoJogo.listarDoClube(carreira.clubeId));
+      setTela("financas");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   /** Monta a lista do mercado (jogadores de outros clubes com valor) e abre a tela. */
   async function abrirMercado() {
     if (!carreira) return;
@@ -699,6 +719,36 @@ function App() {
             onEscalacao={() => {
               void abrirEscalacao();
             }}
+            onFinancas={() => {
+              void abrirFinancas();
+            }}
+          />
+        ) : tela === "financas" ? (
+          <FinancasTela
+            lancamentos={lancamentosFinancas}
+            nomeClube={nomeClube}
+            nomeTreinador={carreira.save.nomeTreinador}
+            dataJogo={carreira.save.dataJogo}
+            orcamentoTransferencias={orcamento}
+            ocupado={ocupado}
+            erro={erro}
+            podeAvancar={proximo !== null && !partidaPendente}
+            onAvancar={() => {
+              void avancar();
+            }}
+            onInicio={() => setTela("principal")}
+            onCompeticao={() => {
+              void abrirCompeticoes();
+            }}
+            onMercado={() => {
+              void abrirMercado();
+            }}
+            onElenco={() => {
+              void abrirElenco();
+            }}
+            onEscalacao={() => {
+              void abrirEscalacao();
+            }}
           />
         ) : tela === "elenco" ? (
           <ElencoTela
@@ -788,6 +838,9 @@ function App() {
             }}
             onVerMercado={() => {
               void abrirMercado();
+            }}
+            onVerFinancas={() => {
+              void abrirFinancas();
             }}
             resumoClassificacao={resumoClassificacao}
           />
