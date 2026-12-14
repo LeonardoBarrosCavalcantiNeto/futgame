@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { proximoEvento } from "./core/calendario/calendario-temporada";
 import type { Jogador } from "./core/modelos/jogador";
 import type { Partida } from "./core/modelos/partida";
@@ -13,6 +13,7 @@ import { clubeRepositorio } from "./data/repositorios/clube-repositorio";
 import { jogadorRepositorio } from "./data/repositorios/jogador-repositorio";
 import {
   avancarCarreira,
+  carregarCarreira,
   escalacaoDoTreinadorNoBanco,
   gravarPartidaDoTreinador,
   iniciarCarreira,
@@ -44,6 +45,9 @@ import { PartidaFluxo } from "./ui/partida/PartidaFluxo";
 import { prepararPartida, type PartidaPronta } from "./ui/partida/preparar-partida";
 import { TelaPrincipal, type LinhaResumoClassificacao } from "./ui/principal/TelaPrincipal";
 import { SelecaoClube } from "./ui/selecao/SelecaoClube";
+import { TelaInicial } from "./ui/selecao/TelaInicial";
+import { saveRepositorio } from "./data/repositorios/save-repositorio";
+import type { InfoSlot } from "./core/modelos/save";
 import { MercadoTela, type JogadorDoMercado } from "./ui/mercado/MercadoTela";
 import { FinancasTela } from "./ui/financas/FinancasTela";
 import { TEMA } from "./ui/tema";
@@ -53,7 +57,6 @@ import { fecharContratacao, valorAtualDoJogador, venderJogador } from "./data/se
 import { emprestarJogador } from "./data/servico-emprestimo";
 import { janelaDeTransferenciasAberta } from "./core/calendario/calendario-temporada";
 
-const SLOT_MARCO_1 = 1;
 const validacao = validarPack(JSON.stringify(packDesenvolvimento));
 
 function App() {
@@ -81,6 +84,25 @@ function App() {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [partida, setPartida] = useState<PartidaPronta | null>(null);
+  /** Slots salvos (null = ainda carregando); tela inicial enquanto não há carreira. */
+  const [slots, setSlots] = useState<InfoSlot[] | null>(null);
+  const [criandoNovo, setCriandoNovo] = useState(false);
+  const [slotNovo, setSlotNovo] = useState(1);
+
+  useEffect(() => {
+    let ativo = true;
+    saveRepositorio
+      .listarSlots()
+      .then((lista) => {
+        if (ativo) setSlots(lista);
+      })
+      .catch((e: unknown) => {
+        if (ativo) setErro(e instanceof Error ? e.message : String(e));
+      });
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   const estiloPagina = {
     position: "fixed",
@@ -138,17 +160,60 @@ function App() {
     }
   }
 
+  /** Aplica uma carreira recém-criada/carregada como a ativa no App. */
+  async function aplicarCarreira(nova: Carreira) {
+    setCarreira(nova);
+    setUltimoAvanco(null);
+    setVirada(null);
+    setEscalacao(null);
+    setJogadorSelecionado(null);
+    setTela("principal");
+    await atualizarExtras(nova);
+  }
+
+  async function recarregarSlots() {
+    try {
+      setSlots(await saveRepositorio.listarSlots());
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  /** Continua a carreira salva do slot (tela inicial). */
+  async function continuarSlot(slot: number) {
+    setOcupado(true);
+    setErro(null);
+    try {
+      await aplicarCarreira(await carregarCarreira(slot));
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+      await recarregarSlots();
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  /** Apaga todo o conteúdo do slot (com confirmação na tela inicial). */
+  async function apagarSlotUI(slot: number) {
+    setOcupado(true);
+    setErro(null);
+    try {
+      await saveRepositorio.apagarSlot(slot);
+      await recarregarSlots();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   async function confirmar(nomeTreinador: string, nomeClubeEscolhido: string) {
     setOcupado(true);
     setErro(null);
     try {
-      const nova = await iniciarCarreira(SLOT_MARCO_1, pack, nomeTreinador, nomeClubeEscolhido);
-      setCarreira(nova);
-      setUltimoAvanco(null);
-      setVirada(null);
-      setEscalacao(null);
-      setTela("principal");
-      await atualizarExtras(nova);
+      const nova = await iniciarCarreira(slotNovo, pack, nomeTreinador, nomeClubeEscolhido);
+      setCriandoNovo(false);
+      await aplicarCarreira(nova);
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {
@@ -920,13 +985,34 @@ function App() {
             resumoClassificacao={resumoClassificacao}
           />
         )
-      ) : (
+      ) : criandoNovo ? (
         <SelecaoClube
           pack={pack}
           ocupado={ocupado}
           erro={erro}
+          slot={slotNovo}
+          onVoltar={() => setCriandoNovo(false)}
           onConfirmar={(treinador, clube) => {
             void confirmar(treinador, clube);
+          }}
+        />
+      ) : slots === null ? (
+        <p style={{ color: TEMA.textoSecundario }}>Carregando saves...</p>
+      ) : (
+        <TelaInicial
+          slots={slots}
+          ocupado={ocupado}
+          erro={erro}
+          onContinuar={(slot) => {
+            void continuarSlot(slot);
+          }}
+          onNovoJogo={(slot) => {
+            setSlotNovo(slot);
+            setErro(null);
+            setCriandoNovo(true);
+          }}
+          onApagar={(slot) => {
+            void apagarSlotUI(slot);
           }}
         />
       )}

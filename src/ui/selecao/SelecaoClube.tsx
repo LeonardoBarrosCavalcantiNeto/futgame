@@ -6,7 +6,10 @@ interface SelecaoClubeProps {
   pack: Pack;
   ocupado: boolean;
   erro: string | null;
+  /** Slot onde a carreira será salva (a tela inicial escolheu). */
+  slot?: number;
   onConfirmar: (nomeTreinador: string, nomeClube: string) => void;
+  onVoltar?: () => void;
 }
 
 type ClubePack = Pack["clubes"][number];
@@ -35,7 +38,14 @@ function Escudo({ clube, tamanho }: { clube: ClubePack; tamanho: number }) {
   );
 }
 
-export function SelecaoClube({ pack, ocupado, erro, onConfirmar }: SelecaoClubeProps) {
+export function SelecaoClube({
+  pack,
+  ocupado,
+  erro,
+  slot,
+  onConfirmar,
+  onVoltar,
+}: SelecaoClubeProps) {
   const [nomeTreinador, setNomeTreinador] = useState("");
   const [clubeEscolhido, setClubeEscolhido] = useState<string | null>(null);
 
@@ -66,6 +76,7 @@ export function SelecaoClube({ pack, ocupado, erro, onConfirmar }: SelecaoClubeP
         <h1 style={{ margin: 0, fontSize: 30 }}>🏆 Selecionar Clube</h1>
         <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
           Escolha o clube com o qual deseja jogar.
+          {slot !== undefined && ` Será salva no slot ${slot}.`}
         </p>
       </header>
 
@@ -203,7 +214,26 @@ export function SelecaoClube({ pack, ocupado, erro, onConfirmar }: SelecaoClubeP
 
       {erro && <p style={{ color: TEMA.erro, margin: 0 }}>Erro: {erro}</p>}
 
-      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+      <div style={{ display: "flex", justifyContent: "space-between" }}>
+        {onVoltar ? (
+          <button
+            type="button"
+            disabled={ocupado}
+            onClick={onVoltar}
+            style={{
+              padding: "10px 16px",
+              borderRadius: 8,
+              border: `1px solid ${TEMA.borda}`,
+              background: "transparent",
+              color: TEMA.texto,
+              cursor: ocupado ? "wait" : "pointer",
+            }}
+          >
+            ← Slots
+          </button>
+        ) : (
+          <span />
+        )}
         <button
           type="button"
           disabled={!podeIniciar}

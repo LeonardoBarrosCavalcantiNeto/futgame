@@ -84,9 +84,13 @@ Esboços do Leonardo (14/12/2026) adaptados ao que o jogo modela hoje: sem escud
 - [x] 2 Menus da partida no tema: pausa e intervalo são o mesmo menu (placar + Continuar/Estatísticas/Tática e Escalação); goleiro expulso e lesão abrem o painel de substituição com aviso no topo; resultado e tela da partida no tema. Mercado ganhou o topo com abas (`TopoNavegacao`)
 - [x] 3 Navegação uniforme no restante (topo com abas em elenco, detalhe e escalação; todas as telas do jogo agora compartilham a mesma barra superior)
 
-## Marco 6 — Longevidade e distribuição (planejado)
+## Marco 6 — Longevidade e distribuição 🔶 em andamento (5 passos)
 
-- [ ] Pack oficial, saves corrompidos/tratamento de erro, empacotamento/distribuição
+- [x] 1 Continuar carreira e seleção de slots (tela inicial com os 3 slots: continuar, novo jogo no slot escolhido e apagar com confirmação; antes o app sempre recomeçava no slot 1)
+- [ ] 2 Saves corrompidos e erros amigáveis (falha ao abrir/carregar slot não trava o jogo: mensagem clara + opção de apagar o slot)
+- [ ] 3 Pack oficial (promover o pack de desenvolvimento a oficial, com salários/contratos coerentes e teste de temporada completa)
+- [ ] 4 Empacotamento e distribuição (bundle Tauri, ícone/instalador, build de release conferida)
+- [ ] 5 Revisão final e release do Marco 6
 
 ## Decisões e pendências registradas
 
