@@ -1,9 +1,17 @@
-import type { CSSProperties } from "react";
 import type { EventoCalendario } from "../../core/calendario/calendario-temporada";
 import type { Partida } from "../../core/modelos/partida";
 import type { ResultadoDoAvanco } from "../../data/servico-avanco";
 import type { ResultadoDaVirada } from "../../data/servico-virada";
+import { estiloBotaoDestaque, estiloBotaoSecundario, estiloCard, TEMA } from "../tema";
+import { TopoNavegacao } from "../TopoNavegacao";
 import { descreverEvento, formatarData } from "./formatacao";
+
+export interface LinhaResumoClassificacao {
+  posicao: number;
+  clubeNome: string;
+  pontos: number;
+  ehMeuClube: boolean;
+}
 
 interface TelaPrincipalProps {
   nomeTreinador: string;
@@ -27,25 +35,9 @@ interface TelaPrincipalProps {
   onVerCompeticoes: () => void;
   onVerElenco: () => void;
   onVerMercado?: () => void;
+  /** Resumo da classificação da minha liga (topo), já resolvido pelo App. */
+  resumoClassificacao?: readonly LinhaResumoClassificacao[];
 }
-
-const estiloBotao: CSSProperties = {
-  padding: "10px 16px",
-  fontSize: 16,
-  border: "1px solid #334155",
-  borderRadius: 6,
-  background: "#1e293b",
-  color: "#e5e7eb",
-  cursor: "pointer",
-};
-
-const estiloBotaoPrincipal: CSSProperties = { ...estiloBotao, background: "#2563eb" };
-
-const estiloSecao: CSSProperties = {
-  border: "1px solid #4b5563",
-  borderRadius: 8,
-  padding: "12px 16px",
-};
 
 export function TelaPrincipal({
   nomeTreinador,
@@ -66,161 +58,193 @@ export function TelaPrincipal({
   onVerCompeticoes,
   onVerElenco,
   onVerMercado,
+  resumoClassificacao = [],
 }: TelaPrincipalProps) {
   const nomeClubeDe = (id: number) => nomesDosClubes.get(id) ?? `Clube ${id}`;
   const rodadaAvancada = ultimoAvanco?.evento.tipo === "RODADA" ? ultimoAvanco : null;
 
+  const abaParaTopo = (aba: "inicio" | "competicao" | "mercado" | "elenco" | "escalacao") => {
+    if (aba === "inicio") return;
+    if (aba === "competicao") onVerCompeticoes();
+    if (aba === "mercado") onVerMercado?.();
+    if (aba === "elenco") onVerElenco();
+    if (aba === "escalacao") onVerEscalacao();
+  };
+
   return (
-    <div style={{ maxWidth: 720, margin: "0 auto", display: "grid", gap: 16 }}>
-      <header>
-        <h1 style={{ margin: 0, fontSize: 28 }}>{nomeClube}</h1>
-        <p style={{ margin: "4px 0 0", opacity: 0.8 }}>
-          Treinador: {nomeTreinador} · {formatarData(dataJogo)}
-        </p>
-      </header>
+    <div style={{ display: "grid", gap: 0 }}>
+      <TopoNavegacao
+        nomeClube={nomeClube}
+        nomeTreinador={nomeTreinador}
+        dataJogo={dataJogo}
+        abaAtiva="inicio"
+        ocupado={ocupado}
+        podeAvancar={proximoEvento !== null && !partidaPendente}
+        onAba={abaParaTopo}
+        onAvancar={onAvancar}
+      />
 
-      {virada && (
-        <p
-          style={{
-            margin: 0,
-            padding: "10px 14px",
-            border: "1px solid #2563eb",
-            borderRadius: 8,
-            background: "#1e3a5f",
-          }}
-        >
-          A temporada de {virada.anoAnterior} acabou e já começou {virada.anoNovo}:{" "}
-          {virada.movimentacoes.length > 0
-            ? `${virada.movimentacoes.length} clubes mudaram de divisão (veja em Competições).`
-            : "nenhum clube mudou de divisão."}
-        </p>
-      )}
-
-      <section style={estiloSecao}>
-        <h2 style={{ fontSize: 18, margin: "0 0 8px" }}>Próximo compromisso</h2>
-        {partidaPendente ? (
-          <p style={{ margin: 0 }}>
-            Jogue a partida do seu clube antes de avançar:{" "}
-            <strong>
-              {nomeClubeDe(partidaPendente.mandanteId)} x {nomeClubeDe(partidaPendente.visitanteId)}
-            </strong>{" "}
-            · {competicaoDaPendente ?? "Liga"} · Rodada {partidaPendente.rodada} ·{" "}
-            {formatarData(partidaPendente.data)}
+      <div style={{ padding: "16px 20px", display: "grid", gap: 16 }}>
+        <header>
+          <h1 style={{ margin: 0, fontSize: 30 }}>
+            Bem-vindo de volta, <span style={{ color: TEMA.destaque }}>treinador!</span>
+          </h1>
+          <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
+            O {nomeClube} conta com você para mais uma rodada.
           </p>
-        ) : proximoEvento ? (
-          <p style={{ margin: 0 }}>
-            {descreverEvento(proximoEvento)} · {formatarData(proximoEvento.data)}
-          </p>
-        ) : (
-          <p style={{ margin: 0 }}>A temporada acabou.</p>
-        )}
-      </section>
+        </header>
 
-      <section style={estiloSecao}>
-        <h2 style={{ fontSize: 18, margin: "0 0 8px" }}>Últimos resultados</h2>
-        {!rodadaAvancada || rodadaAvancada.rodadas.length === 0 ? (
-          <p style={{ margin: 0, opacity: 0.8 }}>Nenhuma rodada jogada ainda.</p>
-        ) : (
-          rodadaAvancada.rodadas.map(({ competicao, resumos }) => (
-            <div key={competicao.id} style={{ marginBottom: 12 }}>
-              <h3 style={{ fontSize: 15, margin: "0 0 6px" }}>
-                {competicao.nome} · Rodada {rodadaAvancada.evento.rodada ?? "?"}
-              </h3>
-              {resumos.map((resumo) => (
-                <div
-                  key={resumo.partidaId}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 64px 1fr",
-                    padding: "4px 0",
-                    borderBottom: "1px solid #374151",
-                  }}
-                >
-                  <span style={{ textAlign: "right" }}>{nomeClubeDe(resumo.mandanteId)}</span>
-                  <strong style={{ textAlign: "center" }}>
-                    {resumo.golsMandante} x {resumo.golsVisitante}
-                  </strong>
-                  <span>{nomeClubeDe(resumo.visitanteId)}</span>
-                </div>
-              ))}
-            </div>
-          ))
-        )}
-      </section>
-
-      {erro && <p style={{ color: "#f87171", margin: 0 }}>Erro: {erro}</p>}
-
-      <div style={{ display: "flex", gap: 8 }}>
-        {partidaPendente ? (
-          <>
-            <button
-              type="button"
-              disabled={ocupado}
-              onClick={onJogarPartida}
-              style={{ ...estiloBotaoPrincipal, cursor: ocupado ? "wait" : "pointer" }}
-            >
-              {ocupado ? "Preparando..." : "Jogar partida"}
-            </button>
-            {onSimularRapido && (
-              <button
-                type="button"
-                disabled={ocupado}
-                onClick={onSimularRapido}
-                style={{ ...estiloBotao, cursor: ocupado ? "wait" : "pointer" }}
-                title="Simula esta partida sem assistir (atalho para testar a virada)"
-              >
-                Simular rápido
-              </button>
-            )}
-          </>
-        ) : (
-          <button
-            type="button"
-            disabled={ocupado || proximoEvento === null}
-            onClick={onAvancar}
+        {virada && (
+          <p
             style={{
-              ...estiloBotaoPrincipal,
-              cursor: ocupado || proximoEvento === null ? "not-allowed" : "pointer",
-              opacity: proximoEvento === null ? 0.5 : 1,
+              margin: 0,
+              padding: "10px 14px",
+              border: `1px solid ${TEMA.destaque}`,
+              borderRadius: 8,
+              background: "rgba(250,204,21,0.1)",
             }}
           >
-            {ocupado ? "Avançando..." : "Avançar"}
-          </button>
+            A temporada de {virada.anoAnterior} acabou e já começou {virada.anoNovo}:{" "}
+            {virada.movimentacoes.length > 0
+              ? `${virada.movimentacoes.length} clubes mudaram de divisão (veja em Competições).`
+              : "nenhum clube mudou de divisão."}
+          </p>
         )}
-        <button
-          type="button"
-          disabled={ocupado}
-          onClick={onVerEscalacao}
-          style={{ ...estiloBotao, cursor: ocupado ? "wait" : "pointer" }}
+
+        {erro && <p style={{ color: TEMA.erro, margin: 0 }}>Erro: {erro}</p>}
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 340px",
+            gap: 16,
+            alignItems: "start",
+          }}
         >
-          Ver escalação
-        </button>
-        <button
-          type="button"
-          disabled={ocupado}
-          onClick={onVerCompeticoes}
-          style={{ ...estiloBotao, cursor: ocupado ? "wait" : "pointer" }}
-        >
-          Ver competições
-        </button>
-        <button
-          type="button"
-          disabled={ocupado}
-          onClick={onVerElenco}
-          style={{ ...estiloBotao, cursor: ocupado ? "wait" : "pointer" }}
-        >
-          Ver elenco
-        </button>
-        {onVerMercado && (
-          <button
-            type="button"
-            disabled={ocupado}
-            onClick={onVerMercado}
-            style={{ ...estiloBotao, cursor: ocupado ? "wait" : "pointer" }}
-          >
-            Mercado
-          </button>
-        )}
+          <div style={{ display: "grid", gap: 16 }}>
+            <section style={estiloCard}>
+              <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>📅 Próximo compromisso</h2>
+              {partidaPendente ? (
+                <div>
+                  <p style={{ margin: "0 0 12px" }}>
+                    <strong>
+                      {nomeClubeDe(partidaPendente.mandanteId)} x{" "}
+                      {nomeClubeDe(partidaPendente.visitanteId)}
+                    </strong>{" "}
+                    · {competicaoDaPendente ?? "Liga"} · Rodada {partidaPendente.rodada} ·{" "}
+                    {formatarData(partidaPendente.data)}
+                  </p>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      disabled={ocupado}
+                      onClick={onJogarPartida}
+                      style={{ ...estiloBotaoDestaque, cursor: ocupado ? "wait" : "pointer" }}
+                    >
+                      {ocupado ? "Preparando..." : "Jogar partida"}
+                    </button>
+                    {onSimularRapido && (
+                      <button
+                        type="button"
+                        disabled={ocupado}
+                        onClick={onSimularRapido}
+                        style={{ ...estiloBotaoSecundario, cursor: ocupado ? "wait" : "pointer" }}
+                        title="Simula esta partida sem assistir (atalho para testar a virada)"
+                      >
+                        Simular rápido
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : proximoEvento ? (
+                <p style={{ margin: 0 }}>
+                  {descreverEvento(proximoEvento)} · {formatarData(proximoEvento.data)}
+                </p>
+              ) : (
+                <p style={{ margin: 0 }}>A temporada acabou.</p>
+              )}
+            </section>
+
+            <section style={estiloCard}>
+              <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>📰 Últimos resultados</h2>
+              {!rodadaAvancada || rodadaAvancada.rodadas.length === 0 ? (
+                <p style={{ margin: 0, color: TEMA.textoSecundario }}>
+                  Nenhuma rodada jogada ainda.
+                </p>
+              ) : (
+                rodadaAvancada.rodadas.map(({ competicao, resumos }) => (
+                  <div key={competicao.id} style={{ marginBottom: 12 }}>
+                    <h3 style={{ fontSize: 15, margin: "0 0 6px" }}>
+                      {competicao.nome} · Rodada {rodadaAvancada.evento.rodada ?? "?"}
+                    </h3>
+                    {resumos.map((resumo) => (
+                      <div
+                        key={resumo.partidaId}
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "1fr 64px 1fr",
+                          padding: "4px 0",
+                          borderBottom: `1px solid ${TEMA.borda}`,
+                        }}
+                      >
+                        <span style={{ textAlign: "right" }}>{nomeClubeDe(resumo.mandanteId)}</span>
+                        <strong style={{ textAlign: "center" }}>
+                          {resumo.golsMandante} x {resumo.golsVisitante}
+                        </strong>
+                        <span>{nomeClubeDe(resumo.visitanteId)}</span>
+                      </div>
+                    ))}
+                  </div>
+                ))
+              )}
+            </section>
+          </div>
+
+          <section style={estiloCard}>
+            <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>🏆 Classificação</h2>
+            {resumoClassificacao.length === 0 ? (
+              <p style={{ margin: 0, color: TEMA.textoSecundario }}>Sem partidas ainda.</p>
+            ) : (
+              <div>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "36px 1fr 48px",
+                    gap: 8,
+                    color: TEMA.textoSecundario,
+                    fontSize: 13,
+                    padding: "4px 8px",
+                  }}
+                >
+                  <span>Pos.</span>
+                  <span>Clube</span>
+                  <span style={{ textAlign: "right" }}>Pts</span>
+                </div>
+                {resumoClassificacao.map((linha) => (
+                  <div
+                    key={linha.posicao}
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "36px 1fr 48px",
+                      gap: 8,
+                      padding: "6px 8px",
+                      borderRadius: 6,
+                      border: linha.ehMeuClube
+                        ? `1px solid ${TEMA.destaque}`
+                        : "1px solid transparent",
+                      background: linha.ehMeuClube ? "rgba(250,204,21,0.12)" : "transparent",
+                      fontWeight: linha.ehMeuClube ? 700 : 400,
+                    }}
+                  >
+                    <span>{linha.posicao}</span>
+                    <span>{linha.clubeNome}</span>
+                    <span style={{ textAlign: "right" }}>{linha.pontos}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import type { Banco } from "./banco";
 import { getDb } from "./db";
 import type { Pack } from "../core/pack/schema-pack";
 import { contratoDoJogador } from "../core/pack/contrato-padrao";
+import { orcamentoInicialDoClube } from "../core/mercado/orcamento-clube";
 
 export interface ResumoImportacao {
   competicoes: number;
@@ -38,8 +39,8 @@ export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<Resumo
   let totalJogadores = 0;
   for (const clube of pack.clubes) {
     const rc = await db.execute(
-      `INSERT INTO clubes (nome, sigla, cor_primaria, cor_secundaria, reputacao, competicao_id)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
+      `INSERT INTO clubes (nome, sigla, cor_primaria, cor_secundaria, reputacao, competicao_id, orcamento_transferencias)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
       [
         clube.nome,
         clube.sigla,
@@ -47,6 +48,7 @@ export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<Resumo
         clube.corSecundaria,
         clube.reputacao,
         idCompeticao.get(clube.competicao),
+        orcamentoInicialDoClube(clube.reputacao),
       ],
     );
     const clubeId = rc.lastInsertId as number;

@@ -1,5 +1,8 @@
 import { useState } from "react";
 import type { Jogador } from "../../core/modelos/jogador";
+import { calcularOvr } from "../../core/ovr/calcular-ovr";
+import { idadeNaData } from "../../core/mercado/valor-jogador";
+import { estiloBotaoDestaque, estiloCard, formatarMoeda, TEMA } from "../tema";
 
 export interface JogadorDoMercado {
   jogador: Jogador;
@@ -11,127 +14,227 @@ export interface JogadorDoMercado {
 
 interface MercadoTelaProps {
   jogadores: JogadorDoMercado[];
+  nomeClube: string;
   orcamento: number;
   janelaAberta: boolean;
+  dataJogo: string;
   ocupado: boolean;
   erro: string | null;
   onVoltar: () => void;
   onContratar: (jogadorId: number, valor: number) => void;
 }
 
-function formatarValor(valor: number): string {
-  return valor.toLocaleString("pt-BR");
-}
-
 /**
- * Mercado mínimo: jogadores de outros clubes com valor, salário atual e
- * proposta direta (paga o valor pedido). Fora da janela ou sem saldo, o
- * serviço recusa — aqui só mostramos o porquê.
+ * Mercado no estilo do esboço: lista à esquerda (seleciona), detalhes e
+ * proposta à direita. Proposta mínima = valor pedido; janela fechada ou
+ * orçamento curto bloqueiam o botão.
  */
 export function MercadoTela({
   jogadores,
+  nomeClube,
   orcamento,
   janelaAberta,
+  dataJogo,
   ocupado,
   erro,
   onVoltar,
   onContratar,
 }: MercadoTelaProps) {
-  const [propostas, setPropostas] = useState<Record<number, string>>({});
+  const [selecionadoId, setSelecionadoId] = useState<number | null>(null);
+  const [proposta, setProposta] = useState("");
+
+  const selecionado = jogadores.find((j) => j.jogador.id === selecionadoId) ?? null;
+  const valorProposta = Number(proposta || selecionado?.valor || 0);
+  const podePropor =
+    janelaAberta &&
+    selecionado !== null &&
+    Number.isFinite(valorProposta) &&
+    valorProposta >= selecionado.valor &&
+    valorProposta <= orcamento &&
+    !ocupado;
+
+  function selecionar(item: JogadorDoMercado) {
+    setSelecionadoId(item.jogador.id);
+    setProposta(String(item.valor));
+  }
 
   return (
-    <div style={{ maxWidth: 860, margin: "0 auto", display: "grid", gap: 16 }}>
-      <header>
-        <h1 style={{ margin: 0, fontSize: 28 }}>Mercado</h1>
-        <p style={{ margin: "4px 0 0", opacity: 0.8 }}>
-          Orçamento: {formatarValor(orcamento)} ·{" "}
+    <div style={{ display: "grid", gap: 16, padding: "16px 20px" }}>
+      <div>
+        <h1 style={{ margin: 0, fontSize: 26 }}>🤝 Mercado de Transferências</h1>
+        <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
+          Encontre novos jogadores para o seu elenco. Orçamento: {formatarMoeda(orcamento)} ·{" "}
           {janelaAberta ? "Janela aberta" : "Janela fechada"}
         </p>
-      </header>
+      </div>
 
-      {erro && <p style={{ color: "#f87171", margin: 0 }}>Erro: {erro}</p>}
+      {erro && <p style={{ color: TEMA.erro, margin: 0 }}>Erro: {erro}</p>}
 
-      {jogadores.length === 0 ? (
-        <p>Nenhum jogador disponível no mercado.</p>
-      ) : (
-        <div style={{ border: "1px solid #4b5563", borderRadius: 8 }}>
+      <div
+        style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 16, alignItems: "start" }}
+      >
+        <section style={estiloCard}>
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "48px 1fr 160px 90px 110px 130px",
+              gridTemplateColumns: "1fr 90px 80px 70px 110px",
               gap: 8,
               padding: "6px 10px",
-              borderBottom: "1px solid #4b5563",
-              opacity: 0.7,
+              color: TEMA.textoSecundario,
               fontSize: 13,
+              borderBottom: `1px solid ${TEMA.borda}`,
             }}
           >
-            <span>Pos</span>
             <span>Jogador</span>
-            <span>Clube</span>
+            <span>Posição</span>
+            <span style={{ textAlign: "right" }}>Idade</span>
+            <span style={{ textAlign: "right" }}>OVR</span>
             <span style={{ textAlign: "right" }}>Valor</span>
-            <span style={{ textAlign: "right" }}>Salário</span>
-            <span>Proposta</span>
           </div>
-          {jogadores.map(({ jogador, clubeNome, valor, salarioAtual }) => {
-            const proposta = propostas[jogador.id] ?? String(valor);
-            const valorProposta = Number(proposta);
-            const podePropor =
-              janelaAberta &&
-              Number.isFinite(valorProposta) &&
-              valorProposta >= valor &&
-              valorProposta <= orcamento &&
-              !ocupado;
-            return (
-              <div
-                key={jogador.id}
+          {jogadores.length === 0 ? (
+            <p style={{ padding: "10px", color: TEMA.textoSecundario }}>
+              Nenhum jogador disponível no mercado.
+            </p>
+          ) : (
+            jogadores.map((item) => {
+              const ativo = item.jogador.id === selecionadoId;
+              return (
+                <button
+                  key={item.jogador.id}
+                  type="button"
+                  onClick={() => selecionar(item)}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 90px 80px 70px 110px",
+                    gap: 8,
+                    alignItems: "center",
+                    width: "100%",
+                    textAlign: "left",
+                    padding: "9px 10px",
+                    background: ativo ? "rgba(250,204,21,0.12)" : "transparent",
+                    border: ativo ? `1px solid ${TEMA.destaque}` : "1px solid transparent",
+                    borderRadius: 8,
+                    color: TEMA.texto,
+                    font: "inherit",
+                    cursor: "pointer",
+                  }}
+                >
+                  <span>
+                    <strong>{item.jogador.nome}</strong>{" "}
+                    <span style={{ color: TEMA.textoSecundario, fontSize: 12 }}>
+                      · {item.clubeNome}
+                    </span>
+                  </span>
+                  <span>
+                    <span
+                      style={{
+                        background: TEMA.painelClaro,
+                        borderRadius: 6,
+                        padding: "2px 8px",
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {item.jogador.posicao}
+                    </span>
+                  </span>
+                  <span style={{ textAlign: "right" }}>
+                    {idadeNaData(item.jogador.dataNascimento, dataJogo)}
+                  </span>
+                  <span style={{ textAlign: "right", color: TEMA.destaque, fontWeight: 800 }}>
+                    {calcularOvr(item.jogador)}
+                  </span>
+                  <span style={{ textAlign: "right" }}>{formatarMoeda(item.valor)}</span>
+                </button>
+              );
+            })
+          )}
+        </section>
+
+        <aside style={estiloCard}>
+          {!selecionado ? (
+            <div style={{ textAlign: "center", padding: "24px 8px", color: TEMA.textoSecundario }}>
+              <div aria-hidden style={{ fontSize: 36 }}>
+                🤝
+              </div>
+              <p>Selecione um jogador para ver mais detalhes.</p>
+            </div>
+          ) : (
+            <div style={{ display: "grid", gap: 10 }}>
+              <h2 style={{ margin: 0, fontSize: 20 }}>{selecionado.jogador.nome}</h2>
+              <p style={{ margin: 0, color: TEMA.textoSecundario }}>
+                {selecionado.jogador.posicao} ·{" "}
+                {idadeNaData(selecionado.jogador.dataNascimento, dataJogo)} anos ·{" "}
+                {selecionado.clubeNome}
+              </p>
+              <p style={{ margin: 0 }}>
+                OVR{" "}
+                <strong style={{ color: TEMA.destaque }}>{calcularOvr(selecionado.jogador)}</strong>{" "}
+                · Potencial {selecionado.jogador.potencial}
+              </p>
+              <p style={{ margin: 0 }}>
+                Valor pedido: <strong>{formatarMoeda(selecionado.valor)}</strong>
+              </p>
+              <p style={{ margin: 0 }}>Salário atual: {formatarMoeda(selecionado.salarioAtual)}</p>
+              <label style={{ display: "grid", gap: 4, fontSize: 13, color: TEMA.textoSecundario }}>
+                Sua proposta
+                <input
+                  type="number"
+                  value={proposta}
+                  min={selecionado.valor}
+                  disabled={ocupado}
+                  onChange={(e) => setProposta(e.target.value)}
+                  style={{
+                    padding: "8px 10px",
+                    borderRadius: 8,
+                    border: `1px solid ${TEMA.borda}`,
+                    background: TEMA.painelClaro,
+                    color: TEMA.texto,
+                  }}
+                />
+              </label>
+              {!janelaAberta && (
+                <p style={{ margin: 0, color: TEMA.erro, fontSize: 13 }}>
+                  Janela de transferências fechada.
+                </p>
+              )}
+              {janelaAberta && valorProposta > orcamento && (
+                <p style={{ margin: 0, color: TEMA.erro, fontSize: 13 }}>
+                  Acima do seu orçamento ({formatarMoeda(orcamento)}).
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={!podePropor}
+                onClick={() => onContratar(selecionado.jogador.id, valorProposta)}
                 style={{
-                  display: "grid",
-                  gridTemplateColumns: "48px 1fr 160px 90px 110px 130px",
-                  gap: 8,
-                  padding: "6px 10px",
-                  borderBottom: "1px solid #374151",
-                  alignItems: "center",
+                  ...estiloBotaoDestaque,
+                  opacity: podePropor ? 1 : 0.5,
+                  cursor: podePropor ? "pointer" : "not-allowed",
                 }}
               >
-                <strong>{jogador.posicao}</strong>
-                <span>{jogador.nome}</span>
-                <span>{clubeNome}</span>
-                <span style={{ textAlign: "right" }}>{formatarValor(valor)}</span>
-                <span style={{ textAlign: "right" }}>{formatarValor(salarioAtual)}</span>
-                <span style={{ display: "flex", gap: 6 }}>
-                  <input
-                    type="number"
-                    value={proposta}
-                    min={valor}
-                    disabled={ocupado}
-                    onChange={(e) =>
-                      setPropostas((atual) => ({ ...atual, [jogador.id]: e.target.value }))
-                    }
-                    style={{ width: 72 }}
-                  />
-                  <button
-                    type="button"
-                    disabled={!podePropor}
-                    onClick={() => onContratar(jogador.id, valorProposta)}
-                    style={{ padding: "4px 8px", cursor: podePropor ? "pointer" : "not-allowed" }}
-                  >
-                    Contratar
-                  </button>
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      )}
+                📋 Fazer Proposta
+              </button>
+            </div>
+          )}
+        </aside>
+      </div>
 
       <button
         type="button"
         disabled={ocupado}
         onClick={onVoltar}
-        style={{ padding: "10px 16px", fontSize: 16, cursor: ocupado ? "wait" : "pointer" }}
+        style={{
+          justifySelf: "start",
+          padding: "9px 16px",
+          borderRadius: 8,
+          border: `1px solid ${TEMA.borda}`,
+          background: "transparent",
+          color: TEMA.texto,
+          cursor: ocupado ? "wait" : "pointer",
+        }}
       >
-        Voltar à tela principal
+        ← Voltar ({nomeClube})
       </button>
     </div>
   );

@@ -38,7 +38,7 @@ import { ElencoTela } from "./ui/elenco/ElencoTela";
 import { EscalacaoTela } from "./ui/escalacao/EscalacaoTela";
 import { PartidaFluxo } from "./ui/partida/PartidaFluxo";
 import { prepararPartida, type PartidaPronta } from "./ui/partida/preparar-partida";
-import { TelaPrincipal } from "./ui/principal/TelaPrincipal";
+import { TelaPrincipal, type LinhaResumoClassificacao } from "./ui/principal/TelaPrincipal";
 import { SelecaoClube } from "./ui/selecao/SelecaoClube";
 import { MercadoTela, type JogadorDoMercado } from "./ui/mercado/MercadoTela";
 import { valorDeMercado, salarioSugerido } from "./core/mercado/valor-jogador";
@@ -63,6 +63,7 @@ function App() {
   const [elenco, setElenco] = useState<GrupoDoElenco[]>([]);
   const [jogadorSelecionado, setJogadorSelecionado] = useState<JogadorDoElenco | null>(null);
   const [mercado, setMercado] = useState<JogadorDoMercado[]>([]);
+  const [resumoClassificacao, setResumoClassificacao] = useState<LinhaResumoClassificacao[]>([]);
   const [orcamento, setOrcamento] = useState(0);
   const [tela, setTela] = useState<
     "principal" | "escalacao" | "competicoes" | "elenco" | "detalhe" | "mercado"
@@ -101,9 +102,29 @@ function App() {
   /** Recarrega os dados de tela derivados da carreira (nomes dos clubes e partida pendente). */
   async function atualizarExtras(daCarreira: Carreira) {
     const clubes = await clubeRepositorio.listar();
-    setNomesDosClubes(new Map(clubes.map((clube) => [clube.id, clube.nome])));
-    setNomeClube(clubes.find((clube) => clube.id === daCarreira.clubeId)?.nome ?? "");
+    const nomes = new Map(clubes.map((clube) => [clube.id, clube.nome]));
+    setNomesDosClubes(nomes);
+    setNomeClube(nomes.get(daCarreira.clubeId) ?? "");
     setPartidaPendente(await partidaPendenteDaCarreira(daCarreira));
+
+    // Resumo da classificação da minha liga (topo da tela principal).
+    const temporadaDoClube = daCarreira.temporadas[0];
+    if (temporadaDoClube) {
+      const tabela = await classificacaoDaTemporada(
+        repositoriosDoJogo.competicoes,
+        repositoriosDoJogo.partidas,
+        temporadaDoClube.competicao.id,
+        temporadaDoClube.temporada.id,
+      );
+      setResumoClassificacao(
+        tabela.slice(0, 8).map((linha) => ({
+          posicao: linha.posicao,
+          clubeNome: nomes.get(linha.clubeId) ?? `Clube ${linha.clubeId}`,
+          pontos: linha.pontos,
+          ehMeuClube: linha.clubeId === daCarreira.clubeId,
+        })),
+      );
+    }
   }
 
   async function confirmar(nomeTreinador: string, nomeClubeEscolhido: string) {
@@ -522,6 +543,8 @@ function App() {
         ) : tela === "mercado" ? (
           <MercadoTela
             jogadores={mercado}
+            nomeClube={nomeClube}
+            dataJogo={carreira.save.dataJogo}
             orcamento={orcamento}
             janelaAberta={janelaDeTransferenciasAberta(
               carreira.temporadas[0]!.calendario,
@@ -584,6 +607,7 @@ function App() {
             onVerMercado={() => {
               void abrirMercado();
             }}
+            resumoClassificacao={resumoClassificacao}
           />
         )
       ) : (

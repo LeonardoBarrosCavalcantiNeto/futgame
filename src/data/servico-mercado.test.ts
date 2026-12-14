@@ -66,12 +66,12 @@ describe("fecharContratacao", () => {
       clubeId: compradorId,
       salario: 5000,
     });
-    expect(
-      (await clubeRepositorio.buscarPorId(compradorId, banco))?.orcamentoTransferencias,
-    ).toBe(300000);
-    expect(
-      (await clubeRepositorio.buscarPorId(vendedorId, banco))?.orcamentoTransferencias,
-    ).toBe(300000);
+    expect((await clubeRepositorio.buscarPorId(compradorId, banco))?.orcamentoTransferencias).toBe(
+      300000,
+    );
+    expect((await clubeRepositorio.buscarPorId(vendedorId, banco))?.orcamentoTransferencias).toBe(
+      300000,
+    );
 
     const linhas = await banco.select<{ tipo: string; categoria: string }[]>(
       "SELECT tipo, categoria FROM financas ORDER BY id",
