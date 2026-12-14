@@ -25,8 +25,8 @@ function paraClube(linha: LinhaClube): Clube {
 }
 
 export const clubeRepositorio = {
-  async listar(): Promise<Clube[]> {
-    const db = await getDb();
+  async listar(banco?: Banco): Promise<Clube[]> {
+    const db = banco ?? (await getDb());
     const linhas = await db.select<LinhaClube[]>("SELECT * FROM clubes ORDER BY nome");
     return linhas.map(paraClube);
   },

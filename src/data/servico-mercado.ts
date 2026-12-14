@@ -6,6 +6,7 @@ import { valorDeMercado } from "../core/mercado/valor-jogador";
 import type { Banco } from "./banco";
 import { clubeRepositorio } from "./repositorios/clube-repositorio";
 import { criarContratoRepositorio } from "./repositorios/contrato-repositorio";
+import { criarEmprestimoRepositorio } from "./repositorios/emprestimo-repositorio";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
 import type { TemporadaIniciada } from "./servico-temporada";
 
@@ -75,6 +76,13 @@ export async function fecharContratacao(
     throw new Error("O jogador já pertence ao seu clube.");
   }
 
+  // Jogador emprestado não muda de clube no meio do empréstimo: o vínculo de
+  // origem comanda (comprar dele apagaria os direitos do clube de origem).
+  const emprestimos = criarEmprestimoRepositorio(async () => banco);
+  if (await emprestimos.buscarAtivoDoJogador(dados.jogadorId)) {
+    throw new Error("O jogador está emprestado e não pode ser transferido agora.");
+  }
+
   const contratoId = await contratos.criarContrato(
     dados.jogadorId,
     dados.clubeCompradorId,
@@ -141,7 +149,7 @@ export async function venderJogador(
     throw new Error("O jogador não pertence ao seu clube.");
   }
 
-  const clubes = await clubeRepositorio.listar();
+  const clubes = await clubeRepositorio.listar(banco);
   const compradorId = escolherComprador(clubes, dados.valor, dados.clubeVendedorId);
   if (compradorId === null) {
     throw new Error("Nenhum clube tem orçamento para pagar esse valor.");

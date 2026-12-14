@@ -72,7 +72,7 @@ Convenções e estado técnico detalhado: `AGENTS.md`.
 - [x] 6 Patrocínios/premiação (patrocínio mensal por reputação junto da folha; prêmio de campeão/vice de liga na virada e da Copa na final) — **distribuição será revista, ver decisão abaixo**
 - [ ] 7 Negociação com IA (contraproposta) — absorvido pelo 3.3
 - [x] 8 Tela de finanças (aba no topo: saldo em caixa, receitas/despesas, orçamento de transferências, resumo por categoria e lançamentos recentes — já no tema preto/amarelo)
-- [ ] 9 Integração mercado × elenco/escalação (contratado entra no elenco; vendido sai)
+- [x] 9 Integração mercado × elenco/escalação (contratado entra no elenco e sai do vendedor; vendido/emprestado sai da origem; escalação salva com quem saiu remonta automática; jogador emprestado não pode ser transferido no meio do empréstimo)
 - [ ] 10 Calibração econômica (valores/salários/orçamentos)
 - [ ] 11 Revisão final do Marco 4
 
