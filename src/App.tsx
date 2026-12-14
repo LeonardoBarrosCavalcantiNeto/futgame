@@ -679,6 +679,24 @@ function App() {
           <EscalacaoTela
             nomeTreinador={carreira.save.nomeTreinador}
             nomeClube={nomeClube}
+            dataJogo={carreira.save.dataJogo}
+            podeAvancar={proximo !== null && !partidaPendente}
+            onAvancar={() => {
+              void avancar();
+            }}
+            onInicio={() => setTela("principal")}
+            onCompeticao={() => {
+              void abrirCompeticoes();
+            }}
+            onMercado={() => {
+              void abrirMercado();
+            }}
+            onElenco={() => {
+              void abrirElenco();
+            }}
+            onFinancas={() => {
+              void abrirFinancas();
+            }}
             escalacao={escalacao}
             elenco={elencoDoClube}
             ocupado={ocupado}
@@ -754,6 +772,25 @@ function App() {
         ) : tela === "elenco" ? (
           <ElencoTela
             nomeClube={nomeClube}
+            nomeTreinador={carreira.save.nomeTreinador}
+            dataJogo={carreira.save.dataJogo}
+            podeAvancar={proximo !== null && !partidaPendente}
+            onAvancar={() => {
+              void avancar();
+            }}
+            onInicio={() => setTela("principal")}
+            onCompeticao={() => {
+              void abrirCompeticoes();
+            }}
+            onMercado={() => {
+              void abrirMercado();
+            }}
+            onEscalacao={() => {
+              void abrirEscalacao();
+            }}
+            onFinancas={() => {
+              void abrirFinancas();
+            }}
             grupos={elenco}
             ocupado={ocupado}
             erro={erro}
@@ -814,6 +851,25 @@ function App() {
             )}
             naEscalacao={jogadorSelecionado.naEscalacao}
             nomeClube={nomeClube}
+            nomeTreinador={carreira.save.nomeTreinador}
+            dataJogo={carreira.save.dataJogo}
+            podeAvancar={proximo !== null && !partidaPendente}
+            onAvancar={() => {
+              void avancar();
+            }}
+            onInicio={() => setTela("principal")}
+            onCompeticao={() => {
+              void abrirCompeticoes();
+            }}
+            onMercado={() => {
+              void abrirMercado();
+            }}
+            onEscalacao={() => {
+              void abrirEscalacao();
+            }}
+            onFinancas={() => {
+              void abrirFinancas();
+            }}
             ocupado={ocupado}
             erro={erro}
             onVoltar={() => setTela("elenco")}

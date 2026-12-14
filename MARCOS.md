@@ -76,13 +76,13 @@ Convenções e estado técnico detalhado: `AGENTS.md`.
 - [x] 10 Calibração econômica (valores/salários/orçamentos) — salário sugerido 0,5%/mês; orçamento inicial recalibrado com piso; teste de calibração contra o pack
 - [x] 11 Revisão final do Marco 4 (varredura sem TODOs/restos no código do marco; lista de uniformização visual abaixo)
 
-## Marco 5 — Uniformização visual 🔶 em andamento (3 passos)
+## Marco 5 — Uniformização visual ✅ concluído (3 passos)
 
 Esboços do Leonardo (14/12/2026) adaptados ao que o jogo modela hoje: sem escudo/foto/cidade no pack (clube = sigla nas cores do pack; jogador = número da vaga/OVR), GER = OVR.
 
 - [x] 1 Seleção de clube, escalação e elenco no tema (lista + ficha do clube; campo de escalação clicável + banco + ficha GER/atributos; elenco com prévia lateral e detalhe uniformizado; fundo da página do `App` no `TEMA.fundo`)
 - [x] 2 Menus da partida no tema: pausa e intervalo são o mesmo menu (placar + Continuar/Estatísticas/Tática e Escalação); goleiro expulso e lesão abrem o painel de substituição com aviso no topo; resultado e tela da partida no tema. Mercado ganhou o topo com abas (`TopoNavegacao`)
-- [ ] 3 Navegação uniforme no restante (topo com abas em elenco, detalhe e escalação, que hoje usam "Voltar")
+- [x] 3 Navegação uniforme no restante (topo com abas em elenco, detalhe e escalação; todas as telas do jogo agora compartilham a mesma barra superior)
 
 ## Marco 6 — Longevidade e distribuição (planejado)
 

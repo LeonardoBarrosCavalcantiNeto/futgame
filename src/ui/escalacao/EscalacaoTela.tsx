@@ -8,11 +8,20 @@ import {
   estiloListaRolavel,
   TEMA,
 } from "../tema";
+import { TopoNavegacao } from "../TopoNavegacao";
 import { EscalacaoEditor } from "./EscalacaoEditor";
 
 interface EscalacaoTelaProps {
   nomeTreinador: string;
   nomeClube: string;
+  dataJogo: string;
+  podeAvancar: boolean;
+  onAvancar: () => void;
+  onInicio: () => void;
+  onCompeticao: () => void;
+  onMercado: () => void;
+  onElenco: () => void;
+  onFinancas?: () => void;
   escalacao: Escalacao;
   /** Elenco completo do clube (para montar a escalação em outra formação). */
   elenco: Jogador[];
@@ -77,6 +86,14 @@ function Bloco({
 export function EscalacaoTela({
   nomeTreinador,
   nomeClube,
+  dataJogo,
+  podeAvancar,
+  onAvancar,
+  onInicio,
+  onCompeticao,
+  onMercado,
+  onElenco,
+  onFinancas,
   escalacao,
   elenco,
   ocupado,
@@ -90,74 +107,92 @@ export function EscalacaoTela({
   indisponiveis,
 }: EscalacaoTelaProps) {
   return (
-    <div style={{ display: "grid", gap: 14 }}>
-      <header>
-        <h1 style={{ margin: 0, fontSize: 28 }}>
-          👕 Escalação{" "}
-          <span
+    <div>
+      <TopoNavegacao
+        nomeClube={nomeClube}
+        nomeTreinador={nomeTreinador}
+        dataJogo={dataJogo}
+        abaAtiva="escalacao"
+        ocupado={ocupado}
+        podeAvancar={podeAvancar}
+        onAba={(aba) => {
+          if (aba === "inicio") onInicio();
+          else if (aba === "competicao") onCompeticao();
+          else if (aba === "mercado") onMercado();
+          else if (aba === "elenco") onElenco();
+          else if (aba === "financas") onFinancas?.();
+        }}
+        onAvancar={onAvancar}
+      />
+      <div style={{ display: "grid", gap: 14, padding: "16px 20px" }}>
+        <header>
+          <h1 style={{ margin: 0, fontSize: 28 }}>
+            👕 Escalação{" "}
+            <span
+              style={{
+                fontSize: 15,
+                background: TEMA.painelClaro,
+                border: `1px solid ${TEMA.borda}`,
+                borderRadius: 6,
+                padding: "2px 9px",
+                verticalAlign: "middle",
+              }}
+            >
+              {escalacao.formacao}
+            </span>
+          </h1>
+          <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
+            Confira a escalação do {nomeClube} para a partida · Técnico: {nomeTreinador}
+          </p>
+        </header>
+
+        {erro && <p style={{ color: TEMA.erro, margin: 0 }}>Erro: {erro}</p>}
+
+        {onSalvar ? (
+          <EscalacaoEditor
+            elenco={elenco}
+            escalacao={escalacao}
+            ocupado={ocupado}
+            onChange={(nova) => onEscalacaoChange?.(nova)}
+            onSalvar={onSalvar}
+            onJogar={onJogar}
+            tatica={tatica}
+            onTaticaChange={onTaticaChange}
+            indisponiveis={indisponiveis}
+          />
+        ) : (
+          <>
+            <Bloco titulo="Titulares" jogadores={escalacao.titulares} primeiroNumero={1} />
+            <Bloco titulo="Reservas" jogadores={escalacao.reservas} primeiroNumero={12} />
+          </>
+        )}
+
+        {!onSalvar && (
+          <button
+            type="button"
+            disabled={ocupado}
+            onClick={onJogar}
+            style={{ ...estiloBotaoDestaque, cursor: ocupado ? "wait" : "pointer" }}
+          >
+            {ocupado ? "Preparando partida..." : "Jogar partida ›"}
+          </button>
+        )}
+
+        {onVoltar && (
+          <button
+            type="button"
+            disabled={ocupado}
+            onClick={onVoltar}
             style={{
-              fontSize: 15,
-              background: TEMA.painelClaro,
-              border: `1px solid ${TEMA.borda}`,
-              borderRadius: 6,
-              padding: "2px 9px",
-              verticalAlign: "middle",
+              ...estiloBotaoSecundario,
+              cursor: ocupado ? "wait" : "pointer",
+              justifySelf: "start",
             }}
           >
-            {escalacao.formacao}
-          </span>
-        </h1>
-        <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
-          Confira a escalação do {nomeClube} para a partida · Técnico: {nomeTreinador}
-        </p>
-      </header>
-
-      {erro && <p style={{ color: TEMA.erro, margin: 0 }}>Erro: {erro}</p>}
-
-      {onSalvar ? (
-        <EscalacaoEditor
-          elenco={elenco}
-          escalacao={escalacao}
-          ocupado={ocupado}
-          onChange={(nova) => onEscalacaoChange?.(nova)}
-          onSalvar={onSalvar}
-          onJogar={onJogar}
-          tatica={tatica}
-          onTaticaChange={onTaticaChange}
-          indisponiveis={indisponiveis}
-        />
-      ) : (
-        <>
-          <Bloco titulo="Titulares" jogadores={escalacao.titulares} primeiroNumero={1} />
-          <Bloco titulo="Reservas" jogadores={escalacao.reservas} primeiroNumero={12} />
-        </>
-      )}
-
-      {!onSalvar && (
-        <button
-          type="button"
-          disabled={ocupado}
-          onClick={onJogar}
-          style={{ ...estiloBotaoDestaque, cursor: ocupado ? "wait" : "pointer" }}
-        >
-          {ocupado ? "Preparando partida..." : "Jogar partida ›"}
-        </button>
-      )}
-
-      {onVoltar && (
-        <button
-          type="button"
-          disabled={ocupado}
-          onClick={onVoltar}
-          style={{
-            ...estiloBotaoSecundario,
-            cursor: ocupado ? "wait" : "pointer",
-            justifySelf: "start",
-          }}
-        >
-          ← Voltar
-        </button>
-      )}
+            ← Voltar
+          </button>
+        )}
+      </div>
     </div>
   );
 }
