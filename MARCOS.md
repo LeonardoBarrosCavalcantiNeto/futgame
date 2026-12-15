@@ -88,7 +88,7 @@ Esboços do Leonardo (14/12/2026) adaptados ao que o jogo modela hoje: sem escud
 
 - [x] 1 Continuar carreira e seleção de slots (tela inicial com os 3 slots: continuar, novo jogo no slot escolhido e apagar com confirmação; antes o app sempre recomeçava no slot 1)
 - [x] 2 Saves corrompidos e erros amigáveis (slot quebrado isolado na listagem com aviso + apagar; falha ao carregar vira mensagem clara sem jargão de banco)
-- [ ] 3 Pack oficial (promover o pack de desenvolvimento a oficial, com salários/contratos coerentes e teste de temporada completa)
+- [ ] 3 Base de packs por país real (decisões do Leonardo, 14/12/2026: países reais já, os 4 formatos — turno/returno, turno único, grupos+mata-mata, playoffs MLS/Liga MX —, gerador por configuração, nomes/cores reais dos clubes, divisões ilimitadas parametrizáveis, ligas antes das copas). Em passos: 3a núcleo do molde/gerador ✅ (`src/core/pack/molde-competicao.ts`: formato, divisões ilimitadas com sobem/descem conferindo entre vizinhas, grupos/playoffs validados, geração determinística de pack válido); 3b Brasil real (A/B/C/D); 3c Inglaterra e demais ligas turno/returno; 3d formatos especiais como configuração (motor de calendário deles vem depois); 3e copas nacionais/continentais sobre a mesma base. O formato da competição vive na configuração do gerador por ora (pacote JSON v1 segue só tipo/nível); entra no schema quando o motor suportar o formato.
 - [ ] 4 Empacotamento e distribuição (bundle Tauri, ícone/instalador, build de release conferida)
 - [ ] 5 Revisão final e release do Marco 6
 

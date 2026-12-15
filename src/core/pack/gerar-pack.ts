@@ -15,7 +15,7 @@ interface AtributosGoleiroDoPack {
 }
 
 /** [nome, sigla, cor primária, cor secundária] */
-type DadosClube = readonly [string, string, string, string];
+export type DadosClube = readonly [string, string, string, string];
 
 const CLUBES_POR_LIGA = 20;
 /** Ano da data inicial do jogo (2027-01-01): as idades partem dele. */
@@ -286,7 +286,7 @@ function criarJogador(
   return { ...base, posicao, atributos: gerarAtributosLinha(posicao, qualidade, aleatorio) };
 }
 
-function criarClube(
+export function criarClube(
   dados: DadosClube,
   competicao: string,
   reputacao: number,
@@ -303,13 +303,15 @@ function criarClube(
   return { nome, sigla, corPrimaria, corSecundaria, reputacao, competicao, jogadores };
 }
 
-function reputacaoDoClube(
+export function reputacaoDoClube(
   indice: number,
+  total: number,
   topo: number,
   base: number,
   aleatorio: Aleatorio,
 ): number {
-  const linha = topo - (indice * (topo - base)) / (CLUBES_POR_LIGA - 1);
+  if (total <= 1) return limitar(Math.round(topo), 0, 100);
+  const linha = topo - (indice * (topo - base)) / (total - 1);
   return limitar(Math.round(linha) + aleatorio.inteiro(-1, 1), 0, 100);
 }
 
@@ -322,10 +324,22 @@ export function gerarPackDesenvolvimento(seed = 1): Pack {
   const nomesUsados = new Set<string>();
 
   const serieA = SERIE_A.map((dados, i) =>
-    criarClube(dados, "Série A", reputacaoDoClube(i, 85, 62, aleatorio), aleatorio, nomesUsados),
+    criarClube(
+      dados,
+      "Série A",
+      reputacaoDoClube(i, CLUBES_POR_LIGA, 85, 62, aleatorio),
+      aleatorio,
+      nomesUsados,
+    ),
   );
   const serieB = SERIE_B.map((dados, i) =>
-    criarClube(dados, "Série B", reputacaoDoClube(i, 72, 54, aleatorio), aleatorio, nomesUsados),
+    criarClube(
+      dados,
+      "Série B",
+      reputacaoDoClube(i, CLUBES_POR_LIGA, 72, 54, aleatorio),
+      aleatorio,
+      nomesUsados,
+    ),
   );
 
   return {

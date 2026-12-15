@@ -1,0 +1,176 @@
+import { Aleatorio } from "../aleatorio";
+import { criarClube, reputacaoDoClube, type DadosClube } from "./gerar-pack";
+import type { Pack } from "./schema-pack";
+
+/**
+ * Molde de competição de liga por país (base de packs): formato, tamanho e
+ * acesso/rebaixamento parametrizáveis. Os moldes são configurações do
+ * gerador — o JSON do pack (formato 1) continua só com tipo/nível por ora;
+ * o formato entra no schema quando o motor de calendário o suportar.
+ */
+export type FormatoLiga = "turno-returno" | "turno-unico" | "grupos-mata-mata" | "playoffs";
+
+export interface MoldeDivisao {
+  nome: string;
+  /** Quantidade de clubes da divisão. */
+  clubes: number;
+  formato: FormatoLiga;
+  reputacaoTopo: number;
+  reputacaoBase: number;
+  /** Clubes que sobem para a divisão acima (0 na primeira). */
+  sobem: number;
+  /** Clubes que descem para a divisão abaixo (0 na última). */
+  descem: number;
+  /** grupos-mata-mata: número de grupos da fase inicial. */
+  grupos?: number;
+  /** grupos-mata-mata: classificados por grupo para o mata-mata. */
+  classificadosPorGrupo?: number;
+  /** playoffs: classificados para a fase eliminatória. */
+  classificadosPlayoffs?: number;
+}
+
+export interface MoldePais {
+  /** Identificador estável do país no gerador (ex.: "brasil"). */
+  id: string;
+  /** Nome do pack gerado. */
+  nomeDoPack: string;
+  /** Divisões em ordem (1 = topo). Quantidade ilimitada. */
+  divisoes: readonly MoldeDivisao[];
+  /** Clubes reais por divisão, na mesma ordem das divisões. */
+  clubesPorDivisao: readonly (readonly DadosClube[])[];
+}
+
+function erro(mensagem: string): never {
+  throw new Error(`Molde inválido: ${mensagem}`);
+}
+
+/** Valida um molde de país: tamanhos, formatos e coerência acesso/rebaixamento. */
+export function validarMoldePais(molde: MoldePais): void {
+  if (molde.divisoes.length === 0) erro("o país precisa de ao menos uma divisão.");
+  if (molde.clubesPorDivisao.length !== molde.divisoes.length) {
+    erro("a lista de clubes precisa ter uma lista por divisão.");
+  }
+
+  const nomes = new Set<string>();
+  molde.divisoes.forEach((divisao, indice) => {
+    const rotulo = `divisão "${divisao.nome}"`;
+    if (nomes.has(divisao.nome)) erro(`divisão repetida: "${divisao.nome}".`);
+    nomes.add(divisao.nome);
+
+    if (!Number.isInteger(divisao.clubes) || divisao.clubes < 4) {
+      erro(`${rotulo} precisa de ao menos 4 clubes.`);
+    }
+    if (molde.clubesPorDivisao[indice]?.length !== divisao.clubes) {
+      erro(
+        `${rotulo} declara ${divisao.clubes} clubes, mas a lista tem ${molde.clubesPorDivisao[indice]?.length ?? 0}.`,
+      );
+    }
+    if (
+      divisao.reputacaoBase < 0 ||
+      divisao.reputacaoTopo > 100 ||
+      divisao.reputacaoBase > divisao.reputacaoTopo
+    ) {
+      erro(`${rotulo} tem reputações fora da faixa (base ≤ topo, dentro de 0–100).`);
+    }
+    if (indice === 0 && divisao.sobem !== 0) erro(`a primeira divisão não tem para onde subir.`);
+    if (indice === molde.divisoes.length - 1 && divisao.descem !== 0) {
+      erro(`a última divisão não tem para onde descer.`);
+    }
+    if (divisao.sobem < 0 || divisao.sobem >= divisao.clubes) {
+      erro(`${rotulo} tem quantidade de acessos inválida.`);
+    }
+    if (divisao.descem < 0 || divisao.descem >= divisao.clubes) {
+      erro(`${rotulo} tem quantidade de rebaixamentos inválida.`);
+    }
+    // Acesso e rebaixamento precisam conversar entre divisões vizinhas.
+    const acima = molde.divisoes[indice - 1];
+    if (acima && acima.descem !== divisao.sobem) {
+      erro(
+        `acesso/rebaixamento não fecha entre "${acima.nome}" (descem ${acima.descem}) e "${divisao.nome}" (sobem ${divisao.sobem}).`,
+      );
+    }
+
+    if (divisao.formato === "grupos-mata-mata") {
+      const grupos = divisao.grupos ?? 0;
+      const classificados = divisao.classificadosPorGrupo ?? 0;
+      if (grupos < 2 || divisao.clubes % grupos !== 0) {
+        erro(`${rotulo}: número de grupos precisa dividir os clubes (≥ 2 grupos).`);
+      }
+      if (classificados < 1 || classificados * grupos > divisao.clubes) {
+        erro(`${rotulo}: classificados por grupo inválidos para o mata-mata.`);
+      }
+    }
+    if (divisao.formato === "playoffs") {
+      const classificados = divisao.classificadosPlayoffs ?? 0;
+      if (classificados < 2 || classificados > divisao.clubes) {
+        erro(
+          `${rotulo}: classificados para os playoffs precisam estar entre 2 e o total de clubes.`,
+        );
+      }
+    }
+  });
+}
+
+/**
+ * Rodadas da fase regular de uma divisão, pelo formato:
+ * turno/returno = 2×(n−1) (n par) ou 2×n (n ímpar); turno único = metade disso.
+ * Grupos/playoffs contam só a fase de grupos/regular (ida e volta nos grupos).
+ */
+export function rodadasDaFaseRegular(divisao: MoldeDivisao): number {
+  const n =
+    divisao.formato === "grupos-mata-mata"
+      ? divisao.clubes / (divisao.grupos ?? 1)
+      : divisao.clubes;
+  const turno = n % 2 === 0 ? n - 1 : n;
+  return divisao.formato === "turno-unico" ? turno : turno * 2;
+}
+
+/** Quantidade de clubes que avançam à fase eliminatória (0 nos pontos corridos). */
+export function vagasEliminatorias(divisao: MoldeDivisao): number {
+  if (divisao.formato === "grupos-mata-mata") {
+    return (divisao.classificadosPorGrupo ?? 0) * (divisao.grupos ?? 0);
+  }
+  if (divisao.formato === "playoffs") return divisao.classificadosPlayoffs ?? 0;
+  return 0;
+}
+
+/**
+ * Gera o pack de um país a partir do molde: uma competição LIGA por divisão
+ * (nível = posição), clubes reais na ordem dada e elencos gerados com a
+ * reputação interpolada na faixa da divisão. Determinístico pela seed.
+ */
+export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
+  validarMoldePais(molde);
+  const aleatorio = new Aleatorio(seed);
+  const nomesUsados = new Set<string>();
+
+  const clubes = molde.divisoes.flatMap((divisao, indiceDivisao) =>
+    (molde.clubesPorDivisao[indiceDivisao] ?? []).map((dados, indice) =>
+      criarClube(
+        dados,
+        divisao.nome,
+        reputacaoDoClube(
+          indice,
+          divisao.clubes,
+          divisao.reputacaoTopo,
+          divisao.reputacaoBase,
+          aleatorio,
+        ),
+        aleatorio,
+        nomesUsados,
+      ),
+    ),
+  );
+
+  return {
+    formato: 1,
+    nome: molde.nomeDoPack,
+    autor: `Gerado do molde "${molde.id}"`,
+    competicoes: molde.divisoes.map((divisao, indice) => ({
+      nome: divisao.nome,
+      tipo: "LIGA" as const,
+      nivel: indice + 1,
+    })),
+    clubes,
+  };
+}

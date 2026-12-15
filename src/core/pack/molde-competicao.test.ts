@@ -1,0 +1,136 @@
+import { describe, expect, it } from "vitest";
+import {
+  gerarPackDePais,
+  rodadasDaFaseRegular,
+  vagasEliminatorias,
+  validarMoldePais,
+  type MoldeDivisao,
+  type MoldePais,
+} from "./molde-competicao";
+import { packSchema } from "./schema-pack";
+import type { DadosClube } from "./gerar-pack";
+
+function clubesFicticios(prefixo: string, quantidade: number): DadosClube[] {
+  return Array.from({ length: quantidade }, (_, i) => [
+    `Clube ${prefixo} ${i + 1}`,
+    `${prefixo}${i + 1}`.slice(0, 4).toUpperCase(),
+    "#3366cc",
+    "#ffffff",
+  ]);
+}
+
+function divisao(
+  parcial: Partial<MoldeDivisao> & Pick<MoldeDivisao, "nome" | "clubes">,
+): MoldeDivisao {
+  return {
+    formato: "turno-returno",
+    reputacaoTopo: 80,
+    reputacaoBase: 60,
+    sobem: 0,
+    descem: 0,
+    ...parcial,
+  };
+}
+
+function moldeValido(): MoldePais {
+  return {
+    id: "teste",
+    nomeDoPack: "Pack Teste",
+    divisoes: [
+      divisao({ nome: "Série A", clubes: 8, descem: 2 }),
+      divisao({
+        nome: "Série B",
+        clubes: 8,
+        reputacaoTopo: 65,
+        reputacaoBase: 45,
+        sobem: 2,
+      }),
+    ],
+    clubesPorDivisao: [clubesFicticios("A", 8), clubesFicticios("B", 8)],
+  };
+}
+
+describe("molde de competição", () => {
+  it("gera pack válido no schema com níveis por divisão", () => {
+    const pack = gerarPackDePais(moldeValido(), 7);
+    expect(packSchema.parse(pack)).toBeTruthy();
+    expect(pack.competicoes).toEqual([
+      { nome: "Série A", tipo: "LIGA", nivel: 1 },
+      { nome: "Série B", tipo: "LIGA", nivel: 2 },
+    ]);
+    expect(pack.clubes).toHaveLength(16);
+    expect(pack.clubes[0]?.jogadores.length).toBeGreaterThanOrEqual(18);
+    // Determinístico: mesma seed, mesmo pack.
+    expect(gerarPackDePais(moldeValido(), 7)).toEqual(pack);
+  });
+
+  it("rejeita acesso/rebaixamento que não fecha entre divisões", () => {
+    const molde = moldeValido();
+    const quebrado: MoldePais = {
+      ...molde,
+      divisoes: [molde.divisoes[0]!, divisao({ nome: "Série B", clubes: 8, sobem: 3 })],
+    };
+    expect(() => validarMoldePais(quebrado)).toThrow(/não fecha/);
+  });
+
+  it("rejeita contagem de clubes divergente da lista", () => {
+    const molde = moldeValido();
+    expect(() =>
+      validarMoldePais({
+        ...molde,
+        clubesPorDivisao: [clubesFicticios("A", 7), clubesFicticios("B", 8)],
+      }),
+    ).toThrow(/declara 8 clubes, mas a lista tem 7/);
+  });
+
+  it("rodadas por formato e vagas eliminatórias", () => {
+    expect(rodadasDaFaseRegular(divisao({ nome: "X", clubes: 20 }))).toBe(38);
+    expect(rodadasDaFaseRegular(divisao({ nome: "X", clubes: 20, formato: "turno-unico" }))).toBe(
+      19,
+    );
+    expect(
+      rodadasDaFaseRegular(
+        divisao({ nome: "X", clubes: 16, formato: "grupos-mata-mata", grupos: 4 }),
+      ),
+    ).toBe(6); // grupo de 4: ida e volta = 6 rodadas
+
+    expect(
+      vagasEliminatorias(
+        divisao({
+          nome: "X",
+          clubes: 32,
+          formato: "grupos-mata-mata",
+          grupos: 8,
+          classificadosPorGrupo: 2,
+        }),
+      ),
+    ).toBe(16);
+    expect(
+      vagasEliminatorias(
+        divisao({ nome: "X", clubes: 30, formato: "playoffs", classificadosPlayoffs: 18 }),
+      ),
+    ).toBe(18);
+    expect(vagasEliminatorias(divisao({ nome: "X", clubes: 20 }))).toBe(0);
+  });
+
+  it("valida parâmetros de grupos e playoffs", () => {
+    expect(() =>
+      validarMoldePais({
+        id: "x",
+        nomeDoPack: "X",
+        divisoes: [divisao({ nome: "G", clubes: 20, formato: "grupos-mata-mata", grupos: 3 })],
+        clubesPorDivisao: [clubesFicticios("G", 20)],
+      }),
+    ).toThrow(/grupos/);
+    expect(() =>
+      validarMoldePais({
+        id: "x",
+        nomeDoPack: "X",
+        divisoes: [
+          divisao({ nome: "P", clubes: 20, formato: "playoffs", classificadosPlayoffs: 1 }),
+        ],
+        clubesPorDivisao: [clubesFicticios("P", 20)],
+      }),
+    ).toThrow(/playoffs/);
+  });
+});
