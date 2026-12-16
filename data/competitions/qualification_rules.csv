@@ -1,0 +1,3 @@
+id,origem_competicao_id,origem_evento,destino_competicao_id,destino_etapa_id,quantidade_vagas,tipo_entrada,prioridade,verificacao
+q-br-copa-libertadores-grupos,br-copa,campeao,libertadores,lib-grupos,1,direta,1,verificado
+q-lib-grupos-oitavas,libertadores,classificados-grupo,libertadores,lib-oitavas,16,direta,1,verificado

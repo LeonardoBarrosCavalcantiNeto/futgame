@@ -1,0 +1,11 @@
+id,competicao_id,nome,tipo,sequencia,partidas_por_confronto,mando_invertido,quantidade_participantes,pontos_vitoria,pontos_empate,pontos_derrota
+br-a-regular,br-serie-a,Fase regular (turno e returno),liga,1,2,1,20,3,1,0
+br-b-regular,br-serie-b,Fase regular (turno e returno),liga,1,2,1,20,3,1,0
+br-c-regular,br-serie-c,Fase regular (turno único),liga,1,1,0,20,3,1,0
+lib-preliminar,libertadores,Fase preliminar (3 fases; participantes a confirmar no manual),mata-mata,1,2,1,0,3,1,0
+lib-grupos,libertadores,Fase de grupos,grupo,2,2,1,32,3,1,0
+lib-oitavas,libertadores,Oitavas de final,mata-mata,3,2,1,16,3,1,0
+lib-quartas,libertadores,Quartas de final,mata-mata,4,2,1,8,3,1,0
+lib-semis,libertadores,Semifinais,mata-mata,5,2,1,4,3,1,0
+lib-final,libertadores,Final,final,6,1,0,2,3,1,0
+recopa-jogo,recopa,Decisão (ida e volta),mata-mata,1,2,1,2,3,1,0

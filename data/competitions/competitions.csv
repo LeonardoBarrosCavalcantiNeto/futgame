@@ -1,0 +1,8 @@
+id,nome,nome_curto,tipo,formato_id,pais_id,confederacao_id,organizador_id,genero,profissional,ativa,verificacao
+br-serie-a,Série A,Brasileirão Série A,liga,liga-turno-returno,brasil,conmebol,cbf,masculino,1,1,verificado
+br-serie-b,Série B,Brasileirão Série B,liga,liga-turno-returno,brasil,conmebol,cbf,masculino,1,1,verificado
+br-serie-c,Série C,Brasileirão Série C,liga,liga-turno-unico,brasil,conmebol,cbf,masculino,1,1,verificado
+br-copa,Copa do Brasil,Copa do Brasil,copa,copa-entrada-escalonada,brasil,conmebol,cbf,masculino,1,1,pendente-de-verificacao
+libertadores,CONMEBOL Libertadores,Libertadores,continental,hibrido-grupos-mata-mata,,conmebol,conmebol,masculino,1,1,verificado
+sudamericana,CONMEBOL Sudamericana,Sudamericana,continental,hibrido-grupos-mata-mata,,conmebol,conmebol,masculino,1,1,pendente-de-verificacao
+recopa,CONMEBOL Recopa,Recopa,super_copa,copa-ida-volta,,conmebol,conmebol,masculino,1,1,verificado

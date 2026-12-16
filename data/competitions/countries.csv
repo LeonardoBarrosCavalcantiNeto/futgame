@@ -1,0 +1,212 @@
+id,nome,confederacao_id
+argentina,Argentina,conmebol
+bolivia,Bolívia,conmebol
+brasil,Brasil,conmebol
+chile,Chile,conmebol
+colombia,Colômbia,conmebol
+equador,Equador,conmebol
+paraguai,Paraguai,conmebol
+peru,Peru,conmebol
+uruguai,Uruguai,conmebol
+venezuela,Venezuela,conmebol
+anguila,Anguilla,concacaf
+antigua-e-barbuda,Antígua e Barbuda,concacaf
+aruba,Aruba,concacaf
+bahamas,Bahamas,concacaf
+barbados,Barbados,concacaf
+belize,Belize,concacaf
+bermuda,Bermuda,concacaf
+ilhas-virgens-britanicas,Ilhas Virgens Britânicas,concacaf
+canada,Canadá,concacaf
+ilhas-caiman,Ilhas Cayman,concacaf
+costa-rica,Costa Rica,concacaf
+cuba,Cuba,concacaf
+curacao,Curaçao,concacaf
+dominica,Dominica,concacaf
+republica-dominicana,República Dominicana,concacaf
+el-salvador,El Salvador,concacaf
+granada,Granada,concacaf
+guatemala,Guatemala,concacaf
+guiana,Guiana,concacaf
+haiti,Haiti,concacaf
+honduras,Honduras,concacaf
+jamaica,Jamaica,concacaf
+mexico,México,concacaf
+montserrat,Montserrat,concacaf
+nicaragua,Nicarágua,concacaf
+panama,Panamá,concacaf
+porto-rico,Porto Rico,concacaf
+sao-cristovao-e-nevis,São Cristóvão e Névis,concacaf
+santa-lucia,Santa Lúcia,concacaf
+sao-vicente-e-grenadinas,São Vicente e Granadinas,concacaf
+suriname,Suriname,concacaf
+trinidad-e-tobago,Trinidad e Tobago,concacaf
+ilhas-turcas-e-caicos,Ilhas Turcas e Caicos,concacaf
+ilhas-virgens-americanas,Ilhas Virgens Americanas,concacaf
+estados-unidos,Estados Unidos,concacaf
+albania,Albânia,uefa
+alemanha,Alemanha,uefa
+andorra,Andorra,uefa
+armenia,Armênia,uefa
+austria,Áustria,uefa
+azerbaijao,Azerbaijão,uefa
+belarus,Belarus,uefa
+belgica,Bélgica,uefa
+bosnia-e-herzegovina,Bósnia e Herzegovina,uefa
+bulgaria,Bulgária,uefa
+cazaquistao,Cazaquistão,uefa
+chipre,Chipre,uefa
+croacia,Croácia,uefa
+dinamarca,Dinamarca,uefa
+escocia,Escócia,uefa
+eslovaquia,Eslováquia,uefa
+eslovenia,Eslovênia,uefa
+espanha,Espanha,uefa
+estonia,Estônia,uefa
+ilhas-faroe,Ilhas Faroé,uefa
+finlandia,Finlândia,uefa
+franca,França,uefa
+georgia,Geórgia,uefa
+gibraltar,Gibraltar,uefa
+grecia,Grécia,uefa
+hungria,Hungria,uefa
+inglaterra,Inglaterra,uefa
+irlanda-do-norte,Irlanda do Norte,uefa
+irlanda,Irlanda,uefa
+islandia,Islândia,uefa
+israel,Israel,uefa
+italia,Itália,uefa
+kosovo,Kosovo,uefa
+letonia,Letônia,uefa
+liechtenstein,Liechtenstein,uefa
+lituania,Lituânia,uefa
+luxemburgo,Luxemburgo,uefa
+macedonia-do-norte,Macedônia do Norte,uefa
+malta,Malta,uefa
+moldavia,Moldávia,uefa
+montenegro,Montenegro,uefa
+noruega,Noruega,uefa
+pais-de-gales,País de Gales,uefa
+paises-baixos,Países Baixos,uefa
+polonia,Polônia,uefa
+portugal,Portugal,uefa
+republica-tcheca,República Tcheca,uefa
+romenia,Romênia,uefa
+russia,Rússia,uefa
+san-marino,San Marino,uefa
+servia,Sérvia,uefa
+suecia,Suécia,uefa
+suica,Suíça,uefa
+turquia,Turquia,uefa
+ucrania,Ucrânia,uefa
+africa-do-sul,África do Sul,caf
+argelia,Argélia,caf
+angola,Angola,caf
+benin,Benin,caf
+botsuana,Botsuana,caf
+burkina-faso,Burkina Faso,caf
+burundi,Burundi,caf
+cabo-verde,Cabo Verde,caf
+camaroes,Camarões,caf
+chade,Chade,caf
+comores,Comores,caf
+congo,Congo,caf
+costa-do-marfim,Costa do Marfim,caf
+djibuti,Djibuti,caf
+egito,Egito,caf
+eritrea,Eritreia,caf
+esuatini,Eswatini,caf
+etiopia,Etiópia,caf
+gabao,Gabão,caf
+gambia,Gâmbia,caf
+gana,Gana,caf
+guine,Guiné,caf
+guine-bissau,Guiné-Bissau,caf
+guine-equatorial,Guiné Equatorial,caf
+lesoto,Lesoto,caf
+liberia,Libéria,caf
+libia,Líbia,caf
+madagascar,Madagascar,caf
+malavi,Malawi,caf
+mali,Mali,caf
+marrocos,Marrocos,caf
+mauricio,Maurício,caf
+mauritania,Mauritânia,caf
+mocambique,Moçambique,caf
+namibia,Namíbia,caf
+niger,Níger,caf
+nigeria,Nigéria,caf
+quenia,Quênia,caf
+republica-centro-africana,República Centro-Africana,caf
+republica-democratica-do-congo,República Democrática do Congo,caf
+ruanda,Ruanda,caf
+sao-tome-e-principe,São Tomé e Príncipe,caf
+senegal,Senegal,caf
+seicheles,Seicheles,caf
+serra-leoa,Serra Leoa,caf
+somalia,Somália,caf
+sudao,Sudão,caf
+sudao-do-sul,Sudão do Sul,caf
+tanzania,Tanzânia,caf
+togo,Togo,caf
+tunisia,Tunísia,caf
+uganda,Uganda,caf
+zambia,Zâmbia,caf
+zimbabue,Zimbábue,caf
+afeganistao,Afeganistão,afc
+arabia-saudita,Arábia Saudita,afc
+australia,Austrália,afc
+barein,Bahrein,afc
+bangladesh,Bangladesh,afc
+butao,Butão,afc
+brunei,Brunei Darussalam,afc
+camboja,Camboja,afc
+china,China,afc
+coreia-do-norte,Coreia do Norte,afc
+coreia-do-sul,Coreia do Sul,afc
+emirados-arabes-unidos,Emirados Árabes Unidos,afc
+filipinas,Filipinas,afc
+guam,Guam,afc
+hong-kong,Hong Kong,afc
+india,Índia,afc
+indonesia,Indonésia,afc
+ira,Irã,afc
+iraque,Iraque,afc
+japao,Japão,afc
+jordania,Jordânia,afc
+kuwait,Kuwait,afc
+quirguizistao,Quirguistão,afc
+laos,Laos,afc
+libano,Líbano,afc
+macau,Macau,afc
+malasia,Malásia,afc
+maldivas,Maldivas,afc
+mongolia,Mongólia,afc
+mianmar,Mianmar,afc
+nepal,Nepal,afc
+oma,Omã,afc
+paquistao,Paquistão,afc
+palestina,Palestina,afc
+qatar,Qatar,afc
+singapura,Singapura,afc
+siria,Síria,afc
+sri-lanka,Sri Lanka,afc
+tajiquistao,Tajiquistão,afc
+tailandia,Tailândia,afc
+timor-leste,Timor-Leste,afc
+turcomenistao,Turcomenistão,afc
+uzbequistao,Uzbequistão,afc
+vietna,Vietnã,afc
+taiwan,Taiwan (Chinese Taipei),afc
+iemen,Iêmen,afc
+fiji,Fiji,ofc
+ilhas-cook,Ilhas Cook,ofc
+ilhas-salmao,Ilhas Salomão,ofc
+nova-caledonia,Nova Caledônia,ofc
+nova-zelandia,Nova Zelândia,ofc
+papua-nova-guine,Papua-Nova Guiné,ofc
+samoa,Samoa,ofc
+samoa-americana,Samoa Americana,ofc
+taiti,Taiti,ofc
+tonga,Tonga,ofc
+vanuatu,Vanuatu,ofc
