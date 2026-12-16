@@ -121,7 +121,7 @@ Esboços do Leonardo (14/12/2026) adaptados ao que o jogo modela hoje: sem escud
 ### 7.4 Calendário e orquestração mundial
 
 - Objetivo: calendário configurável por competição (datas de início/fim, dias de jogo, temporadas cruzando anos, fases/playoffs com datas próprias), competições simultâneas com resolução de conflitos do clube, e avanço generalizado orquestrando eventos de todas as competições relevantes do clube do jogador (sem pendência incompatível).
-- Arquivos: `src/core/calendario/calendario-temporada.ts`, `src/data/servico-avanco.ts`, `servico-temporada.ts`, `servico-rodada.ts`, `servico-carreira.ts`.
+- Arquivos: `src/core/calendario/calendario-temporada.ts`, `src/data/servico-avanco.ts`, `servico-temporada.ts`, `servico-rodada.ts`, `servico-carreira.ts`. Progresso: núcleo configurável ✅ em `calendario-mundial.ts` (janela própria, dia da semana/intervalo, datas excluídas com deslize, temporadas cruzando anos, fusão de eventos multi-competição, próximo evento e conflitos de data do mesmo clube); falta plugar nos serviços (integração na 7.8 mantém o avanço atual até lá).
 - Dependências: 7.1, 7.3. Critérios: teste de temporada com múltiplas competições simultâneas e calendário cruzando anos.
 
 ### 7.5 Classificação, vagas e progressão
