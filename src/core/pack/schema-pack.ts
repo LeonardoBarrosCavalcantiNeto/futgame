@@ -50,10 +50,47 @@ const jogadorSchema = z
     }
   });
 
+const grupoSchema = z.strictObject({
+  id: z.string().min(1),
+  nome: z.string().min(1),
+});
+
+const etapaSchema = z.strictObject({
+  id: z.string().min(1),
+  nome: z.string().min(1),
+  tipo: z.enum(["liga", "grupo", "mata-mata", "playoff", "final"]),
+  sequencia: z.number().int().min(1),
+  partidasPorConfronto: z.union([z.literal(1), z.literal(2)]),
+  mandoInvertido: z.boolean(),
+  quantidadeParticipantes: z.number().int().min(2),
+  pontosVitoria: z.number().int().min(0),
+  pontosEmpate: z.number().int().min(0),
+  pontosDerrota: z.number().int().min(0),
+  grupos: z.array(grupoSchema).optional(),
+});
+
 const competicaoSchema = z.strictObject({
   nome: z.string().min(1),
   tipo: z.enum(["LIGA", "COPA"]),
   nivel: z.number().int().min(1).nullable().optional(),
+  // Campos do formato 2 (sistema mundial): opcionais para o formato 1 continuar válido.
+  id: z.string().min(1).optional(),
+  formatoId: z.string().min(1).optional(),
+  paisId: z.string().min(1).nullable().optional(),
+  confederacaoId: z.string().min(1).nullable().optional(),
+  organizadorId: z.string().min(1).nullable().optional(),
+  etapas: z.array(etapaSchema).optional(),
+});
+
+const confederacaoSchema = z.strictObject({
+  id: z.string().min(1),
+  nome: z.string().min(1),
+});
+
+const paisSchema = z.strictObject({
+  id: z.string().min(1),
+  nome: z.string().min(1),
+  confederacaoId: z.string().min(1).nullable().optional(),
 });
 
 const clubeSchema = z.strictObject({
@@ -68,9 +105,11 @@ const clubeSchema = z.strictObject({
 
 export const packSchema = z
   .strictObject({
-    formato: z.literal(1),
+    formato: z.union([z.literal(1), z.literal(2)]),
     nome: z.string().min(1),
     autor: z.string().optional(),
+    confederacoes: z.array(confederacaoSchema).optional(),
+    paises: z.array(paisSchema).optional(),
     competicoes: z.array(competicaoSchema).min(1),
     clubes: z.array(clubeSchema).min(1),
   })

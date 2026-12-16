@@ -70,6 +70,71 @@ describe("packSchema", () => {
     expect(packSchema.safeParse(pack).success).toBe(true);
   });
 
+  it("aceita pack formato 2 com países, confederações e etapas", () => {
+    const pack = criarPack();
+    const pack2 = {
+      ...pack,
+      formato: 2,
+      confederacoes: [{ id: "conmebol", nome: "CONMEBOL" }],
+      paises: [{ id: "brasil", nome: "Brasil", confederacaoId: "conmebol" }],
+      competicoes: [
+        {
+          ...pack.competicoes[0],
+          id: "br-serie-a",
+          formatoId: "round_robin",
+          paisId: "brasil",
+          confederacaoId: "conmebol",
+          etapas: [
+            {
+              id: "regular",
+              nome: "Fase regular",
+              tipo: "liga",
+              sequencia: 1,
+              partidasPorConfronto: 2,
+              mandoInvertido: true,
+              quantidadeParticipantes: 20,
+              pontosVitoria: 3,
+              pontosEmpate: 1,
+              pontosDerrota: 0,
+            },
+          ],
+        },
+      ],
+    };
+    expect(packSchema.safeParse(pack2).success).toBe(true);
+    // Formato 1 continua válido (retrocompatível).
+    expect(packSchema.safeParse(criarPack()).success).toBe(true);
+  });
+
+  it("rejeita etapa com partidasPorConfronto fora de 1/2", () => {
+    const pack = {
+      ...criarPack(),
+      formato: 2,
+      competicoes: [
+        {
+          nome: "Liga Alfa",
+          tipo: "LIGA",
+          nivel: 1,
+          etapas: [
+            {
+              id: "e",
+              nome: "Fase",
+              tipo: "liga",
+              sequencia: 1,
+              partidasPorConfronto: 3,
+              mandoInvertido: true,
+              quantidadeParticipantes: 20,
+              pontosVitoria: 3,
+              pontosEmpate: 1,
+              pontosDerrota: 0,
+            },
+          ],
+        },
+      ],
+    };
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+
   it("rejeita fim de contrato fora do formato", () => {
     const pack = criarPack();
     Object.assign(pack.clubes[0].jogadores[0], { fimContrato: "30/06/2029" });
