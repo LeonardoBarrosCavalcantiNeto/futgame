@@ -92,6 +92,72 @@ Esboços do Leonardo (14/12/2026) adaptados ao que o jogo modela hoje: sem escud
 - [ ] 4 Empacotamento e distribuição (bundle Tauri, ícone/instalador, build de release conferida)
 - [ ] 5 Revisão final e release do Marco 6
 
+## Marco 7 — Sistema Mundial de Competições de Futebol 🔶 em andamento (9 tasks)
+
+**Objetivo:** transformar o sistema atual (liga turno/returno + Copa simplificada) em infraestrutura genérica orientada a dados: competições definidas por configuração (formatos, etapas, grupos, regras, vagas, premiação), executáveis por mecanismos reutilizáveis — sem lógica por campeonato no código. Referência funcional obrigatória: `Documentação/documentacao_competicoes_futebol_profissional.md` (cadastro por confederação, modelo de dados recomendado §8, lacunas §9) e `Documentação/catalogo_formatos_ligas_copas_futebol.md` (15 formatos de liga, 18 de copa, híbridos, playoffs, especiais, regras de disputa §7, modelo §11). Diagnóstico prévio: `Documentação/levantamento-tecnico-projeto.md`. Regras do marco: não inventar regra sem fonte, não eliminar formato documentado, formatos semelhantes preservam diferenças regulamentares, pendências registradas como pendentes (com status de verificação), determinismo por seeds preservado.
+
+**Decisões arquiteturais iniciais:** competição = sequência de etapas configuráveis (recomendação do catálogo §11.7 — mecanismos combináveis, não um motor por campeonato); dados (CSV/JSON relacionados com ids estáveis, task 7.7) separados do catálogo de formatos (7.2); preservar engine de partida, seeds, `registrarResultado` retry-safe, mercado/finanças, navegação/tema e padrões de teste sem alteração injustificada.
+
+### 7.1 Fundação e modelo de dados
+
+- Objetivo: base para representar país/confederação/competição/etapas/grupos/regras/participações e temporadas com datas próprias — resolvendo o vínculo único `clubes.competicao_id` (clube em liga + copa + continental ao mesmo tempo) sem perder a divisão nacional atual.
+- Subtasks: [ ] revisar modelos atuais · [ ] países e confederações · [ ] competição generalizada (tipo/país/confederação/formato) · [ ] etapas (formato, participantes, calendário, classificação, desempate, progressão, config. de partidas) · [ ] grupos · [ ] participação de clubes por competição/temporada · [ ] regras (classificação, acesso/rebaixamento, desempate, premiação) · [ ] temporada com início/fim próprios (ano civil ou cruzando anos, com fonte/versão do regulamento) · [ ] relacionamentos · [ ] schema de pack v2 · [ ] migrações SQL (3 lugares: arquivo + `lib.rs` + `banco-de-teste.ts`) · [ ] testes de integridade/compatibilidade (packs format 1 atuais continuam importando).
+- Arquivos: `src/core/modelos/{competicao,temporada,clube,partida}.ts`, `src/core/pack/schema-pack.ts`, `src/data/repositorios/{competicao,temporada,clube}-repositorio.ts`, `src-tauri/migrations/`, `src/data/banco-de-teste.ts`.
+- Dependências: nenhuma (fundação). Critérios: modelo expressa liga+copa+continental simultâneas do mesmo clube; packs atuais seguem válidos; testes de integridade verdes.
+
+### 7.2 Catálogo de formatos
+
+- Objetivo: taxonomia dos dois documentos como dados validados (id estável por formato), distinguindo mecanismos independentes de combinações e parâmetros por formato.
+- Subtasks: [ ] extrair os 15 formatos de liga + 18 de copa + híbridos + playoffs/repescagens/play-in + especiais (suíço, ladder, challenge…) + regras de disputa (§7 do catálogo: ida/volta, prorrogação, pênaltis, gol fora, mando, campo neutro, simultâneos) · [ ] ids estáveis (base: tabela §11.6 do catálogo: `round_robin`, `group_stage`, `knockout`, `two_legged_knockout`, `swiss_system`, `playoff`, `play_in`, `promotion_playoff`, `relegation_playoff`, `final_four`, `multi_stage`, `series`…) · [ ] parâmetros por formato · [ ] validação de configurações · [ ] testes por formato · [ ] registro implementado/parcial/pendente por formato, sem sumir com nenhum.
+- Arquivos: `src/core/competicoes/` (novo catálogo), `src/core/pack/molde-competicao.ts` (evolui para consumir o catálogo), `Documentação/` (fonte).
+- Dependências: 7.1 (tipos). Critérios: todo formato documentado tem id, parâmetros e status explícito; validação rejeita configuração incoerente com erro em PT.
+
+### 7.3 Motores de competição
+
+- Objetivo: mecanismos genéricos executáveis a partir da configuração (nome do campeonato nunca entra no motor): pontos corridos generalizado, turno único, turno e returno, grupos + classificação por grupos, eliminatórias jogo único e ida/volta, entrada escalonada/bye, playoffs e repescagens, suíço, split/conferências, especiais restantes e combinações via etapas (7.1/7.2).
+- Arquivos: `src/core/competicoes/{round-robin,classificacao}.ts`, `src/core/copa/{mata-mata,chaveamento}.ts` (reuso onde couber), novos módulos por mecanismo em `src/core/`.
+- Dependências: 7.1, 7.2. Critérios: cada mecanismo com testes (par/ímpar de participantes, ida/volta, mando); nenhuma limitação atual (só turno/returno, tabela única) presumida.
+
+### 7.4 Calendário e orquestração mundial
+
+- Objetivo: calendário configurável por competição (datas de início/fim, dias de jogo, temporadas cruzando anos, fases/playoffs com datas próprias), competições simultâneas com resolução de conflitos do clube, e avanço generalizado orquestrando eventos de todas as competições relevantes do clube do jogador (sem pendência incompatível).
+- Arquivos: `src/core/calendario/calendario-temporada.ts`, `src/data/servico-avanco.ts`, `servico-temporada.ts`, `servico-rodada.ts`, `servico-carreira.ts`.
+- Dependências: 7.1, 7.3. Critérios: teste de temporada com múltiplas competições simultâneas e calendário cruzando anos.
+
+### 7.5 Classificação, vagas e progressão
+
+- Objetivo: regulamentos genéricos configuráveis — desempates ordenados por etapa (confronto direto/agregados completos, cartões e sorteio por seed onde o regulamento mandar), classificação por posição/grupo/ranking/convite, progressão entre etapas, promoção/rebaixamento configuráveis (diretos e por playoff/play-in de acesso/permanência, sem quantidades fixas), vagas continentais e por título, resolução de duplicadas com redistribuição por prioridade e trilha de auditoria, premiação por posição e por fase. Virada idempotente.
+- Arquivos: `src/core/competicoes/classificacao.ts`, `src/data/acesso-rebaixamento.ts`, `servico-virada.ts`, `servico-financas.ts`, `core/financas/receitas.ts`.
+- Dependências: 7.1–7.4. Critérios: testes de vagas duplicadas, playoffs de acesso (ex.: Série B brasileira atual), redistribuição e virada repetida sem duplicar efeito.
+
+### 7.6 Sistema genérico de copas
+
+- Objetivo: substituir a Copa especial atual por copas definidas por dados/etapas (participantes variados, entrada escalonada, sorteios determinísticos, mando/campo neutro, jogo único e ida/volta, prorrogação/pênaltis conforme regulamento, formatos híbridos, progressão automática, premiação) — reaproveitando `mata-mata.ts`, **sem transportar a matemática errada dos 30 clubes nas "oitavas"**.
+- Arquivos: `src/core/copa/`, `src/data/servico-copa*.ts`, `src/ui/competicoes/agrupar-resultados.ts`.
+- Dependências: 7.1–7.5. Critérios: copa piloto (Brasil) fecha a matemática em qualquer nº de participantes; tela de competições mostra a chave do modelo novo.
+
+### 7.7 Catálogo de competições e arquivos CSV
+
+- Objetivo: dados externos relacionais em `data/competitions/` (arquivos separados, ids estáveis, chaves claras; JSON associado quando a hierarquia pedir): `countries`, `confederations`, `competition_formats`, `competitions`, `competition_stages`, `competition_groups`, `competition_rules`, `qualification_rules`, `promotion_relegation_rules`, `tie_break_rules`, `prize_rules` (+ clubes/participantes conforme 7.1). Catálogo de formatos (7.2) ≠ catálogo de competições (7.7): um formato serve a centenas de competições.
+- Subtasks: [ ] esquema de cada arquivo + PKs/FKs · [ ] importador com validação referencial e de regras, erros em PT · [ ] anti-duplicados · [ ] versionamento dos dados · [ ] documentação dos arquivos · [ ] converter cadastros documentados (continentais já verificadas; nacionais via checklist §9.3 do doc principal, marcando `verified/not_published/not_applicable/pending_verification`) · [ ] pendentes explícitas, sem inventar dados.
+- Arquivos: `data/competitions/`, importador em `src/core/pack/` ou `src/data/`, CLI em `scripts/`.
+- Dependências: 7.1, 7.2 (esquema); pilotos de 7.8 validam antes da escala. Critérios: integridade referencial testada; nenhum registro sem fonte/pendência marcada.
+
+### 7.8 Integração com o jogo
+
+- Objetivo: ligar o sistema novo ao fluxo existente sem reconstruir telas: carreira/seleção de clubes, abertura de temporadas, avanço, simulação rápida e partidas 2D, classificação/resultados, mercado/finanças, virada, tela de competições multi-formato (preservando navegação/tema) e carregamento sob demanda (só o entorno do clube do jogador simula detalhado — estratégia de desempenho da §6 do pedido do marco, com cache de escalações e persistência sem duplicar).
+- Arquivos: `src/App.tsx`, `src/data/servico-{carreira,temporada,avanco,rodada,copa-jogo,mercado,financas}.ts`, `src/ui/competicoes/`.
+- Dependências: 7.1–7.7 (pilotos). Critérios: carreira completa com múltiplas competições simultâneas; saves atuais continuam funcionais.
+
+### 7.9 Validação, desempenho e conclusão
+
+- Objetivo: fechar o marco com evidência: todos os mecanismos testados; par/ímpar de participantes; temporadas completas; competições simultâneas; promoção/rebaixamento; vagas continentais e duplicadas; calendário cruzando anos; salvar/carregar; integridade dos CSVs; desempenho de avanços em catálogo representativo de grande escala com limites/estratégia de simulação mundial; lint/typecheck/testes verdes; documentação técnica, `MARCOS.md` e `AGENTS.md` atualizados; pendências restantes registradas.
+- Dependências: 7.1–7.8. Critérios: os 14 critérios gerais de aceitação do marco (formatos implementados ou pendentes justificados; competições montadas de dados externos; múltiplas etapas; clube em várias competições; calendários variados; progressão/vagas; promoção configurável; copas sem lógica por campeonato; avanço multi-competição; interface correta; saves funcionais; regressão verde; desempenho validado em escala; docs atualizadas).
+
+**Países/formados piloto (ordem de validação, não limite):** Brasil (A/B existentes + demais divisões da 3b/3b2 do Marco 6 + copa nacional), uma liga europeia de calendário cruzado + sua copa nacional, um exemplo norte-americano de grupos/conferências/playoffs (MLS/Liga MX conforme documento), e uma continental multi-etapas (Libertadores 2026 documentada: preliminares + 8 grupos + mata-mata ida/volta + final única, com terceiros dos grupos indo à Sudamericana).
+
+**Relação com o Marco 6:** o passo 3 (base de packs) alimenta 7.7 (molde em `molde-competicao.ts` e Brasil A/B/C já existem; Série D 3b2 e demais países entram como catálogo); os passos 4–5 do Marco 6 (empacotamento/revisão) ficam para depois dos pilotos, sem bloquear o 7.1.
+
 ## Decisões e pendências registradas
 
 - **Copa do Brasil — MATEMÁTICA ERRADA, ADIADO (decisão do Leonardo, 13/12/2026)**: hoje a 1ª fase da Série B (10 vencedores) + Série A (20) = **30 clubes nas oitavas**, o que não fecha o mata-mata (oitavas exigem 16). A Copa real (126 clubes, 9 fases) só faz sentido com **todas as divisões nacionais (A, B, C, D) + estaduais**. **Deixar como está por enquanto** (a chave até a final funciona com 30→15→8→4→2 via `confrontosDaProximaFase`, mas o formato está conceitualmente errado). Resolver no futuro, quando as divisões C/D e/ou estaduais existirem: ou (a) todos os clubes nacionais numa chave de 64/128 com bye para os maiores, ou (b) manter o desenho atual só quando houver clubes suficientes para fechar as oitavas em 16.
