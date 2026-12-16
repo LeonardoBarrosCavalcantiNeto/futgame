@@ -127,7 +127,7 @@ Esboços do Leonardo (14/12/2026) adaptados ao que o jogo modela hoje: sem escud
 ### 7.5 Classificação, vagas e progressão
 
 - Objetivo: regulamentos genéricos configuráveis — desempates ordenados por etapa (confronto direto/agregados completos, cartões e sorteio por seed onde o regulamento mandar), classificação por posição/grupo/ranking/convite, progressão entre etapas, promoção/rebaixamento configuráveis (diretos e por playoff/play-in de acesso/permanência, sem quantidades fixas), vagas continentais e por título, resolução de duplicadas com redistribuição por prioridade e trilha de auditoria, premiação por posição e por fase. Virada idempotente.
-- Arquivos: `src/core/competicoes/classificacao.ts`, `src/data/acesso-rebaixamento.ts`, `servico-virada.ts`, `servico-financas.ts`, `core/financas/receitas.ts`.
+- Arquivos: `src/core/competicoes/classificacao.ts`, `src/data/acesso-rebaixamento.ts`, `servico-virada.ts`, `servico-financas.ts`, `core/financas/receitas.ts`. Progresso (núcleo puro): `calcularClassificacaoPorRegras` ✅ (lista ordenada de critérios incl. confronto direto em mini-tabela, gols fora, cartões, coeficiente e sorteio por seed; função legada intacta), `acessosERebaixamentos` por regra ✅ (`acesso.ts`), `resolverVagas` com absorção/redistribuição ✅ (`vagas.ts`), premiação por posição e acumulada por fase ✅ (`receitas.ts`); falta plugar regras reais nas tabelas/acessos/vagas dos serviços (integração na 7.8, com a virada atual migrando para a regra configurável).
 - Dependências: 7.1–7.4. Critérios: testes de vagas duplicadas, playoffs de acesso (ex.: Série B brasileira atual), redistribuição e virada repetida sem duplicar efeito.
 
 ### 7.6 Sistema genérico de copas

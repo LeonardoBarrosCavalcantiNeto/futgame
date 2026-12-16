@@ -49,6 +49,30 @@ export const PREMIO_CAMPEAO_SERIE_B = 800000;
 export const PREMIO_CAMPEAO_COPA = 1500000;
 
 /** Premiação de liga por nível da competição e posição final (1º/2º; resto = 0). */
+/**
+ * Prêmio por posição final na tabela (task 7.5): a tabela de valores é da
+ * regra da competição — posição fora da tabela (ou além dela) rende 0.
+ */
+export function premiacaoPorPosicao(tabelaPorPosicao: readonly number[], posicao: number): number {
+  return tabelaPorPosicao[posicao - 1] ?? 0;
+}
+
+/**
+ * Prêmio acumulado por fases avançadas numa copa (task 7.5): eliminados
+ * recebem só até a fase anterior à queda — soma dos valores das fases
+ * efetivamente superadas (e da fase de entrada, quando houver valor nela).
+ */
+export function premiacaoAcumuladaPorFases(
+  valoresPorFase: readonly number[],
+  fasesSuperadas: number,
+): number {
+  let total = 0;
+  for (let fase = 0; fase < Math.min(fasesSuperadas, valoresPorFase.length); fase++) {
+    total += valoresPorFase[fase] ?? 0;
+  }
+  return total;
+}
+
 export function premiacaoDeLiga(nivel: number, posicao: number): number {
   const base = nivel <= 1 ? PREMIO_CAMPEAO_SERIE_A : PREMIO_CAMPEAO_SERIE_B;
   if (posicao === 1) return base;
