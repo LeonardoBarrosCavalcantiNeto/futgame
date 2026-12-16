@@ -133,7 +133,7 @@ Esboços do Leonardo (14/12/2026) adaptados ao que o jogo modela hoje: sem escud
 ### 7.6 Sistema genérico de copas
 
 - Objetivo: substituir a Copa especial atual por copas definidas por dados/etapas (participantes variados, entrada escalonada, sorteios determinísticos, mando/campo neutro, jogo único e ida/volta, prorrogação/pênaltis conforme regulamento, formatos híbridos, progressão automática, premiação) — reaproveitando `mata-mata.ts`, **sem transportar a matemática errada dos 30 clubes nas "oitavas"**.
-- Arquivos: `src/core/copa/`, `src/data/servico-copa*.ts`, `src/ui/competicoes/agrupar-resultados.ts`.
+- Arquivos: `src/core/copa/`, `src/data/servico-copa*.ts`, `src/ui/competicoes/agrupar-resultados.ts`. Progresso: serviço genérico ✅ (`servico-copa-generica.ts`: chave por configuração — formatos por fase, entrada escalonada com byes fechando a matemática para qualquer total, datas por fase/perna, pendência do treinador, finanças por partida, progressão automática até o campeão; teste ponta a ponta com 5 clubes). A Copa atual (30 nas "oitavas") continua ativa até a troca na integração (7.8).
 - Dependências: 7.1–7.5. Critérios: copa piloto (Brasil) fecha a matemática em qualquer nº de participantes; tela de competições mostra a chave do modelo novo.
 
 ### 7.7 Catálogo de competições e arquivos CSV
