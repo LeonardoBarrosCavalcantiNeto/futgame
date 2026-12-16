@@ -68,6 +68,8 @@ const MOTOR_GRUPOS =
   "Sorteio, rodadas e classificação por grupos prontos em core (grupos.ts); integração ao calendário/serviços na 7.8.";
 const MOTOR_PLAYOFFS =
   "Play-in, chave de playoffs e playoff de vagas prontos em core (playoffs.ts); integração às etapas/serviços na 7.8.";
+const MOTOR_SUICO =
+  "Pareamento suíço por rodada e classificação comum prontos em core (suico.ts); geração do calendário completo por resultados simulados fica na integração (7.8).";
 const MOTOR_76 = "Motor genérico de copas na task 7.6 (ainda não implementado).";
 
 export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
@@ -322,8 +324,8 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "copa",
     ["swiss_system"],
     [P.participantes, "rodadas"],
-    "pendente",
-    MOTOR_76,
+    "parcial",
+    MOTOR_SUICO,
   ),
   formato(
     "copa-grupos-classificacao-geral",
@@ -553,8 +555,8 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "especial",
     ["swiss_system"],
     [P.participantes, "rodadas"],
-    "pendente",
-    MOTOR_73,
+    "parcial",
+    MOTOR_SUICO,
   ),
   formato(
     "sistema-escada",
@@ -625,8 +627,8 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "especial",
     ["league_phase"],
     [P.participantes, "rodadasFaseLiga"],
-    "pendente",
-    MOTOR_73,
+    "parcial",
+    MOTOR_SUICO,
   ),
   formato(
     "classificacao-desempenho-combinado",
