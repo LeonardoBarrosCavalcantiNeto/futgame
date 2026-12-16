@@ -16,15 +16,18 @@ function validar(clubes: readonly number[]): void {
   }
 }
 
+/** Clube fictício usado para fechar número ímpar de clubes (a folga da rodada). */
+const FOLGA = -1;
+
 /**
  * Turno de pontos corridos (método do círculo): cada par se enfrenta uma vez.
  * O último clube da lista fica fixo; os demais (m = n - 1, ímpar) giram por aritmética modular:
  * na rodada r, o clube i enfrenta o clube j tal que i + j ≡ r (mod m); se j == i, enfrenta o fixo.
  * Mando: no par (i < j), a soma par dá o mando ao clube de maior índice e a soma ímpar ao de menor,
  * o que faz cada clube alternar casa e fora, com uma única quebra por turno (o jogo contra o fixo).
+ * Exige quantidade par — para ímpar, `gerarRodadas` usa a folga (`FOLGA`).
  */
-export function gerarTurno(clubes: readonly number[]): Rodada[] {
-  validar(clubes);
+function gerarTurnoPar(clubes: readonly number[]): Rodada[] {
   const m = clubes.length - 1;
 
   const idDe = (indice: number): number => {
@@ -56,6 +59,12 @@ export function gerarTurno(clubes: readonly number[]): Rodada[] {
   return rodadas;
 }
 
+/** Turno único de pontos corridos com quantidade par de clubes (uso legado). */
+export function gerarTurno(clubes: readonly number[]): Rodada[] {
+  validar(clubes);
+  return gerarTurnoPar(clubes);
+}
+
 /** Turno e returno: as rodadas do returno repetem as do turno com o mando invertido. */
 export function gerarTurnoEReturno(clubes: readonly number[]): Rodada[] {
   const turno = gerarTurno(clubes);
@@ -63,4 +72,38 @@ export function gerarTurnoEReturno(clubes: readonly number[]): Rodada[] {
     rodada.map(({ casa, fora }) => ({ casa: fora, fora: casa })),
   );
   return [...turno, ...returno];
+}
+
+/**
+ * Rodadas de pontos corridos generalizado (task 7.3): aceita par ou ímpar de
+ * clubes (ímpar usa a folga — um clube descansa por rodada) e `turnos`
+ * parametrizável (1 = turno único, 2 = turno e returno idêntico ao legado,
+ * ≥3 = múltiplos turnos). Turnos pares repetem o turno com mando invertido,
+ * de modo que cada par alterna casa/fora entre um turno e o próximo.
+ */
+export function gerarRodadas(clubes: readonly number[], turnos: number): Rodada[] {
+  if (clubes.length < 2) {
+    throw new Error(`O round-robin precisa de ao menos 2 clubes (recebeu ${clubes.length}).`);
+  }
+  if (new Set(clubes).size !== clubes.length) {
+    throw new Error("O round-robin não aceita clubes repetidos.");
+  }
+  if (!Number.isInteger(turnos) || turnos < 1) {
+    throw new Error(`A quantidade de turnos precisa ser um inteiro ≥ 1 (recebeu ${turnos}).`);
+  }
+
+  const efetivos = clubes.length % 2 === 0 ? clubes : [...clubes, FOLGA];
+  const turnoBase = gerarTurnoPar(efetivos).map((rodada) =>
+    rodada.filter((confronto) => confronto.casa !== FOLGA && confronto.fora !== FOLGA),
+  );
+
+  const rodadas: Rodada[] = [];
+  for (let turno = 0; turno < turnos; turno++) {
+    for (const rodada of turnoBase) {
+      rodadas.push(
+        turno % 2 === 0 ? rodada : rodada.map(({ casa, fora }) => ({ casa: fora, fora: casa })),
+      );
+    }
+  }
+  return rodadas;
 }

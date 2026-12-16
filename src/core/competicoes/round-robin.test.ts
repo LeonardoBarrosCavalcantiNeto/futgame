@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { gerarTurno, gerarTurnoEReturno, type Rodada } from "./round-robin";
+import {
+  criarCalendarioDaTemporada,
+  montarPartidasDaTemporada,
+} from "../calendario/calendario-temporada";
+import { gerarRodadas, gerarTurno, gerarTurnoEReturno, type Rodada } from "./round-robin";
 
 function ids(quantidade: number): number[] {
   return Array.from({ length: quantidade }, (_, i) => i + 1);
@@ -114,5 +118,72 @@ describe("gerarTurnoEReturno", () => {
     for (const clube of clubes) {
       expect(maiorSequencia(mandos(completo, clube))).toBeLessThanOrEqual(3);
     }
+  });
+});
+
+describe("gerarRodadas (generalizado, task 7.3)", () => {
+  function pares(rodadas: readonly Rodada[]): Map<string, number> {
+    const contagem = new Map<string, number>();
+    for (const rodada of rodadas) {
+      for (const jogo of rodada) {
+        const chave = chaveDoPar(jogo.casa, jogo.fora);
+        contagem.set(chave, (contagem.get(chave) ?? 0) + 1);
+      }
+    }
+    return contagem;
+  }
+
+  it("turno único com 20 clubes: 19 rodadas, cada par uma vez", () => {
+    const rodadas = gerarRodadas(clubes, 1);
+    expect(rodadas).toHaveLength(19);
+    expect(pares(rodadas).size).toBe(190);
+    expect([...pares(rodadas).values()].every((n) => n === 1)).toBe(true);
+  });
+
+  it("2 turnos é idêntico ao gerarTurnoEReturno legado", () => {
+    expect(gerarRodadas(clubes, 2)).toEqual(gerarTurnoEReturno(clubes));
+  });
+
+  it("aceita ímpares com folga: 5 clubes, turno único = 5 rodadas de 2 jogos", () => {
+    const rodadas = gerarRodadas([1, 2, 3, 4, 5], 1);
+    expect(rodadas).toHaveLength(5);
+    for (const rodada of rodadas) expect(rodada).toHaveLength(2);
+    expect(pares(rodadas).size).toBe(10);
+    // Ninguém joga consigo mesmo nem contra a folga (-1).
+    for (const rodada of rodadas) {
+      for (const jogo of rodada) {
+        expect(jogo.casa).not.toBe(jogo.fora);
+        expect([jogo.casa, jogo.fora]).not.toContain(-1);
+      }
+    }
+  });
+
+  it("3 turnos: cada par se enfrenta 3 vezes, alternando o mando", () => {
+    const rodadas = gerarRodadas(ids(6), 3);
+    expect(rodadas).toHaveLength(15);
+    expect([...pares(rodadas).values()].every((n) => n === 3)).toBe(true);
+    const mandosDe1Contra2 = rodadas.flatMap((rodada) =>
+      rodada
+        .filter((j) => chaveDoPar(j.casa, j.fora) === "1-2")
+        .map((j) => (j.casa === 1 ? "C" : "F")),
+    );
+    expect(mandosDe1Contra2).toHaveLength(3);
+    expect(new Set(mandosDe1Contra2).size).toBe(2);
+  });
+
+  it("rejeita turnos inválidos, clubes repetidos e menos de 2 clubes", () => {
+    expect(() => gerarRodadas(clubes, 0)).toThrow(/turnos/);
+    expect(() => gerarRodadas(clubes, 1.5)).toThrow(/turnos/);
+    expect(() => gerarRodadas([1, 1, 2], 1)).toThrow(/repetidos/);
+    expect(() => gerarRodadas([1], 1)).toThrow(/ao menos 2 clubes/);
+  });
+
+  it("monta partidas de temporada em turno único no calendário", () => {
+    const rodadas = gerarRodadas(clubes, 1);
+    const calendario = criarCalendarioDaTemporada(2027, rodadas.length);
+    const partidas = montarPartidasDaTemporada(rodadas, calendario);
+    expect(partidas).toHaveLength(190);
+    expect(new Set(partidas.map((p) => p.rodada)).size).toBe(19);
+    expect(partidas[0]?.data < partidas[partidas.length - 1]!.data).toBe(true);
   });
 });

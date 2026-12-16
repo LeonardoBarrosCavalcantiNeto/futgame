@@ -75,7 +75,7 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     ["round_robin"],
     [P.participantes, "turnos"],
     "parcial",
-    "O molde calcula 19 rodadas para 20 clubes, mas o motor de calendário atual monta turno e returno ao carregar a temporada.",
+    "O gerador de rodadas já suporta turno único e ímpares (gerarRodadas); falta ligar o formato da competição ao calendário na integração (7.8) — hoje a temporada carrega como turno e returno.",
   ),
   formato(
     "liga-turno-returno",
