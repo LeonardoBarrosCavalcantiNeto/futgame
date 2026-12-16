@@ -213,7 +213,7 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     ["knockout"],
     [P.participantes],
     "parcial",
-    "A Copa atual tem mata-mata simplificado (matemática adiada, ver 7.6).",
+    "Chaveamento genérico pronto em core (eliminatorias.ts: semeadura, byes, jogo único/ida-volta); a Copa atual segue no modelo simplificado até a 7.6.",
   ),
   formato(
     "copa-jogo-unico",
@@ -222,7 +222,7 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     ["knockout"],
     [P.participantes, "partidasPorConfronto"],
     "parcial",
-    "Existe na Copa atual (1ª fase/final), sem o sistema genérico da 7.6.",
+    "Chaveamento genérico pronto em core (eliminatorias.ts); falta a integração da 7.6/7.8 (a Copa atual já usa jogo único na 1ª fase/final).",
   ),
   formato(
     "copa-ida-volta",
@@ -231,7 +231,7 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     ["two_legged_knockout"],
     [P.participantes, "partidasPorConfronto"],
     "parcial",
-    "Existe na Copa atual (agregado/pênaltis em mata-mata.ts), sem configuração genérica.",
+    "Chaveamento genérico pronto em core (eliminatorias.ts reaproveitando agregado/pênaltis de mata-mata.ts); integração na 7.6/7.8.",
   ),
   formato(
     "copa-jogo-desempate",
