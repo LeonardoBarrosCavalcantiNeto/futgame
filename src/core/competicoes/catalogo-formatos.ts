@@ -64,6 +64,8 @@ function formato(
 }
 
 const MOTOR_73 = "Motor do mecanismo na task 7.3 (ainda não implementado).";
+const MOTOR_GRUPOS =
+  "Sorteio, rodadas e classificação por grupos prontos em core (grupos.ts); integração ao calendário/serviços na 7.8.";
 const MOTOR_76 = "Motor genérico de copas na task 7.6 (ainda não implementado).";
 
 export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
@@ -100,8 +102,8 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "liga",
     ["group_stage"],
     [P.participantes, "grupos", "turnos"],
-    "pendente",
-    MOTOR_73,
+    "parcial",
+    MOTOR_GRUPOS,
   ),
   formato(
     "liga-grupos-turno-returno",
@@ -109,8 +111,8 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "liga",
     ["group_stage"],
     [P.participantes, "grupos", "turnos"],
-    "pendente",
-    MOTOR_73,
+    "parcial",
+    MOTOR_GRUPOS,
   ),
   formato(
     "liga-fase-regular-final",
@@ -172,8 +174,8 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "liga",
     ["group_stage"],
     [P.participantes, "grupos"],
-    "pendente",
-    MOTOR_73,
+    "parcial",
+    MOTOR_GRUPOS,
   ),
   formato(
     "liga-calendario-assimetrico",
@@ -291,8 +293,8 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "copa",
     ["group_stage", "knockout"],
     [P.participantes, "grupos", "classificadosPorGrupo"],
-    "pendente",
-    MOTOR_76,
+    "parcial",
+    MOTOR_GRUPOS,
   ),
   formato(
     "copa-somente-grupos",
@@ -300,8 +302,8 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "copa",
     ["group_stage"],
     [P.participantes, "grupos"],
-    "pendente",
-    MOTOR_76,
+    "parcial",
+    MOTOR_GRUPOS,
   ),
   formato(
     "copa-fase-de-liga",
@@ -327,8 +329,8 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "copa",
     ["group_stage", "league_phase"],
     [P.participantes, "grupos", "melhoresTerceiros"],
-    "pendente",
-    MOTOR_76,
+    "parcial",
+    MOTOR_GRUPOS,
   ),
   formato(
     "copa-repescagem",
@@ -374,8 +376,8 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "hibrido",
     ["group_stage", "knockout"],
     [P.participantes, "grupos", "classificadosPorGrupo"],
-    "pendente",
-    MOTOR_73,
+    "parcial",
+    MOTOR_GRUPOS,
   ),
   formato(
     "hibrido-liga-playoffs",
@@ -612,8 +614,8 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "especial",
     ["group_stage"],
     [P.participantes, "grupos"],
-    "pendente",
-    MOTOR_73,
+    "parcial",
+    MOTOR_GRUPOS,
   ),
   formato(
     "classificacao-ranking",
