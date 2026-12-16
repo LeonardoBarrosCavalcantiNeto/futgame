@@ -66,6 +66,8 @@ function formato(
 const MOTOR_73 = "Motor do mecanismo na task 7.3 (ainda não implementado).";
 const MOTOR_GRUPOS =
   "Sorteio, rodadas e classificação por grupos prontos em core (grupos.ts); integração ao calendário/serviços na 7.8.";
+const MOTOR_PLAYOFFS =
+  "Play-in, chave de playoffs e playoff de vagas prontos em core (playoffs.ts); integração às etapas/serviços na 7.8.";
 const MOTOR_76 = "Motor genérico de copas na task 7.6 (ainda não implementado).";
 
 export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
@@ -385,8 +387,8 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "hibrido",
     ["round_robin", "playoff"],
     [P.participantes, "classificadosPlayoffs"],
-    "pendente",
-    MOTOR_73,
+    "parcial",
+    MOTOR_PLAYOFFS,
   ),
   formato(
     "hibrido-conferencias-playoffs-final",
@@ -421,8 +423,8 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "hibrido",
     ["league_phase", "playoff"],
     [P.participantes, "rodadasFaseLiga", "classificadosPlayoffs"],
-    "pendente",
-    MOTOR_73,
+    "parcial",
+    MOTOR_PLAYOFFS,
   ),
   formato(
     "hibrido-apertura-clausura",
@@ -468,8 +470,8 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "playoff",
     ["promotion_playoff"],
     [P.participantes, "vagasConcedidas"],
-    "pendente",
-    "Depende das regras de acesso configuráveis da 7.5.",
+    "parcial",
+    MOTOR_PLAYOFFS,
   ),
   formato(
     "playoff-rebaixamento",
@@ -477,8 +479,8 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "playoff",
     ["relegation_playoff"],
     [P.participantes, "vagasConcedidas"],
-    "pendente",
-    "Depende das regras de acesso configuráveis da 7.5.",
+    "parcial",
+    MOTOR_PLAYOFFS,
   ),
   formato(
     "playoff-acesso-continental",
@@ -486,8 +488,8 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "playoff",
     ["playoff"],
     [P.participantes, "vagasConcedidas"],
-    "pendente",
-    MOTOR_73,
+    "parcial",
+    MOTOR_PLAYOFFS,
   ),
   formato(
     "play-in",
@@ -495,8 +497,8 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "playoff",
     ["play_in"],
     [P.participantes, "classificadosPlayoffs"],
-    "pendente",
-    MOTOR_73,
+    "parcial",
+    MOTOR_PLAYOFFS,
   ),
   formato(
     "repescagem-entre-grupos",
