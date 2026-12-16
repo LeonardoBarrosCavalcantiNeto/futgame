@@ -83,6 +83,8 @@ const SERIE_C: readonly DadosClube[] = [
 export const MOLDE_BRASIL: MoldePais = {
   id: "brasil",
   nomeDoPack: "Brasileirão Real (A/B/C)",
+  pais: { id: "brasil", nome: "Brasil" },
+  confederacao: { id: "conmebol", nome: "CONMEBOL" },
   divisoes: [
     {
       nome: "Série A",

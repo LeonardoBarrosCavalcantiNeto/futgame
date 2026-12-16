@@ -6,10 +6,25 @@ interface LinhaCompeticao {
   nome: string;
   tipo: TipoCompeticao;
   nivel: number | null;
+  formato_id?: string | null;
+  pais_id?: string | null;
+  confederacao_id?: string | null;
+  organizador_id?: string | null;
+  etapas_json?: string | null;
 }
 
 function paraCompeticao(linha: LinhaCompeticao): Competicao {
-  return { id: linha.id, nome: linha.nome, tipo: linha.tipo, nivel: linha.nivel };
+  return {
+    id: linha.id,
+    nome: linha.nome,
+    tipo: linha.tipo,
+    nivel: linha.nivel,
+    formatoId: linha.formato_id ?? null,
+    paisId: linha.pais_id ?? null,
+    confederacaoId: linha.confederacao_id ?? null,
+    organizadorId: linha.organizador_id ?? null,
+    etapasJson: linha.etapas_json ?? null,
+  };
 }
 
 export function criarCompeticaoRepositorio(obterBanco: () => Promise<Banco>) {

@@ -34,6 +34,9 @@ export interface MoldePais {
   id: string;
   /** Nome do pack gerado. */
   nomeDoPack: string;
+  /** País/confederação do catálogo externo, quando o molde os declara. */
+  pais?: { id: string; nome: string };
+  confederacao?: { id: string; nome: string };
   /** Divisões em ordem (1 = topo). Quantidade ilimitada. */
   divisoes: readonly MoldeDivisao[];
   /** Clubes reais por divisão, na mesma ordem das divisões. */
@@ -162,14 +165,55 @@ export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
     ),
   );
 
+  const nomeFormatoDaDivisao = (divisao: MoldeDivisao): string =>
+    divisao.formato === "turno-unico"
+      ? "liga-turno-unico"
+      : divisao.formato === "grupos-mata-mata"
+        ? "hibrido-grupos-mata-mata"
+        : divisao.formato === "playoffs"
+          ? "hibrido-liga-playoffs"
+          : "liga-turno-returno";
+
   return {
-    formato: 1,
+    formato: 2,
     nome: molde.nomeDoPack,
     autor: `Gerado do molde "${molde.id}"`,
+    ...(molde.confederacao
+      ? { confederacoes: [{ id: molde.confederacao.id, nome: molde.confederacao.nome }] }
+      : {}),
+    ...(molde.pais
+      ? {
+          paises: [
+            {
+              id: molde.pais.id,
+              nome: molde.pais.nome,
+              confederacaoId: molde.confederacao?.id ?? null,
+            },
+          ],
+        }
+      : {}),
     competicoes: molde.divisoes.map((divisao, indice) => ({
       nome: divisao.nome,
       tipo: "LIGA" as const,
       nivel: indice + 1,
+      id: `${molde.id}-div${indice + 1}`,
+      formatoId: nomeFormatoDaDivisao(divisao),
+      paisId: molde.pais?.id ?? null,
+      confederacaoId: molde.confederacao?.id ?? null,
+      etapas: [
+        {
+          id: "regular",
+          nome: "Fase regular",
+          tipo: divisao.formato === "grupos-mata-mata" ? ("grupo" as const) : ("liga" as const),
+          sequencia: 1,
+          partidasPorConfronto: (divisao.formato === "turno-unico" ? 1 : 2) as 1 | 2,
+          mandoInvertido: divisao.formato !== "turno-unico",
+          quantidadeParticipantes: divisao.clubes,
+          pontosVitoria: 3,
+          pontosEmpate: 1,
+          pontosDerrota: 0,
+        },
+      ],
     })),
     clubes,
   };

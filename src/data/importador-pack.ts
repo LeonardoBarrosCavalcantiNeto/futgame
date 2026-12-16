@@ -26,13 +26,38 @@ export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<Resumo
     throw new Error(`Já existem competições com estes nomes: ${lista}`);
   }
 
+  // Sistema mundial (formato 2): confederações e países entram antes das
+  // competições que os referenciam; packs formato 1 não têm esses blocos.
+  for (const confederacao of pack.confederacoes ?? []) {
+    await db.execute("INSERT OR IGNORE INTO confederacoes (id, nome) VALUES ($1, $2)", [
+      confederacao.id,
+      confederacao.nome,
+    ]);
+  }
+  for (const pais of pack.paises ?? []) {
+    await db.execute(
+      "INSERT OR IGNORE INTO paises (id, nome, confederacao_id) VALUES ($1, $2, $3)",
+      [pais.id, pais.nome, pais.confederacaoId ?? null],
+    );
+  }
+
   const idCompeticao = new Map<string, number>();
   for (const competicao of pack.competicoes) {
-    const r = await db.execute("INSERT INTO competicoes (nome, tipo, nivel) VALUES ($1, $2, $3)", [
-      competicao.nome,
-      competicao.tipo,
-      competicao.nivel ?? null,
-    ]);
+    const r = await db.execute(
+      `INSERT INTO competicoes
+         (nome, tipo, nivel, formato_id, pais_id, confederacao_id, organizador_id, etapas_json)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        competicao.nome,
+        competicao.tipo,
+        competicao.nivel ?? null,
+        competicao.formatoId ?? null,
+        competicao.paisId ?? null,
+        competicao.confederacaoId ?? null,
+        competicao.organizadorId ?? null,
+        competicao.etapas ? JSON.stringify(competicao.etapas) : null,
+      ],
+    );
     idCompeticao.set(competicao.nome, r.lastInsertId as number);
   }
 

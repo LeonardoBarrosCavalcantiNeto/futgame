@@ -54,10 +54,19 @@ describe("molde de competição", () => {
   it("gera pack válido no schema com níveis por divisão", () => {
     const pack = gerarPackDePais(moldeValido(), 7);
     expect(packSchema.parse(pack)).toBeTruthy();
-    expect(pack.competicoes).toEqual([
-      { nome: "Série A", tipo: "LIGA", nivel: 1 },
-      { nome: "Série B", tipo: "LIGA", nivel: 2 },
+    expect(pack.formato).toBe(2);
+    expect(
+      pack.competicoes.map((c) => ({
+        nome: c.nome,
+        tipo: c.tipo,
+        nivel: c.nivel,
+        formatoId: c.formatoId,
+      })),
+    ).toEqual([
+      { nome: "Série A", tipo: "LIGA", nivel: 1, formatoId: "liga-turno-returno" },
+      { nome: "Série B", tipo: "LIGA", nivel: 2, formatoId: "liga-turno-returno" },
     ]);
+    expect(pack.competicoes[0]?.etapas?.[0]?.id).toBe("regular");
     expect(pack.clubes).toHaveLength(16);
     expect(pack.clubes[0]?.jogadores.length).toBeGreaterThanOrEqual(18);
     // Determinístico: mesma seed, mesmo pack.

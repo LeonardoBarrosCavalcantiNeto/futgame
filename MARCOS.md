@@ -146,7 +146,7 @@ Esboços do Leonardo (14/12/2026) adaptados ao que o jogo modela hoje: sem escud
 ### 7.8 Integração com o jogo
 
 - Objetivo: ligar o sistema novo ao fluxo existente sem reconstruir telas: carreira/seleção de clubes, abertura de temporadas, avanço, simulação rápida e partidas 2D, classificação/resultados, mercado/finanças, virada, tela de competições multi-formato (preservando navegação/tema) e carregamento sob demanda (só o entorno do clube do jogador simula detalhado — estratégia de desempenho da §6 do pedido do marco, com cache de escalações e persistência sem duplicar).
-- Arquivos: `src/App.tsx`, `src/data/servico-{carreira,temporada,avanco,rodada,copa-jogo,mercado,financas}.ts`, `src/ui/competicoes/`.
+- Arquivos: `src/App.tsx`, `src/data/servico-{carreira,temporada,avanco,rodada,copa-jogo,mercado,financas}.ts`, `src/ui/competicoes/`. Progresso (parte 1): importador persiste formato/país/confederação e `etapas_json` (migração 010); `gerarPackDePais` emite formato 2 (Brasil regenerado); abertura/recarga de temporada monta rodadas pelo formato (turno único real na Série C: 190 partidas vs 380 da Série A) e materializa etapas/grupos por temporada. Falta: avanço multi-competição, Copa genérica no fluxo, importador do catálogo CSV e tela multi-formato.
 - Dependências: 7.1–7.7 (pilotos). Critérios: carreira completa com múltiplas competições simultâneas; saves atuais continuam funcionais.
 
 ### 7.9 Validação, desempenho e conclusão

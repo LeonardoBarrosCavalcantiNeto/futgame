@@ -4,7 +4,7 @@ import {
   montarPartidasDaTemporada,
   type CalendarioTemporada,
 } from "../core/calendario/calendario-temporada";
-import { gerarTurnoEReturno } from "../core/competicoes/round-robin";
+import { gerarRodadas, type Rodada } from "../core/competicoes/round-robin";
 import { embaralhar } from "../core/embaralhar";
 import type { Competicao } from "../core/modelos/competicao";
 import type { Temporada } from "../core/modelos/temporada";
@@ -47,9 +47,86 @@ export function criarRepositoriosDaTemporada(
   };
 }
 
+/** Turnos do formato da competição (turno único = 1; demais formatos de liga = 2 por ora). */
+export function turnosDoFormato(formatoId: string | null | undefined): number {
+  return formatoId === "liga-turno-unico" ? 1 : 2;
+}
+
+/** Quantidade de rodadas de pontos corridos para `n` clubes num formato (par ou ímpar). */
+export function quantidadeDeRodadasDoFormato(
+  n: number,
+  formatoId: string | null | undefined,
+): number {
+  const turno = n % 2 === 0 ? n - 1 : n;
+  return turno * turnosDoFormato(formatoId);
+}
+
+interface EtapaDoPack {
+  id: string;
+  nome: string;
+  tipo: string;
+  sequencia: number;
+  partidasPorConfronto: number;
+  mandoInvertido: boolean;
+  quantidadeParticipantes: number;
+  pontosVitoria: number;
+  pontosEmpate: number;
+  pontosDerrota: number;
+  grupos?: { id: string; nome: string }[];
+}
+
 /**
- * Cria a temporada de cada liga do banco: ordem dos clubes sorteada pela seed, turno e returno,
- * datas do calendário e as partidas agendadas. Recusa tudo se alguma temporada do ano já existe.
+ * Materializa as etapas do pack (formato 2, guardadas em `etapas_json`) como
+ * linhas de `etapas`/`grupos` desta temporada, com ids prefixados pela
+ * temporada para não colidirem entre anos.
+ */
+async function materializarEtapas(
+  banco: Banco,
+  competicao: Competicao,
+  temporadaId: number,
+): Promise<void> {
+  if (!competicao.etapasJson) return;
+  let etapas: EtapaDoPack[];
+  try {
+    etapas = JSON.parse(competicao.etapasJson) as EtapaDoPack[];
+  } catch {
+    return;
+  }
+  for (const etapa of etapas) {
+    const etapaId = `${etapa.id}@${temporadaId}`;
+    await banco.execute(
+      `INSERT INTO etapas
+         (id, temporada_id, nome, tipo, sequencia, partidas_por_confronto, mando_invertido,
+          quantidade_participantes, pontos_vitoria, pontos_empate, pontos_derrota)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      [
+        etapaId,
+        temporadaId,
+        etapa.nome,
+        etapa.tipo,
+        etapa.sequencia,
+        etapa.partidasPorConfronto,
+        etapa.mandoInvertido ? 1 : 0,
+        etapa.quantidadeParticipantes,
+        etapa.pontosVitoria,
+        etapa.pontosEmpate,
+        etapa.pontosDerrota,
+      ],
+    );
+    for (const grupo of etapa.grupos ?? []) {
+      await banco.execute("INSERT INTO grupos (id, etapa_id, nome) VALUES ($1, $2, $3)", [
+        `${grupo.id}@${temporadaId}`,
+        etapaId,
+        grupo.nome,
+      ]);
+    }
+  }
+}
+
+/**
+ * Cria a temporada de cada liga do banco: ordem dos clubes sorteada pela seed, rodadas
+ * conforme o formato da competição (turno único ou turno e returno), datas do calendário
+ * e as partidas agendadas. Recusa tudo se alguma temporada do ano já existe.
  */
 export async function iniciarTemporada(
   repositorios: RepositoriosDaTemporada,
@@ -71,10 +148,11 @@ export async function iniciarTemporada(
   for (const competicao of ligas) {
     const clubes = await competicoes.listarIdsDosClubes(competicao.id);
     const ordem = embaralhar(clubes, new Aleatorio(seed + competicao.id));
-    const rodadas = gerarTurnoEReturno(ordem);
+    const rodadas: Rodada[] = gerarRodadas(ordem, turnosDoFormato(competicao.formatoId));
     const calendario = criarCalendarioDaTemporada(ano, rodadas.length);
 
     const temporada = await temporadas.criar(competicao.id, ano);
+    await materializarEtapas(await repositorios.obterBanco(), competicao, temporada.id);
     await partidas.inserirCalendario(temporada.id, montarPartidasDaTemporada(rodadas, calendario));
     iniciadas.push({ competicao, temporada, calendario });
   }

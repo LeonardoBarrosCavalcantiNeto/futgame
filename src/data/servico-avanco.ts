@@ -11,7 +11,11 @@ import { jogarFaseDaCopa, rodadaDaFase } from "./servico-copa-jogo";
 import { datasDaCopa } from "../core/copa/chaveamento";
 import { mesesEncerradosEntre } from "../core/financas/receitas";
 import { lancarFechamentoMensalDosMesesEncerrados } from "./servico-financas";
-import type { RepositoriosDaTemporada, TemporadaIniciada } from "./servico-temporada";
+import {
+  quantidadeDeRodadasDoFormato,
+  type RepositoriosDaTemporada,
+  type TemporadaIniciada,
+} from "./servico-temporada";
 
 export interface ResultadoDoAvanco {
   dataAnterior: string;
@@ -36,7 +40,10 @@ export async function carregarTemporadas(
     const temporada = await temporadas.buscar(competicao.id, ano);
     if (!temporada) throw new Error(`A temporada ${ano} de ${competicao.nome} não foi iniciada.`);
     const clubes = await competicoes.listarIdsDosClubes(competicao.id);
-    const calendario = criarCalendarioDaTemporada(ano, (clubes.length - 1) * 2);
+    const calendario = criarCalendarioDaTemporada(
+      ano,
+      quantidadeDeRodadasDoFormato(clubes.length, competicao.formatoId),
+    );
     carregadas.push({ competicao, temporada, calendario });
   }
   return carregadas;

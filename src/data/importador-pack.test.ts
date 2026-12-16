@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { gerarPackDesenvolvimento } from "../core/pack/gerar-pack";
+import { gerarPackDePais } from "../core/pack/molde-competicao";
+import { MOLDE_BRASIL } from "../core/pack/paises/brasil";
+import { criarRepositoriosDaTemporada, iniciarTemporada } from "./servico-temporada";
 import { montarEscalacao } from "../engine/montar-escalacao";
 import { simularPartida } from "../engine/partida";
 import type { Banco } from "./banco";
@@ -79,5 +82,32 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
   it("recusa importar o mesmo pack duas vezes", async () => {
     const { banco } = await importar();
     await expect(importarPackNoBanco(banco, gerarPackDesenvolvimento(1))).rejects.toThrow();
+  });
+
+  it("pack Brasil (formato 2): persiste país/formato/etapas e abre Série C em turno único", async () => {
+    const banco = await criarBancoDeTeste();
+    const obterBanco = async () => banco;
+    await importarPackNoBanco(banco, gerarPackDePais(MOLDE_BRASIL, 1));
+
+    expect(await contar(banco, "SELECT COUNT(*) AS total FROM paises")).toBe(1);
+    expect(await contar(banco, "SELECT COUNT(*) AS total FROM confederacoes")).toBe(1);
+    const serieC = await banco.select<{ formato_id: string }[]>(
+      "SELECT formato_id FROM competicoes WHERE nome = 'Série C'",
+    );
+    expect(serieC[0]?.formato_id).toBe("liga-turno-unico");
+
+    const repositorios = criarRepositoriosDaTemporada(obterBanco);
+    const temporadas = await iniciarTemporada(repositorios, 2027, 42);
+    const daSerieC = temporadas.find((t) => t.competicao.nome === "Série C")!;
+    const partidasC = await repositorios.partidas.listarDaTemporada(daSerieC.temporada.id);
+    expect(partidasC).toHaveLength(190); // 19 rodadas de turno único × 10 jogos
+    const daSerieA = temporadas.find((t) => t.competicao.nome === "Série A")!;
+    expect((await repositorios.partidas.listarDaTemporada(daSerieA.temporada.id)).length).toBe(380);
+
+    const etapas = await banco.select<{ id: string }[]>(
+      "SELECT id FROM etapas WHERE temporada_id = $1",
+      [daSerieC.temporada.id],
+    );
+    expect(etapas.map((e) => e.id)).toEqual([`regular@${daSerieC.temporada.id}`]);
   });
 });

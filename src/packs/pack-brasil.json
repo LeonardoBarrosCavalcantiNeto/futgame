@@ -1,22 +1,89 @@
 {
-  "formato": 1,
+  "formato": 2,
   "nome": "Brasileirão Real (A/B/C)",
   "autor": "Gerado do molde \"brasil\"",
+  "confederacoes": [
+    {
+      "id": "conmebol",
+      "nome": "CONMEBOL"
+    }
+  ],
+  "paises": [
+    {
+      "id": "brasil",
+      "nome": "Brasil",
+      "confederacaoId": "conmebol"
+    }
+  ],
   "competicoes": [
     {
       "nome": "Série A",
       "tipo": "LIGA",
-      "nivel": 1
+      "nivel": 1,
+      "id": "brasil-div1",
+      "formatoId": "liga-turno-returno",
+      "paisId": "brasil",
+      "confederacaoId": "conmebol",
+      "etapas": [
+        {
+          "id": "regular",
+          "nome": "Fase regular",
+          "tipo": "liga",
+          "sequencia": 1,
+          "partidasPorConfronto": 2,
+          "mandoInvertido": true,
+          "quantidadeParticipantes": 20,
+          "pontosVitoria": 3,
+          "pontosEmpate": 1,
+          "pontosDerrota": 0
+        }
+      ]
     },
     {
       "nome": "Série B",
       "tipo": "LIGA",
-      "nivel": 2
+      "nivel": 2,
+      "id": "brasil-div2",
+      "formatoId": "liga-turno-returno",
+      "paisId": "brasil",
+      "confederacaoId": "conmebol",
+      "etapas": [
+        {
+          "id": "regular",
+          "nome": "Fase regular",
+          "tipo": "liga",
+          "sequencia": 1,
+          "partidasPorConfronto": 2,
+          "mandoInvertido": true,
+          "quantidadeParticipantes": 20,
+          "pontosVitoria": 3,
+          "pontosEmpate": 1,
+          "pontosDerrota": 0
+        }
+      ]
     },
     {
       "nome": "Série C",
       "tipo": "LIGA",
-      "nivel": 3
+      "nivel": 3,
+      "id": "brasil-div3",
+      "formatoId": "liga-turno-unico",
+      "paisId": "brasil",
+      "confederacaoId": "conmebol",
+      "etapas": [
+        {
+          "id": "regular",
+          "nome": "Fase regular",
+          "tipo": "liga",
+          "sequencia": 1,
+          "partidasPorConfronto": 1,
+          "mandoInvertido": false,
+          "quantidadeParticipantes": 20,
+          "pontosVitoria": 3,
+          "pontosEmpate": 1,
+          "pontosDerrota": 0
+        }
+      ]
     }
   ],
   "clubes": [
