@@ -1,4 +1,5 @@
 import { Aleatorio } from "../core/aleatorio";
+import { vencedorDoConfronto } from "../core/copa/mata-mata";
 import { resultadoParaGravar } from "../engine/eventos-para-gravar";
 import { forcaMediaDoElenco } from "../engine/ia-tatica";
 import { sementeDaPartida } from "../engine/semente-da-partida";
@@ -12,8 +13,9 @@ import {
   type FormatoEliminatoria,
   type OpcoesEliminatoria,
 } from "../core/competicoes/eliminatorias";
-import { lancarFinancasDaPartida } from "./servico-financas";
-import type { EscalacaoDoClube } from "./servico-rodada";
+import { premiacaoDaCopa } from "../core/financas/receitas";
+import { lancarFinancasDaPartida, lancarPremiacao } from "./servico-financas";
+import { atualizarStatusDaTemporada, type EscalacaoDoClube } from "./servico-rodada";
 import type { RepositoriosDaTemporada } from "./servico-temporada";
 
 /**
@@ -43,7 +45,24 @@ function partidasDaFase(fase: FaseEliminatoria, rodada: number, config: Configur
   const datas = config.datasPorFase[fase.indice] ?? [];
   const partidas: { rodada: number; data: string; mandanteId: number; visitanteId: number }[] = [];
   for (const confronto of fase.confrontos) {
-    if (confronto.bye) continue;
+    if (confronto.bye) {
+      // Bye persistido como marcador auto-confronto na rodada 1: preserva a
+      // posição do clube na ordem da chave ao reconstruir fases seguintes
+      // (sem marcador, os vencedores mudariam de lugar e o pareamento
+      // seguinte sairia errado). Nunca é jogado/simula do.
+      if (rodada === 1) {
+        const data = datas[0];
+        if (data) {
+          partidas.push({
+            rodada,
+            data,
+            mandanteId: confronto.casaId,
+            visitanteId: confronto.casaId,
+          });
+        }
+      }
+      continue;
+    }
     confronto.jogos.forEach((jogo, perna) => {
       const data = datas[perna] ?? datas[datas.length - 1];
       if (!data) throw new Error(`Faltam datas para a fase ${fase.nome} (perna ${perna + 1}).`);
@@ -77,9 +96,14 @@ export async function agendarPrimeiraFaseDaCopa(
 }
 
 /**
- * Temporada da copa genérica tem a fase 1 gravada pela chave semeada (com
- * byes): a quantidade de partidas reais da rodada 1 não é potência de dois
- * de confrontos completos da chave antiga (que gravava 10 confrontos).
+ * Temporada da copa genérica é reconhecida pelo marcador de bye na rodada 1
+ * (auto-confronto gravado pela chave semeada) — a chave antiga nunca grava
+ * auto-confrontos, então isto separa os dois formatos sem depender de
+ * contagem de participantes (uma copa genérica de 20 clubes, sem byes,
+ * cai no legado apenas se não tiver nenhum marcador... nesse caso ambos os
+ * caminhos produziriam a mesma primeira fase, mas o legado não agenda a
+ * segunda: por isso, sem marcadores, tratamos como legado somente quando a
+ * rodada 1 tem exatamente os 10 confrontos da chave antiga).
  * Usado para o avanço escolher o caminho novo vs. o legado em saves antigos.
  */
 export async function ehCopaGenerica(
@@ -88,10 +112,97 @@ export async function ehCopaGenerica(
 ): Promise<boolean> {
   const rodada1 = await repositorios.partidas.listarDaRodada(temporadaId, 1);
   if (rodada1.length === 0) return false;
+  if (rodada1.some((p) => p.mandanteId === p.visitanteId)) return true;
   const pares = new Set(
     rodada1.map((p) => [p.mandanteId, p.visitanteId].sort((a, b) => a - b).join("-")),
   );
-  return pares.size !== rodada1.length || pares.size % 2 === 1 || pares.size !== 10;
+  return pares.size !== 10;
+}
+
+/**
+ * Reagenda a fase seguinte a partir dos resultados já gravados das fases
+ * anteriores (destravamento quando a cascata parou na pendência do
+ * treinador): reconstrói os vencedores rodada a rodada a partir das
+ * partidas finalizadas e agenda a primeira fase ainda sem partidas.
+ * Devolve o índice da fase agendada, ou null se já está completa/agendada.
+ */
+export async function reagendarProximaFaseDaCopa(
+  repositorios: RepositoriosDaTemporada,
+  temporadaId: number,
+  config: ConfiguracaoDeCopa,
+): Promise<number | null> {
+  const todas = (await repositorios.partidas.listarDaTemporada(temporadaId)).filter(
+    (p) => p.mandanteId !== p.visitanteId,
+  );
+  const totalDeFases = config.formatosPorFase.length;
+
+  // Vencedores acumulados por fase, na ordem em que os confrontos aparecem.
+  let vencedoresAcumulados: number[] | null = null;
+  for (let indice = 0; indice < totalDeFases; indice++) {
+    const rodada = indice + 1;
+    const daRodada = todas.filter((p) => p.rodada === rodada);
+    if (daRodada.length === 0) {
+      if (vencedoresAcumulados === null) return null;
+      const proxima = montarFaseSeguinte(
+        vencedoresAcumulados,
+        config.formatosPorFase[indice] ?? "jogo-unico",
+        indice - 1,
+        totalDeFases,
+        opcoesDe(config),
+      );
+      if (!proxima) return null;
+      const proximas = partidasDaFase(proxima, rodada, config);
+      if (proximas.length > 0) {
+        await repositorios.partidas.inserirCalendario(temporadaId, proximas);
+      }
+      return indice;
+    }
+    if (!daRodada.every((p) => p.status === "FINALIZADA")) return null;
+    // Agrupa por par preservando a ordem de inserção (ordem da chave).
+    const porPar = new Map<string, typeof daRodada>();
+    for (const partida of daRodada) {
+      const chave = [partida.mandanteId, partida.visitanteId].sort((a, b) => a - b).join("-");
+      porPar.set(chave, [...(porPar.get(chave) ?? []), partida]);
+    }
+    const vencedores: number[] = [];
+    for (const jogos of porPar.values()) {
+      let golsA = 0;
+      let golsB = 0;
+      const clubeA = jogos[0]!.mandanteId;
+      for (const jogo of jogos) {
+        if (jogo.mandanteId === clubeA) {
+          golsA += jogo.golsMandante ?? 0;
+          golsB += jogo.golsVisitante ?? 0;
+        } else {
+          golsA += jogo.golsVisitante ?? 0;
+          golsB += jogo.golsMandante ?? 0;
+        }
+      }
+      if (golsA === golsB) {
+        // Empate no agregado foi decidido nos pênaltis na partida real, mas
+        // o vencedor não é persistido. Na reconstrução, decide-se de novo
+        // com a mesma força/seed do caminho normal — o avanço só chega aqui
+        // quando a fase seguinte ainda não foi agendada, então não há
+        // divergência com uma chave já gravada.
+        const vencedor = vencedorDoConfronto(
+          jogos.map((j) => ({
+            mandanteId: j.mandanteId,
+            visitanteId: j.visitanteId,
+            golsMandante: j.golsMandante ?? 0,
+            golsVisitante: j.golsVisitante ?? 0,
+          })),
+          50,
+          50,
+          new Aleatorio(jogos[0]!.mandanteId * 31 + jogos[0]!.visitanteId),
+        );
+        vencedores.push(vencedor);
+        continue;
+      }
+      vencedores.push(golsA > golsB ? clubeA : jogos[0]!.visitanteId);
+    }
+    vencedoresAcumulados = vencedores;
+  }
+  return null;
 }
 
 /**
@@ -137,6 +248,7 @@ export async function jogarFaseDaCopaGenerica(
     // agrupamos suas partidas por par de clubes.
     const porPar = new Map<string, typeof daRodada>();
     for (const partida of daRodada) {
+      if (partida.mandanteId === partida.visitanteId) continue; // marcador de bye
       const chave = [partida.mandanteId, partida.visitanteId].sort((a, b) => a - b).join("-");
       porPar.set(chave, [...(porPar.get(chave) ?? []), partida]);
     }
@@ -233,7 +345,36 @@ export async function jogarFaseDaCopaGenerica(
 
   const ehUltimaFase = dados.indiceFase >= totalDeFases - 1;
   if (ehUltimaFase) {
-    return { vencedores, campeao: vencedores[0] ?? null };
+    const campeao = vencedores[0] ?? null;
+    const vice =
+      faseAtual.confrontos[0]?.foraId !== null && faseAtual.confrontos[0]?.foraId !== undefined
+        ? faseAtual.confrontos[0]!.foraId === campeao
+          ? faseAtual.confrontos[0]!.casaId
+          : faseAtual.confrontos[0]!.foraId
+        : undefined;
+    const dataFinal = daRodada[0]?.data ?? null;
+    if (campeao !== null && dataFinal) {
+      const banco = await obterBanco();
+      const ano = Number(dataFinal.slice(0, 4));
+      await lancarPremiacao(
+        banco,
+        campeao,
+        dataFinal,
+        premiacaoDaCopa(true),
+        `Premiação de campeão da Copa ${ano}`,
+      );
+      if (vice !== undefined && vice !== null) {
+        await lancarPremiacao(
+          banco,
+          vice,
+          dataFinal,
+          premiacaoDaCopa(false),
+          `Premiação de vice-campeão da Copa ${ano}`,
+        );
+      }
+    }
+    await atualizarStatusDaTemporada(repositorios, dados.temporadaId);
+    return { vencedores, campeao };
   }
 
   const proxima = montarFaseSeguinte(
@@ -244,9 +385,14 @@ export async function jogarFaseDaCopaGenerica(
     opcoesDe(config),
   );
   if (proxima) {
-    const proximas = partidasDaFase(proxima, rodada + 1, config);
-    if (proximas.length > 0) {
-      await partidas.inserirCalendario(dados.temporadaId, proximas);
+    // Idempotência: se a fase seguinte já foi agendada (rechamada após
+    // finalizada), não duplica as partidas.
+    const jaAgendada = (await partidas.listarDaRodada(dados.temporadaId, rodada + 1)).length > 0;
+    if (!jaAgendada) {
+      const proximas = partidasDaFase(proxima, rodada + 1, config);
+      if (proximas.length > 0) {
+        await partidas.inserirCalendario(dados.temporadaId, proximas);
+      }
     }
   }
   return { vencedores, campeao: null };

@@ -8,7 +8,11 @@ import type { Competicao } from "../core/modelos/competicao";
 import type { Partida } from "../core/modelos/partida";
 import { jogarRodada, type EscalacaoDoClube, type ResumoDaPartida } from "./servico-rodada";
 import { jogarFaseDaCopa, rodadaDaFase } from "./servico-copa-jogo";
-import { ehCopaGenerica, jogarFaseDaCopaGenerica } from "./servico-copa-generica";
+import {
+  ehCopaGenerica,
+  jogarFaseDaCopaGenerica,
+  reagendarProximaFaseDaCopa,
+} from "./servico-copa-generica";
 import { configuracaoDaCopaDoAno, ordemDeEntradaDaCopa } from "./servico-copa-generica-config";
 import { datasDaCopa } from "../core/copa/chaveamento";
 import { mesesEncerradosEntre } from "../core/financas/receitas";
@@ -93,14 +97,19 @@ export async function partidaPendenteEmQualquerCompeticao(
   for (const competicao of await repositorios.competicoes.listar()) {
     const temporada = await temporadas.buscar(competicao.id, ano);
     if (!temporada) continue;
-    const rodada = await partidas.proximaRodadaPendente(temporada.id);
-    if (rodada === null) continue;
-    const pendente = (await partidas.listarDaRodada(temporada.id, rodada)).find(
-      (partida) =>
-        partida.status === "AGENDADA" &&
-        (partida.mandanteId === clubeId || partida.visitanteId === clubeId) &&
-        compararDatas(partida.data, dataAtual) <= 0,
-    );
+    // Varrer TODAS as partidas agendadas vencidas (não só a próxima rodada):
+    // fases seguintes da copa podem estar agendadas com datas anteriores à
+    // rodada pendente da liga, e uma perna da copa vencida não pode ficar
+    // invisível atrás da próxima rodada da competição.
+    const pendente = (await partidas.listarDaTemporada(temporada.id))
+      .filter(
+        (partida) =>
+          partida.status === "AGENDADA" &&
+          partida.mandanteId !== partida.visitanteId &&
+          (partida.mandanteId === clubeId || partida.visitanteId === clubeId) &&
+          compararDatas(partida.data, dataAtual) <= 0,
+      )
+      .sort((a, b) => compararDatas(a.data, b.data) || a.rodada - b.rodada || a.id - b.id)[0];
     if (pendente && (melhor === null || compararDatas(pendente.data, melhor.data) < 0)) {
       melhor = pendente;
     }
@@ -133,20 +142,40 @@ export async function avancar(
   // sistema genérico usam o serviço genérico; saves da chave antiga seguem
   // pelo caminho legado (`servico-copa-jogo`). Não mexe no calendário da liga.
   const ano = calendario.ano;
-  const datasCopa = datasDaCopa(ano);
   const copas = (await repositorios.competicoes.listar()).filter((c) => c.tipo === "COPA");
   for (const copa of copas) {
     const temporadaCopa = await repositorios.temporadas.buscar(copa.id, ano);
     if (!temporadaCopa) continue;
-    const todasAsDatas = Object.values(datasCopa).flat();
-    const cruzou = todasAsDatas.some(
-      (data) => compararDatas(data, dataAtual) > 0 && compararDatas(data, evento.data) <= 0,
-    );
-    if (!cruzou) continue;
+    // O gatilho é a data das partidas agendadas da própria copa: fases da
+    // chave genérica podem cair em meses sem evento de liga (fevereiro),
+    // então o avanço as alcança pela data da partida — e, ao jogar uma
+    // fase, as seguintes viram pendências das próximas chamadas (a data do
+    // evento continua sendo a da liga). Datas reais de `datasDaCopa` seguem
+    // como rede de segurança para saves antigos da chave legada.
     const daCopa = await repositorios.partidas.listarDaTemporada(temporadaCopa.id);
+    // Inclui vencidas (data <= dataAtual): fases agendadas para meses sem
+    // evento de liga (fevereiro) ficam no passado quando o avanço seguinte
+    // chega e precisam ser alcançadas, não ignoradas para sempre. Marcadores
+    // de bye (auto-confronto) nunca são partidas reais.
     const pendentes = daCopa.filter(
-      (p) => p.status === "AGENDADA" && compararDatas(p.data, evento.data) <= 0,
+      (p) =>
+        p.status === "AGENDADA" &&
+        p.mandanteId !== p.visitanteId &&
+        compararDatas(p.data, evento.data) <= 0,
     );
+    // Fase anterior toda finalizada mas a seguinte ainda não agendada (a
+    // cascata do avanço pode ter parado na partida do treinador): o serviço
+    // genérico reagenda a partir dos resultados — dispara mesmo sem pendente
+    // na janela, desde que exista data real da copa cruzada pelo avanço.
+    const cruzouDataReal = Object.values(datasDaCopa(ano))
+      .flat()
+      .some((data) => compararDatas(data, dataAtual) > 0 && compararDatas(data, evento.data) <= 0);
+    const faseAnteriorFechada =
+      daCopa.length > 0 &&
+      daCopa.filter((p) => p.mandanteId !== p.visitanteId).every((p) => p.status === "FINALIZADA");
+    if (pendentes.length === 0 && !cruzouDataReal && !faseAnteriorFechada) continue;
+    if (pendentes.length === 0 && !faseAnteriorFechada) continue;
+    void cruzouDataReal;
     if (await ehCopaGenerica(repositorios, temporadaCopa.id)) {
       const ligasOrdenadas = [...temporadas].sort(
         (a, b) => (a.competicao.nivel ?? 99) - (b.competicao.nivel ?? 99),
@@ -157,8 +186,23 @@ export async function avancar(
       }
       const participantesOrdenados = ordemDeEntradaDaCopa(clubesPorNivel);
       const config = configuracaoDaCopaDoAno(ano, participantesOrdenados.length);
-      const indices = [...new Set(pendentes.map((p) => p.rodada - 1))].sort((a, b) => a - b);
-      for (const indice of indices) {
+      // Destravamento: fase anterior fechada sem a seguinte agendada (a
+      // cascata de uma chamada anterior parou na pendência do treinador).
+      await reagendarProximaFaseDaCopa(repositorios, temporadaCopa.id, config);
+      // Cascata dentro do intervalo: jogar uma fase agenda a seguinte.
+      // Todas as fases do intervalo são jogadas enquanto suas datas couberem
+      // na janela do avanço (data <= evento.data) — fases futuras não são
+      // antecipadas, e a cascata não deixa uma fase para trás sem o evento
+      // da liga a alcançar.
+      for (;;) {
+        const todas = await repositorios.partidas.listarDaTemporada(temporadaCopa.id);
+        const agendadas = todas.filter(
+          (p) => p.status === "AGENDADA" && p.mandanteId !== p.visitanteId,
+        );
+        if (agendadas.length === 0) break;
+        const naJanela = agendadas.filter((p) => compararDatas(p.data, evento.data) <= 0);
+        if (naJanela.length === 0) break;
+        const indice = Math.min(...naJanela.map((p) => p.rodada - 1));
         await jogarFaseDaCopaGenerica(
           repositorios,
           repositorios.obterBanco,
@@ -172,6 +216,10 @@ export async function avancar(
             seedBase: ano,
           },
         );
+        const restamDaFase = (
+          await repositorios.partidas.listarDaTemporada(temporadaCopa.id)
+        ).filter((p) => p.status === "AGENDADA" && p.rodada === indice + 1);
+        if (restamDaFase.length > 0) break; // partida do treinador pendente: fase não fecha
       }
     } else {
       const fasesParaJogar = [...new Set(pendentes.map((p) => rodadaDaFase(p.rodada)))];

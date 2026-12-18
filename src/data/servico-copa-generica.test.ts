@@ -161,8 +161,10 @@ describe("copa genérica", () => {
     expect(totalDeFases).toBe(3);
     expect(fase.confrontos.filter((c) => c.bye).map((c) => c.casaId)).toEqual([1, 2, 3]);
     const rodada1 = await repositorios.partidas.listarDaRodada(temporadaId, 1);
-    expect(rodada1).toHaveLength(2); // só 4×5, em ida e volta
-    expect(rodada1.map((p) => p.data)).toEqual(["2027-02-01", "2027-02-08"]);
+    const reais1 = rodada1.filter((p) => p.mandanteId !== p.visitanteId);
+    expect(reais1).toHaveLength(2); // só 4×5, em ida e volta
+    expect(rodada1).toHaveLength(5); // + 3 marcadores de bye (auto-confronto)
+    expect(reais1.map((p) => p.data)).toEqual(["2027-02-01", "2027-02-08"]);
 
     const depoisFase0 = await jogarFaseDaCopaGenerica(
       repositorios,
