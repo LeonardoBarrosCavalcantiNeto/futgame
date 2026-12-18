@@ -20,6 +20,11 @@ import {
 
 /** Pareia sementes: melhor com o pior, segundo com o penúltimo, e assim por diante. */
 export function parearSementes(participantesOrdenados: readonly number[]): [number, number][] {
+  if (participantesOrdenados.length % 2 !== 0) {
+    throw new Error(
+      "O pareamento de sementes precisa de número par de participantes (ímpar exigiria bye definido pelo regulamento).",
+    );
+  }
   const pares: [number, number][] = [];
   for (let i = 0; i < participantesOrdenados.length / 2; i++) {
     pares.push([
@@ -39,8 +44,8 @@ export function montarPlayIn(
   classificadosDiretos: number,
   quantidade: number,
 ): ConfrontoEliminatorio[] {
-  if (quantidade < 2) {
-    throw new Error("O play-in precisa de ao menos 2 participantes.");
+  if (quantidade < 2 || quantidade % 2 !== 0) {
+    throw new Error("O play-in precisa de número par de participantes (≥ 2).");
   }
   if (
     classificadosDiretos < 0 ||

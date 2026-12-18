@@ -187,7 +187,13 @@ function TabelaLateral({ liga }: { liga: LigaParaMostrar }) {
   );
 }
 
-function SecaoDeGrupos({ liga }: { liga: LigaParaMostrar }) {
+function SecaoDeGrupos({
+  liga,
+  nomesDosClubes,
+}: {
+  liga: LigaParaMostrar;
+  nomesDosClubes: ReadonlyMap<number, string>;
+}) {
   if (!liga.grupos || liga.grupos.length === 0) return null;
   return (
     <div style={{ display: "grid", gap: 16 }}>
@@ -210,7 +216,11 @@ function SecaoDeGrupos({ liga }: { liga: LigaParaMostrar }) {
                 }}
               >
                 <span>{indice + 1}º</span>
-                <span>{grupo.clubes[indice] ?? `Clube ${linha.clubeId}`}</span>
+                <span>
+                  {nomesDosClubes.get(linha.clubeId) ??
+                    grupo.clubes[indice] ??
+                    `Clube ${linha.clubeId}`}
+                </span>
                 <strong style={{ textAlign: "right", color: TEMA.destaque }}>{linha.pontos}</strong>
                 <span style={{ textAlign: "right", color: TEMA.textoSecundario }}>
                   {linha.jogos}J
@@ -420,7 +430,9 @@ export function CompeticoesTela({
               </p>
             </header>
 
-            {ligaSelecionada.secao === "grupos" && <SecaoDeGrupos liga={ligaSelecionada} />}
+            {ligaSelecionada.secao === "grupos" && (
+              <SecaoDeGrupos liga={ligaSelecionada} nomesDosClubes={nomesDosClubes} />
+            )}
             {ligaSelecionada.secao === "playoffs" && <SecaoDePlayoffs liga={ligaSelecionada} />}
 
             {ligaSelecionada.copa ? (

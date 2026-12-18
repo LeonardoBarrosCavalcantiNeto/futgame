@@ -29,11 +29,18 @@ function paraSave(linha: LinhaSave): Save {
 }
 
 // Ordem respeita as chaves estrangeiras (filhas antes das mães).
-// `emprestimos` referencia jogadores/clubes SEM cascade: fora daqui, apagar o
-// slot com qualquer empréstimo gravado estoura FK (787) ao apagar jogadores.
+// `emprestimos` e as tabelas do sistema mundial (Marco 7) referenciam
+// jogadores/clubes/temporadas SEM cascade: fora daqui, apagar o slot com
+// qualquer um deles gravado estoura FK (787) — e ids de etapa (`regular@1`)
+// colidiriam com a carreira nova.
 export const TABELAS_PARA_LIMPAR = [
   "saves",
   "eventos_partida",
+  "regras_premiacao",
+  "regras_desempate",
+  "participacoes",
+  "grupos",
+  "etapas",
   "partidas",
   "temporadas",
   "financas",
@@ -44,7 +51,11 @@ export const TABELAS_PARA_LIMPAR = [
   "atributos_jogador",
   "jogadores",
   "clubes",
+  "regras_acesso_rebaixamento",
+  "regras_classificacao",
   "competicoes",
+  "paises",
+  "confederacoes",
 ];
 
 export const saveRepositorio = {

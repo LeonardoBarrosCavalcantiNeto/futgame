@@ -40,19 +40,27 @@ function linhaVazia(clubeId: number): Linha {
   };
 }
 
-function registrar(linha: Linha, golsPro: number, golsContra: number): void {
+function registrar(
+  linha: Linha,
+  golsPro: number,
+  golsContra: number,
+  pontosVitoria = PONTOS_VITORIA,
+  pontosEmpate = PONTOS_EMPATE,
+  pontosDerrota = 0,
+): void {
   linha.jogos += 1;
   linha.golsPro += golsPro;
   linha.golsContra += golsContra;
   linha.saldo = linha.golsPro - linha.golsContra;
   if (golsPro > golsContra) {
     linha.vitorias += 1;
-    linha.pontos += PONTOS_VITORIA;
+    linha.pontos += pontosVitoria;
   } else if (golsPro === golsContra) {
     linha.empates += 1;
-    linha.pontos += PONTOS_EMPATE;
+    linha.pontos += pontosEmpate;
   } else {
     linha.derrotas += 1;
+    linha.pontos += pontosDerrota;
   }
 }
 
@@ -70,6 +78,29 @@ function acumular(clubes: readonly number[], jogos: readonly ResultadoJogo[]): M
     registrar(fora, jogo.golsFora, jogo.golsCasa);
   }
   return linhas;
+}
+
+/** Como `acumular`, com pontos por resultado do regulamento (3/1/0 por padrão). */
+function acumularComPontos(
+  clubes: readonly number[],
+  jogos: readonly ResultadoJogo[],
+  pontosVitoria: number,
+  pontosEmpate: number,
+  pontosDerrota: number,
+): Linha[] {
+  const linhas = new Map(clubes.map((id) => [id, linhaVazia(id)] as const));
+  for (const jogo of jogos) {
+    const casa = linhas.get(jogo.casa);
+    const fora = linhas.get(jogo.fora);
+    if (!casa || !fora) {
+      throw new Error(
+        `O jogo ${jogo.casa} x ${jogo.fora} cita um clube que não está na competição.`,
+      );
+    }
+    registrar(casa, jogo.golsCasa, jogo.golsFora, pontosVitoria, pontosEmpate, pontosDerrota);
+    registrar(fora, jogo.golsFora, jogo.golsCasa, pontosVitoria, pontosEmpate, pontosDerrota);
+  }
+  return [...linhas.values()];
 }
 
 /** Pontos, vitórias, saldo e gols pró, nessa ordem. Zero significa empate em todos eles. */
@@ -153,6 +184,10 @@ export interface ExtrasDeClassificacao {
   cartoesPorClube?: ReadonlyMap<number, { amarelos: number; vermelhos: number }>;
   coeficientesPorClube?: ReadonlyMap<number, number>;
   seedSorteio?: number;
+  /** Pontos por resultado do regulamento (padrão 3/1/0). */
+  pontosVitoria?: number;
+  pontosEmpate?: number;
+  pontosDerrota?: number;
 }
 
 type LinhaComExtras = Linha & {
@@ -185,7 +220,13 @@ export function calcularClassificacaoPorRegras(
     [...clubes].sort((a, b) => a - b).map((id) => [id, aleatorioSorteio.proximo()]),
   );
 
-  const ordenadas: LinhaComExtras[] = [...acumular(clubes, jogos).values()].map((linha) => ({
+  const ordenadas: LinhaComExtras[] = acumularComPontos(
+    clubes,
+    jogos,
+    extras.pontosVitoria ?? PONTOS_VITORIA,
+    extras.pontosEmpate ?? PONTOS_EMPATE,
+    extras.pontosDerrota ?? 0,
+  ).map((linha) => ({
     ...linha,
     golsFora: golsFora.get(linha.clubeId) ?? 0,
     cartoesAmarelos: extras.cartoesPorClube?.get(linha.clubeId)?.amarelos ?? 0,
@@ -245,6 +286,9 @@ export function calcularClassificacaoPorRegras(
       const mini = new Map<number, { pontos: number; saldo: number; gols: number }>(
         grupo.map((l) => [l.clubeId, { pontos: 0, saldo: 0, gols: 0 }]),
       );
+      const pv = extras.pontosVitoria ?? PONTOS_VITORIA;
+      const pe = extras.pontosEmpate ?? PONTOS_EMPATE;
+      const pd = extras.pontosDerrota ?? 0;
       for (const jogo of jogos) {
         if (!ids.has(jogo.casa) || !ids.has(jogo.fora)) continue;
         const casa = mini.get(jogo.casa)!;
@@ -253,11 +297,15 @@ export function calcularClassificacaoPorRegras(
         fora.saldo += jogo.golsFora - jogo.golsCasa;
         casa.gols += jogo.golsCasa;
         fora.gols += jogo.golsFora;
-        if (jogo.golsCasa > jogo.golsFora) casa.pontos += PONTOS_VITORIA;
-        else if (jogo.golsCasa < jogo.golsFora) fora.pontos += PONTOS_VITORIA;
-        else {
-          casa.pontos += PONTOS_EMPATE;
-          fora.pontos += PONTOS_EMPATE;
+        if (jogo.golsCasa > jogo.golsFora) {
+          casa.pontos += pv;
+          fora.pontos += pd;
+        } else if (jogo.golsCasa < jogo.golsFora) {
+          fora.pontos += pv;
+          casa.pontos += pd;
+        } else {
+          casa.pontos += pe;
+          fora.pontos += pe;
         }
       }
       for (const [clubeId, stats] of mini) miniPorClube.set(clubeId, stats);

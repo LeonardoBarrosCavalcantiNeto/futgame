@@ -167,12 +167,15 @@ export function criarPartidaRepositorio(obterBanco: () => Promise<Banco>) {
     }));
   }
 
-  /** Menor rodada que ainda tem partida agendada, ou null se a temporada acabou. */
+  /**
+   * Menor rodada que ainda tem partida real agendada (marcadores de bye da
+   * copa genérica — auto-confrontos — nunca contam), ou null se acabou.
+   */
   async function proximaRodadaPendente(temporadaId: number): Promise<number | null> {
     const banco = await obterBanco();
     const linhas = await banco.select<{ rodada: number | null }[]>(
       `SELECT MIN(rodada) AS rodada FROM partidas
-       WHERE temporada_id = $1 AND status = 'AGENDADA'`,
+       WHERE temporada_id = $1 AND status = 'AGENDADA' AND mandante_id != visitante_id`,
       [temporadaId],
     );
     return linhas[0]?.rodada ?? null;

@@ -90,7 +90,8 @@ describe("play-in e playoffs", () => {
   });
 
   it("valida quantidades incoerentes", () => {
-    expect(() => montarPlayIn(clubes(10), 6, 1)).toThrow(/ao menos 2/);
+    expect(() => montarPlayIn(clubes(10), 6, 1)).toThrow(/par/);
+    expect(() => montarPlayIn(clubes(10), 6, 3)).toThrow(/par/);
     expect(() => montarPlayIn(clubes(10), 8, 4)).toThrow(/ultrapassam/);
     expect(() => montarPlayoffDeVagas([1, 2, 3], 2, "jogo-unico")).toThrow(/dobro das vagas/);
     expect(() => montarChaveDePlayoffs([1], 1, [], "jogo-unico")).toThrow(/ao menos 2/);
