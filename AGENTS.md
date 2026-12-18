@@ -10,7 +10,7 @@ Convenções do repo: português em identificadores, arquivos, comentários, men
 - Quando o Leonardo falar **"ok"**, significa que os testes passaram e ele já fez o commit: seguir para o próximo passo.
 - **Ao final de cada passo**, mandar o bloco de commit para ele executar (quem commita é o Leonardo): primeiro o bloco de verificação (`npm run format; npm run lint; npm run typecheck; npm run test`, conferindo a saída do `test`) e, só se estiver limpo, o bloco `git add …; git commit -m "tipo(escopo): mensagem"`.
 - **Marcos, tarefas e decisões**: registrados em `MARCOS.md` (atualizar ao fechar cada passo).
-- **Modelo/subagentes**: principal atual Muse Ember 1.1 Free (`opencode/muse-ember-1.1-free`); substituto designado **Muse Ember 1.1 Free via OpenRouter** (`openrouter/meta/muse-ember-1.1:free`) quando os tokens acabarem (detalhes e ordem de reserva em `MARCOS.md`, seção "Modelo e subagentes").
+- **Modelo/subagentes**: principal atual NVIDIA `nvidia/z-ai/glm-5.3-flash` (gratuito); ordem de reserva revisada em 18/12/2026 em `MARCOS.md`, seção "Modelo e subagentes" (a rota OpenRouter do Muse Ember `:free` saiu do ar em 17/12/2026 — não usar).
 
 ## Estado atual — Marco 4 concluído (confie no código/git e em `MARCOS.md`, não no README, que está defasado)
 
