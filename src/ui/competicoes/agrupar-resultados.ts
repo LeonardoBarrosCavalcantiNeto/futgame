@@ -63,6 +63,18 @@ const NOMES_DAS_FASES: Record<number, string> = {
   5: "Final",
 };
 
+/** Nome de uma fase da copa genérica pelo seu índice e o total de fases da chave. */
+export function nomeDaFaseGenerica(indice: number, totalDeFases: number): string {
+  const restantes = totalDeFases - indice;
+  if (restantes === 1) return "Final";
+  if (restantes === 2) return "Semifinais";
+  if (restantes === 3) return "Quartas de final";
+  if (restantes === 4) return "Oitavas de final";
+  if (restantes === 5) return "Rodada de 32";
+  if (restantes === 6) return "Rodada de 64";
+  return `Rodada de ${2 ** restantes}`;
+}
+
 /** Monta a chave da Copa por fases (confrontos com agregado), já com nomes resolvidos. */
 export function montarChaveDaCopa(
   partidas: readonly Partida[],
@@ -113,10 +125,14 @@ export function montarChaveDaCopa(
     porFase.set(partida.rodada, porConfronto);
   }
 
+  const totalDeFases = Math.max(0, ...porFase.keys());
   return [...porFase.entries()]
     .sort(([a], [b]) => a - b)
     .map(([rodada, confrontos]) => ({
-      nome: NOMES_DAS_FASES[rodada] ?? `Fase ${rodada}`,
+      nome:
+        totalDeFases > 5
+          ? nomeDaFaseGenerica(rodada - 1, totalDeFases)
+          : (NOMES_DAS_FASES[rodada] ?? nomeDaFaseGenerica(rodada - 1, totalDeFases)),
       confrontos: [...confrontos.values()],
     }));
 }

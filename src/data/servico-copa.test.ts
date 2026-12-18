@@ -5,21 +5,29 @@ import { importarPackNoBanco } from "./importador-pack";
 import { abrirCopaDoAno } from "./servico-copa";
 import { criarRepositoriosDaTemporada } from "./servico-temporada";
 
-describe("abrirCopaDoAno", () => {
-  it("cria a Copa e agenda a 1ª fase da Série B (10 jogos), idempotente", async () => {
+describe("abrirCopaDoAno (genérica)", () => {
+  it("40 clubes entram com byes para a Série A e a matemática fecha (16 confrontos reais)", async () => {
     const banco = await criarBancoDeTeste();
     const obterBanco = async () => banco;
     await importarPackNoBanco(banco, gerarPackDesenvolvimento(1));
 
     const repositorios = criarRepositoriosDaTemporada(obterBanco);
-
     const primeira = await abrirCopaDoAno(repositorios, 2027, 42);
     expect(primeira).not.toBeNull();
+
+    // Série A = ids 1..20, Série B = ids 21..40 no pack de desenvolvimento.
+    // Entrada escalonada: as 24 melhores sementes (A inteira + 4 da B mais
+    // bem ordenadas na chave) recebem bye; jogam 16 clubes em 8 confrontos.
     const partidas = await repositorios.partidas.listarDaTemporada(primeira!.temporadaId);
-    expect(partidas).toHaveLength(10);
+    expect(partidas).toHaveLength(8);
+    expect(new Set(partidas.map((p) => p.data)).size).toBe(1); // jogo único na preliminar
+    const quemJoga = new Set(partidas.flatMap((p) => [p.mandanteId, p.visitanteId]));
+    expect(quemJoga.size).toBe(16);
+    // Nenhum clube da Série A joga a preliminar (todos com bye).
+    expect([...quemJoga].every((id) => id > 20)).toBe(true);
 
     const deNovo = await abrirCopaDoAno(repositorios, 2027, 42);
     expect(deNovo?.temporadaId).toBe(primeira!.temporadaId);
-    expect(await repositorios.partidas.listarDaTemporada(primeira!.temporadaId)).toHaveLength(10);
+    expect(await repositorios.partidas.listarDaTemporada(primeira!.temporadaId)).toHaveLength(8);
   });
 });
