@@ -8,7 +8,12 @@ import { criarBancoDeTeste } from "./banco-de-teste";
 import { classificacaoDaTemporada } from "./classificacao-da-temporada";
 import { importarPackNoBanco } from "./importador-pack";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
-import { avancar, carregarTemporadas, partidaPendenteDoTreinador } from "./servico-avanco";
+import {
+  avancar,
+  carregarTemporadas,
+  partidaPendenteEmQualquerCompeticao,
+  partidaPendenteDoTreinador,
+} from "./servico-avanco";
 import { gravarResultadoDaPartida, type EscalacaoDoClube } from "./servico-rodada";
 import { criarRepositoriosDaTemporada, iniciarTemporada } from "./servico-temporada";
 
@@ -105,6 +110,46 @@ describe("avancar", () => {
     );
     expect(rodada2.data).toBe("2027-04-11");
     expect(rodada2.evento).toMatchObject({ tipo: "RODADA", rodada: 2 });
+  });
+
+  it("partida de copa vencida bloqueia o avanço mesmo sem rodada de liga vencida", async () => {
+    const { repositorios, escalacaoDoClube, temporadas, clubeId } = await preparar();
+
+    // Copa do ano com uma partida do clube já vencida e agendada (data passada).
+    // O pack de desenvolvimento não traz COPA: cria a competição direto no banco.
+    const banco = await repositorios.obterBanco();
+    await banco.execute("INSERT INTO competicoes (nome, tipo, nivel) VALUES ($1, $2, $3)", [
+      "Copa Teste",
+      "COPA",
+      null,
+    ]);
+    const copaId = (await repositorios.competicoes.buscarPorNome("Copa Teste"))!.id;
+    const temporadaCopa = await repositorios.temporadas.criar(copaId, 2027);
+    const adversario = (
+      await repositorios.competicoes.listarIdsDosClubes(temporadas[0]!.competicao.id)
+    ).find((id) => id !== clubeId)!;
+    await repositorios.partidas.inserirCalendario(temporadaCopa.id, [
+      {
+        rodada: 1,
+        data: "2027-01-15",
+        mandanteId: clubeId,
+        visitanteId: adversario,
+      },
+    ]);
+
+    // A versão só-ligas não enxerga a copa; a multi-competição enxerga e bloqueia.
+    expect(
+      await partidaPendenteDoTreinador(repositorios, temporadas, clubeId, DATA_INICIAL),
+    ).toBeNull();
+    const pendencia = await partidaPendenteEmQualquerCompeticao(
+      repositorios,
+      clubeId,
+      "2027-02-01",
+    );
+    expect(pendencia?.temporadaId).toBe(temporadaCopa.id);
+    await expect(
+      avancar(repositorios, escalacaoDoClube, temporadas, clubeId, "2027-02-01"),
+    ).rejects.toThrow(/partida do seu clube/);
   });
 
   it("percorre a temporada inteira: 42 avanços, 380 jogos por liga, temporadas encerradas", async () => {

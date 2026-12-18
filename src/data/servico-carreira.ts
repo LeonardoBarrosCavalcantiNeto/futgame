@@ -18,7 +18,7 @@ import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
 import {
   avancar,
   carregarTemporadas,
-  partidaPendenteDoTreinador,
+  partidaPendenteEmQualquerCompeticao,
   type ResultadoDoAvanco,
 } from "./servico-avanco";
 import { carregarJogo, recomecarJogo, salvarJogo } from "./servico-jogo";
@@ -236,11 +236,13 @@ export async function avancarCarreira(carreira: Carreira): Promise<ResultadoDoAv
   };
 }
 
-/** Partida do clube do jogador que já devia ter sido jogada e continua agendada. */
+/**
+ * Partida pendente do clube do jogador em qualquer competição do ano
+ * (liga, copa...): é o próximo compromisso da tela principal.
+ */
 export function partidaPendenteDaCarreira(carreira: Carreira): Promise<Partida | null> {
-  return partidaPendenteDoTreinador(
+  return partidaPendenteEmQualquerCompeticao(
     repositoriosDoJogo,
-    carreira.temporadas,
     carreira.clubeId,
     carreira.save.dataJogo,
   );

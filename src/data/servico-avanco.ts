@@ -73,6 +73,40 @@ export async function partidaPendenteDoTreinador(
 }
 
 /**
+ * Partida pendente do clube em **qualquer** competição do ano da data atual
+ * (ligas + copas, task 7.8): varre as temporadas de todas as competições do
+ * ano em busca do compromisso vencido mais cedo. É ela que bloqueia o
+ * avanço e aponta o próximo compromisso da tela principal — uma partida de
+ * copa vencida não pode passar despercebida só porque a liga ainda não chegou.
+ */
+export async function partidaPendenteEmQualquerCompeticao(
+  repositorios: RepositoriosDaTemporada,
+  clubeId: number,
+  dataAtual: string,
+): Promise<Partida | null> {
+  const ano = Number(dataAtual.slice(0, 4));
+  const { partidas, temporadas } = repositorios;
+  let melhor: Partida | null = null;
+
+  for (const competicao of await repositorios.competicoes.listar()) {
+    const temporada = await temporadas.buscar(competicao.id, ano);
+    if (!temporada) continue;
+    const rodada = await partidas.proximaRodadaPendente(temporada.id);
+    if (rodada === null) continue;
+    const pendente = (await partidas.listarDaRodada(temporada.id, rodada)).find(
+      (partida) =>
+        partida.status === "AGENDADA" &&
+        (partida.mandanteId === clubeId || partida.visitanteId === clubeId) &&
+        compararDatas(partida.data, dataAtual) <= 0,
+    );
+    if (pendente && (melhor === null || compararDatas(pendente.data, melhor.data) < 0)) {
+      melhor = pendente;
+    }
+  }
+  return melhor;
+}
+
+/**
  * Leva o jogo ao próximo evento do calendário. Numa rodada, simula as duas ligas em modo rápido,
  * menos a partida do clube do jogador. Quem chama grava a data nova no save.
  */
@@ -83,7 +117,7 @@ export async function avancar(
   clubeId: number,
   dataAtual: string,
 ): Promise<ResultadoDoAvanco> {
-  if (await partidaPendenteDoTreinador(repositorios, temporadas, clubeId, dataAtual)) {
+  if (await partidaPendenteEmQualquerCompeticao(repositorios, clubeId, dataAtual)) {
     throw new Error("Jogue a partida do seu clube antes de avançar.");
   }
 
@@ -135,12 +169,9 @@ export async function avancar(
       );
       rodadas.push({ competicao, resumos });
     }
-    partidaDoTreinador = await partidaPendenteDoTreinador(
-      repositorios,
-      temporadas,
-      clubeId,
-      evento.data,
-    );
+    partidaDoTreinador =
+      (await partidaPendenteEmQualquerCompeticao(repositorios, clubeId, evento.data)) ??
+      (await partidaPendenteDoTreinador(repositorios, temporadas, clubeId, evento.data));
   }
 
   // Fechamento mensal: ao cruzar a virada de mês, lança folha salarial e
