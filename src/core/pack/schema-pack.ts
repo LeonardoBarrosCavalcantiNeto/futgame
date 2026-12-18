@@ -100,6 +100,12 @@ const paisSchema = z.strictObject({
   confederacaoId: z.string().min(1).nullable().optional(),
 });
 
+const estadioSchema = z.strictObject({
+  nome: z.string().min(1),
+  cidade: z.string().min(1).optional(),
+  capacidade: z.number().int().min(0).optional(),
+});
+
 const clubeSchema = z.strictObject({
   // Código externo estável (8.1a): `club:<pais>:<slug>`, imune a renomeação.
   codigo: z
@@ -111,7 +117,12 @@ const clubeSchema = z.strictObject({
   corPrimaria: cor,
   corSecundaria: cor,
   reputacao: z.number().int().min(0).max(100),
-  competicao: z.string().min(1),
+  // Opcional desde a 8.2A: clube sem competição definida é representável.
+  competicao: z.string().min(1).optional(),
+  // Identidade permanente (8.2A): país (id da lista de países do pack), cidade e estádio.
+  paisId: z.string().min(1).optional(),
+  cidade: z.string().min(1).optional(),
+  estadio: estadioSchema.optional(),
   jogadores: z.array(jogadorSchema),
 });
 
@@ -129,12 +140,28 @@ export const packSchema = z
   })
   .superRefine((pack, ctx) => {
     const nomes = new Set(pack.competicoes.map((c) => c.nome));
+    const idsDePais = new Set((pack.paises ?? []).map((p) => p.id));
     pack.clubes.forEach((clube, i) => {
-      if (!nomes.has(clube.competicao)) {
+      if (clube.competicao !== undefined && !nomes.has(clube.competicao)) {
         ctx.addIssue({
           code: "custom",
           message: `competição "${clube.competicao}" não existe na lista de competições`,
           path: ["clubes", i, "competicao"],
+        });
+      }
+      if (clube.paisId !== undefined && !idsDePais.has(clube.paisId)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `país "${clube.paisId}" não existe na lista de países do pack`,
+          path: ["clubes", i, "paisId"],
+        });
+      }
+      if (clube.estadio !== undefined && clube.paisId === undefined) {
+        ctx.addIssue({
+          code: "custom",
+          message:
+            "clube com estádio precisa declarar o país (paisId) — o código do estádio tem namespace do país",
+          path: ["clubes", i, "estadio"],
         });
       }
     });

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   ehCodigoClubeValido,
+  ehCodigoEstadioValido,
   ehCodigoJogadorValido,
   ehCodigoPackValido,
   ehSlugValido,
   montarCodigoClube,
+  montarCodigoEstadio,
   montarCodigoJogador,
   montarCodigoPack,
   normalizarSlug,
@@ -32,6 +34,7 @@ describe("códigos externos válidos", () => {
     expect(ehCodigoJogadorValido("player:carlos-almeida-2004")).toBe(true);
     expect(ehCodigoJogadorValido("player:gerado-000123")).toBe(true);
     expect(ehCodigoPackValido("pack:brasil:padrao")).toBe(true);
+    expect(ehCodigoEstadioValido("stadium:brasil:maracana")).toBe(true);
     expect(ehSlugValido("sao-paulo-fc")).toBe(true);
   });
 
@@ -45,6 +48,7 @@ describe("códigos externos válidos", () => {
     // Identidade própria: código de jogador não carrega clube nem país.
     expect(ehCodigoJogadorValido("player:brasil:fulano")).toBe(false);
     expect(ehCodigoPackValido("pack:brasil")).toBe(false);
+    expect(ehCodigoEstadioValido("brasil:maracana")).toBe(false);
     expect(ehSlugValido("São")).toBe(false);
   });
 });
@@ -54,6 +58,7 @@ describe("montagem de códigos", () => {
     expect(montarCodigoClube("Brasil", "São Paulo FC")).toBe("club:brasil:sao-paulo-fc");
     expect(montarCodigoJogador("Carlos Almeida 2004")).toBe("player:carlos-almeida-2004");
     expect(montarCodigoPack("Brasil", "Padrão")).toBe("pack:brasil:padrao");
+    expect(montarCodigoEstadio("Brasil", "Arena Maracanã!")).toBe("stadium:brasil:arena-maracana");
   });
 
   it("códigos montados passam nas próprias validações", () => {

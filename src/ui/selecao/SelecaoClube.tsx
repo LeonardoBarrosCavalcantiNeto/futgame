@@ -49,7 +49,9 @@ export function SelecaoClube({
   const [nomeTreinador, setNomeTreinador] = useState("");
   const [clubeEscolhido, setClubeEscolhido] = useState<string | null>(null);
 
-  const nivelDaLiga = (nome: string) => pack.competicoes.find((c) => c.nome === nome)?.nivel ?? 99;
+  // Clube sem competição definida (8.2A) fica no fim da lista.
+  const nivelDaLiga = (nome: string | undefined) =>
+    nome ? (pack.competicoes.find((c) => c.nome === nome)?.nivel ?? 99) : 99;
 
   const clubes = [...pack.clubes].sort(
     (a, b) =>
@@ -64,7 +66,9 @@ export function SelecaoClube({
 
   const ficha: { rotulo: string; valor: string }[] = selecionado
     ? [
-        { rotulo: "🏆 Competição", valor: selecionado.competicao },
+        { rotulo: "🏆 Competição", valor: selecionado.competicao ?? "— (sem competição)" },
+        { rotulo: "📍 Cidade", valor: selecionado.cidade ?? "—" },
+        { rotulo: "🏟️ Estádio", valor: selecionado.estadio?.nome ?? "—" },
         { rotulo: "⭐ Reputação", valor: String(selecionado.reputacao) },
         { rotulo: "👥 Jogadores", valor: String(selecionado.jogadores.length) },
       ]
@@ -135,7 +139,7 @@ export function SelecaoClube({
                   <strong style={{ fontSize: 17 }}>{clube.nome}</strong>
                   <br />
                   <small style={{ color: TEMA.textoSecundario }}>
-                    {clube.competicao} · {clube.jogadores.length} jogadores
+                    {clube.competicao ?? "—"} · {clube.jogadores.length} jogadores
                   </small>
                 </span>
                 <span style={{ color: TEMA.textoSecundario, fontSize: 13 }}>
@@ -153,7 +157,7 @@ export function SelecaoClube({
               <div>
                 <h2 style={{ margin: 0, fontSize: 24 }}>{selecionado.nome}</h2>
                 <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
-                  {selecionado.sigla} · {selecionado.competicao}
+                  {selecionado.sigla} · {selecionado.competicao ?? "sem competição"}
                 </p>
               </div>
               <div style={{ width: "100%", borderTop: `1px solid ${TEMA.borda}` }}>

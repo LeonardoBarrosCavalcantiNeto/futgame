@@ -60,6 +60,25 @@ describe("packSchema", () => {
     expect(packSchema.safeParse(pack).success).toBe(false);
   });
 
+  it("aceita clube sem competição definida (8.2A: identidade sem divisão)", () => {
+    const base = criarPack();
+    const clube = base.clubes[0];
+    const pack = {
+      ...base,
+      clubes: [
+        {
+          nome: clube.nome,
+          sigla: clube.sigla,
+          corPrimaria: clube.corPrimaria,
+          corSecundaria: clube.corSecundaria,
+          reputacao: clube.reputacao,
+          jogadores: clube.jogadores,
+        },
+      ],
+    };
+    expect(packSchema.safeParse(pack).success).toBe(true);
+  });
+
   it("rejeita campo desconhecido", () => {
     const pack = Object.assign(criarPack(), { campoExtra: 1 });
     expect(packSchema.safeParse(pack).success).toBe(false);
@@ -248,6 +267,42 @@ describe("códigos externos no pack (8.1a)", () => {
         clubeComCodigo("club:brasil:clube-b", [jogadorComCodigo("player:fulano-da-silva")]),
       ],
     };
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+});
+
+describe("identidade permanente no clube do pack (8.2A)", () => {
+  it("aceita clube com país, cidade e estádio", () => {
+    const pack = criarPack();
+    Object.assign(pack, { paises: [{ id: "brasil", nome: "Brasil", confederacaoId: null }] });
+    const clube = pack.clubes[0];
+    Object.assign(clube, {
+      paisId: "brasil",
+      cidade: "Cidade A",
+      estadio: { nome: "Arena A", cidade: "Cidade A", capacidade: 40000 },
+    });
+    expect(packSchema.safeParse(pack).success).toBe(true);
+  });
+
+  it("rejeita paisId que não está na lista de países do pack", () => {
+    const pack = criarPack();
+    Object.assign(pack.clubes[0], { paisId: "argentina" });
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+
+  it("rejeita estádio sem país declarado (código do estádio tem namespace do país)", () => {
+    const pack = criarPack();
+    Object.assign(pack.clubes[0], { cidade: "Cidade A", estadio: { nome: "Arena A" } });
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+
+  it("rejeita estádio com capacidade negativa", () => {
+    const pack = criarPack();
+    Object.assign(pack, { paises: [{ id: "brasil", nome: "Brasil", confederacaoId: null }] });
+    Object.assign(pack.clubes[0], {
+      paisId: "brasil",
+      estadio: { nome: "Arena A", capacidade: -1 },
+    });
     expect(packSchema.safeParse(pack).success).toBe(false);
   });
 });

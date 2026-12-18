@@ -10,6 +10,7 @@ import type { Banco } from "./banco";
 import { criarBancoDeTeste } from "./banco-de-teste";
 import { importarPackNoBanco } from "./importador-pack";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
+import { criarEstadioRepositorio } from "./repositorios/estadio-repositorio";
 
 async function importar() {
   const banco = await criarBancoDeTeste();
@@ -240,6 +241,75 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
       "SELECT COUNT(*) AS total FROM packs_aplicados",
     );
     expect(registro[0]?.total).toBe(0);
+  });
+
+  it("grava país, cidade e estádio do pack (arena compartilhada cai num registro só)", async () => {
+    const banco = await criarBancoDeTeste();
+    const estadios = criarEstadioRepositorio(async () => banco);
+    const pack = packComCodigos("Liga A", "Liga B");
+    pack.paises = [{ id: "brasil", nome: "Brasil", confederacaoId: null }];
+    const [clubeA, clubeB] = pack.clubes;
+    Object.assign(clubeA, {
+      paisId: "brasil",
+      cidade: "Cidade A",
+      estadio: { nome: "Arena A", cidade: "Cidade A", capacidade: 40000 },
+    });
+    // Clássico compartilhando a mesma arena (mesmo nome, mesmo país).
+    Object.assign(clubeB, {
+      paisId: "brasil",
+      cidade: "Cidade B",
+      estadio: { nome: "Arena A", capacidade: 40000 },
+    });
+    await importarPackNoBanco(banco, pack);
+
+    const registro = await banco.select<{ id: string; nome: string; cidade: string | null }[]>(
+      "SELECT id, nome, cidade FROM estadios",
+    );
+    expect(registro).toEqual([
+      { id: "stadium:brasil:arena-a", nome: "Arena A", cidade: "Cidade A" },
+    ]);
+
+    const clubes = await banco.select<
+      { nome: string; pais_id: string | null; cidade: string | null; estadio_id: string | null }[]
+    >("SELECT nome, pais_id, cidade, estadio_id FROM clubes ORDER BY id");
+    expect(clubes).toEqual([
+      {
+        nome: "Clube A",
+        pais_id: "brasil",
+        cidade: "Cidade A",
+        estadio_id: "stadium:brasil:arena-a",
+      },
+      {
+        nome: "Clube B",
+        pais_id: "brasil",
+        cidade: "Cidade B",
+        estadio_id: "stadium:brasil:arena-a",
+      },
+    ]);
+
+    // Leitura pelo repositório: estádio do clube e clube com identidade.
+    expect((await estadios.buscarDoClube(1))?.nome).toBe("Arena A");
+    expect(await estadios.buscarDoClube(1)).toEqual({
+      id: "stadium:brasil:arena-a",
+      nome: "Arena A",
+      cidade: "Cidade A",
+      capacidade: 40000,
+    });
+  });
+
+  it("clube sem competição definida importa com competicao_id nulo (8.2A)", async () => {
+    const banco = await criarBancoDeTeste();
+    const pack = packComCodigos("Liga A", "Liga B");
+    delete pack.clubes[0].competicao;
+    await importarPackNoBanco(banco, pack);
+
+    const clubes = await banco.select<{ nome: string; competicao_id: number | null }[]>(
+      "SELECT nome, competicao_id FROM clubes ORDER BY id",
+    );
+    expect(clubes).toEqual([
+      { nome: "Clube A", competicao_id: null },
+      { nome: "Clube B", competicao_id: 2 },
+    ]);
   });
 
   it("pack Brasil (formato 2): persiste país/formato/etapas e abre Série C em turno único", async () => {

@@ -24,6 +24,12 @@ export const CODIGO_JOGADOR_REGEX = new RegExp(`^player:${SEGMENTO}$`);
 export const CODIGO_PACK_REGEX = new RegExp(`^pack:${SEGMENTO}:${SEGMENTO}$`);
 
 /**
+ * Estádio: `stadium:<pais>:<slug>` (ex.: `stadium:brasil:maracana`). Entidade
+ * própria (8.2A), reusável por N clubes — o vínculo vive em `clubes.estadio_id`.
+ */
+export const CODIGO_ESTADIO_REGEX = new RegExp(`^stadium:${SEGMENTO}:${SEGMENTO}$`);
+
+/**
  * Converte texto livre para a forma canônica de slug: minúsculas, sem acentos
  * (NFC + NFD sem sinais diacríticos), trechos fora de `[a-z0-9]` viram um
  * único hífen e hífens das bordas são removidos. Ex.: `"São Paulo FC!"` →
@@ -56,6 +62,11 @@ export function montarCodigoPack(pais: string, slug: string): string {
   return `pack:${normalizarSlug(pais)}:${normalizarSlug(slug)}`;
 }
 
+/** Código externo de estádio a partir do país e do nome do estádio. */
+export function montarCodigoEstadio(pais: string, nome: string): string {
+  return `stadium:${normalizarSlug(pais)}:${normalizarSlug(nome)}`;
+}
+
 export function ehSlugValido(slug: string): boolean {
   return SLUG_REGEX.test(slug);
 }
@@ -70,4 +81,8 @@ export function ehCodigoJogadorValido(codigo: string): boolean {
 
 export function ehCodigoPackValido(codigo: string): boolean {
   return CODIGO_PACK_REGEX.test(codigo);
+}
+
+export function ehCodigoEstadioValido(codigo: string): boolean {
+  return CODIGO_ESTADIO_REGEX.test(codigo);
 }

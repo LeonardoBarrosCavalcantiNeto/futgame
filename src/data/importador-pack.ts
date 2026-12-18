@@ -1,9 +1,11 @@
 import type { Banco } from "./banco";
 import { getDb } from "./db";
 import type { Pack } from "../core/pack/schema-pack";
+import { normalizarSlug } from "../core/pack/codigo-externo";
 import { contratoDoJogador } from "../core/pack/contrato-padrao";
 import { orcamentoInicialDoClube } from "../core/mercado/orcamento-clube";
 import { criarPackRepositorio } from "./repositorios/pack-repositorio";
+import { criarEstadioRepositorio } from "./repositorios/estadio-repositorio";
 
 export interface ResumoImportacao {
   competicoes: number;
@@ -101,19 +103,40 @@ export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<Resumo
   }
 
   let totalJogadores = 0;
+  const estadios = criarEstadioRepositorio(async () => db);
   for (const clube of pack.clubes) {
+    // Identidade permanente (8.2A): o estádio entra como entidade própria,
+    // com código `stadium:<pais>:<slug>` — arenas de mesmo nome/país no pack
+    // (clássicos compartilhados) caem no mesmo registro. Dentro do pack vale
+    // "primeira declaração vence": o segundo clube não sobrescreve a arena.
+    let estadioId: string | null = null;
+    if (clube.estadio) {
+      estadioId = `stadium:${clube.paisId}:${normalizarSlug(clube.estadio.nome)}`;
+      if (!(await estadios.buscarPorId(estadioId))) {
+        await estadios.inserir({
+          id: estadioId,
+          nome: clube.estadio.nome,
+          cidade: clube.estadio.cidade ?? clube.cidade ?? null,
+          capacidade: clube.estadio.capacidade ?? null,
+        });
+      }
+    }
+
     const rc = await db.execute(
-      `INSERT INTO clubes (nome, sigla, cor_primaria, cor_secundaria, reputacao, competicao_id, orcamento_transferencias, codigo)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      `INSERT INTO clubes (nome, sigla, cor_primaria, cor_secundaria, reputacao, competicao_id, orcamento_transferencias, codigo, pais_id, cidade, estadio_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
       [
         clube.nome,
         clube.sigla,
         clube.corPrimaria,
         clube.corSecundaria,
         clube.reputacao,
-        idCompeticao.get(clube.competicao),
+        clube.competicao ? (idCompeticao.get(clube.competicao) ?? null) : null,
         orcamentoInicialDoClube(clube.reputacao),
         clube.codigo ?? null,
+        clube.paisId ?? null,
+        clube.cidade ?? null,
+        estadioId,
       ],
     );
     const clubeId = rc.lastInsertId as number;
