@@ -18,6 +18,7 @@ import {
   type PartidaRepositorio,
 } from "./repositorios/partida-repositorio";
 import { criarParticipacaoRepositorio } from "./repositorios/participacao-repositorio";
+import { criarRegraAcessoRepositorio } from "./repositorios/regra-acesso-repositorio";
 import {
   criarTemporadaRepositorio,
   type TemporadaRepositorio,
@@ -125,6 +126,28 @@ async function materializarEtapas(
 }
 
 /**
+ * Congela a regra de acesso/rebaixamento da temporada (8.3): a partir do
+ * regulamento declarado da competição (`sobem`/`descem` do pack). Competições
+ * sem regulamento declarado (formato 1, legado) não materializam regra — o
+ * acesso usa as quantidades fixas do caminho legado (fallback documentado).
+ */
+async function materializarRegraDeAcesso(
+  banco: Banco,
+  competicao: Competicao,
+  temporadaId: number,
+): Promise<void> {
+  if (competicao.sobem === null && competicao.descem === null) return;
+  const regras = criarRegraAcessoRepositorio(async () => banco);
+  await regras.materializar({
+    temporadaId,
+    promovidosDiretos: competicao.sobem ?? 0,
+    rebaixadosDiretos: competicao.descem ?? 0,
+    participantesPlayoffAcesso: 0,
+    participantesPlayoffPermanencia: 0,
+  });
+}
+
+/**
  * Escreve as participações reais da temporada (8.3): cada clube entra na
  * primeira etapa materializada (a fase regular). Idempotente por PK — reabrir
  * a temporada não duplica. Competições sem etapas (packs formato 1, legado)
@@ -178,6 +201,7 @@ export async function iniciarTemporada(
 
     const temporada = await temporadas.criar(competicao.id, ano);
     await materializarEtapas(await repositorios.obterBanco(), competicao, temporada.id);
+    await materializarRegraDeAcesso(await repositorios.obterBanco(), competicao, temporada.id);
     await registrarParticipacoes(await repositorios.obterBanco(), temporada.id, clubes);
     await partidas.inserirCalendario(temporada.id, montarPartidasDaTemporada(rodadas, calendario));
     iniciadas.push({ competicao, temporada, calendario });

@@ -12,4 +12,11 @@ export interface Competicao {
   organizadorId?: string | null;
   /** JSON das etapas do pack (materializadas por temporada na abertura). */
   etapasJson?: string | null;
+  /**
+   * Regulamento de acesso/rebaixamento da liga (8.3, migração 013): vem do
+   * pack/molde e é congelado por temporada na abertura. Nulo nos packs
+   * legados — o acesso usa as quantidades fixas do caminho legado.
+   */
+  sobem?: number | null;
+  descem?: number | null;
 }

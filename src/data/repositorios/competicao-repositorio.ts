@@ -11,6 +11,8 @@ interface LinhaCompeticao {
   confederacao_id?: string | null;
   organizador_id?: string | null;
   etapas_json?: string | null;
+  sobem?: number | null;
+  descem?: number | null;
 }
 
 function paraCompeticao(linha: LinhaCompeticao): Competicao {
@@ -24,6 +26,8 @@ function paraCompeticao(linha: LinhaCompeticao): Competicao {
     confederacaoId: linha.confederacao_id ?? null,
     organizadorId: linha.organizador_id ?? null,
     etapasJson: linha.etapas_json ?? null,
+    sobem: linha.sobem ?? null,
+    descem: linha.descem ?? null,
   };
 }
 

@@ -200,6 +200,8 @@ export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
       formatoId: nomeFormatoDaDivisao(divisao),
       paisId: molde.pais?.id ?? null,
       confederacaoId: molde.confederacao?.id ?? null,
+      sobem: divisao.sobem,
+      descem: divisao.descem,
       etapas: [
         {
           id: "regular",

@@ -125,6 +125,15 @@ describe("packSchema", () => {
     expect(packSchema.safeParse(criarPack()).success).toBe(true);
   });
 
+  it("aceita competição com regulamento de acesso/rebaixamento (8.3)", () => {
+    const pack = criarPack();
+    Object.assign(pack.competicoes[0], { sobem: 0, descem: 4 });
+    expect(packSchema.safeParse(pack).success).toBe(true);
+
+    Object.assign(pack.competicoes[0], { sobem: -1 });
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+
   it("rejeita etapa com partidasPorConfronto fora de 1/2", () => {
     const pack = {
       ...criarPack(),

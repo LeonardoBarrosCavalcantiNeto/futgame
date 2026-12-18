@@ -86,6 +86,10 @@ const competicaoSchema = z.strictObject({
   paisId: z.string().min(1).nullable().optional(),
   confederacaoId: z.string().min(1).nullable().optional(),
   organizadorId: z.string().min(1).nullable().optional(),
+  // Regulamento de acesso/rebaixamento da liga (8.3): congelado por temporada
+  // na abertura; opcional — packs legados seguem no caminho fixo do código.
+  sobem: z.number().int().min(0).optional(),
+  descem: z.number().int().min(0).optional(),
   etapas: z.array(etapaSchema).optional(),
 });
 

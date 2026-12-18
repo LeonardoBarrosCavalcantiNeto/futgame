@@ -191,6 +191,14 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
     expect(nulos[0]?.total).toBe(40);
   });
 
+  it("competição sem regulamento declarado (formato 1) não materializa regra de acesso", async () => {
+    const { banco } = await importar();
+    const regras = await banco.select<{ total: number }[]>(
+      "SELECT COUNT(*) AS total FROM regras_acesso_rebaixamento",
+    );
+    expect(regras[0]?.total).toBe(0);
+  });
+
   it("recusa pack com código externo de clube já existente, mesmo com competições novas", async () => {
     const banco = await criarBancoDeTeste();
     await importarPackNoBanco(banco, packComCodigos("Liga A", "Liga B"));
@@ -349,5 +357,20 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
     expect(
       daSerieCParticipacoes.every((p) => p.etapa_id === `regular@${daSerieC.temporada.id}`),
     ).toBe(true);
+
+    // Regras de acesso/rebaixamento congeladas por temporada (8.3), do molde:
+    // A (0↑/4↓), B (4↑/4↓), C (4↑/0↓).
+    const regras = await banco.select<{ promovidos_diretos: number; rebaixados_diretos: number }[]>(
+      `SELECT r.promovidos_diretos, r.rebaixados_diretos
+       FROM regras_acesso_rebaixamento r
+       JOIN temporadas t ON t.id = r.temporada_id
+       JOIN competicoes c ON c.id = t.competicao_id
+       ORDER BY c.nome`,
+    );
+    expect(regras).toEqual([
+      { promovidos_diretos: 0, rebaixados_diretos: 4 },
+      { promovidos_diretos: 4, rebaixados_diretos: 4 },
+      { promovidos_diretos: 4, rebaixados_diretos: 0 },
+    ]);
   });
 });

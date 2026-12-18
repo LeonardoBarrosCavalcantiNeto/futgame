@@ -86,8 +86,8 @@ export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<Resumo
   for (const competicao of pack.competicoes) {
     const r = await db.execute(
       `INSERT INTO competicoes
-         (nome, tipo, nivel, formato_id, pais_id, confederacao_id, organizador_id, etapas_json)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+         (nome, tipo, nivel, formato_id, pais_id, confederacao_id, organizador_id, etapas_json, sobem, descem)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
       [
         competicao.nome,
         competicao.tipo,
@@ -97,6 +97,8 @@ export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<Resumo
         competicao.confederacaoId ?? null,
         competicao.organizadorId ?? null,
         competicao.etapas ? JSON.stringify(competicao.etapas) : null,
+        competicao.sobem ?? null,
+        competicao.descem ?? null,
       ],
     );
     idCompeticao.set(competicao.nome, r.lastInsertId as number);
