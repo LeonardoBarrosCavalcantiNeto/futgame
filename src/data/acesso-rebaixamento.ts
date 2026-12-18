@@ -1,7 +1,9 @@
 import type { LinhaClassificacao } from "../core/competicoes/classificacao";
 import type { Competicao } from "../core/modelos/competicao";
+import type { Banco } from "./banco";
+import { criarRegraAcessoRepositorio } from "./repositorios/regra-acesso-repositorio";
 
-/** Quantos clubes sobem e descem entre divisões vizinhas (4 na Série A/B atual). */
+/** Quantos clubes sobem e descem entre divisões vizinhas (legado: 4 na Série A/B atual). */
 export const SOBEM_E_DESCEM = 4;
 
 export interface MovimentacaoDeClube {
@@ -12,18 +14,33 @@ export interface MovimentacaoDeClube {
   origemId: number;
 }
 
+export interface EntradaDeLiga {
+  competicao: Competicao;
+  classificacao: readonly LinhaClassificacao[];
+  /**
+   * Cota congelada da temporada (regra de acesso da 8.3). Quando ausente,
+   * a liga usa o valor legado `sobemEDescem`.
+   */
+  promovidosDiretos?: number;
+  rebaixadosDiretos?: number;
+}
+
+function exigirCotaValida(cota: number | undefined, campo: string, liga: Competicao): void {
+  if (cota !== undefined && (!Number.isInteger(cota) || cota < 0)) {
+    throw new Error(`Cota inválida de ${campo} em ${liga.nome}: ${cota}.`);
+  }
+}
+
 /**
  * Calcula quem sobe e quem desce a partir das classificações finais das ligas,
- * ordenadas por nível (Série A nível 1, Série B nível 2...). Os 4 últimos de cada
- * divisão descem para a próxima e os 4 primeiros sobem para a anterior; a última
- * divisão só desce ninguém (não há para onde descer) e a primeira só sobe ninguém.
- * Sem ligas vizinhas ou com menos clubes que o dobro da cota, não há movimentação.
+ * ordenadas por nível (Série A nível 1, Série B nível 2...). Cada liga usa a
+ * própria cota (regra congelada da temporada) ou o legado `sobemEDescem`; a
+ * última divisão só desce ninguém (não há para onde descer) e a primeira só
+ * sobe ninguém. Sem ligas vizinhas ou com menos clubes que o dobro da cota,
+ * não há movimentação.
  */
 export function calcularMovimentacoes(
-  ligasPorNivel: readonly {
-    competicao: Competicao;
-    classificacao: readonly LinhaClassificacao[];
-  }[],
+  ligasPorNivel: readonly EntradaDeLiga[],
   sobemEDescem: number = SOBEM_E_DESCEM,
 ): MovimentacaoDeClube[] {
   if (!Number.isInteger(sobemEDescem) || sobemEDescem < 1) {
@@ -36,11 +53,16 @@ export function calcularMovimentacoes(
     const liga = ligasPorNivel[indice];
     if (!liga) continue;
     const { competicao, classificacao } = liga;
+    exigirCotaValida(liga.promovidosDiretos, "promoção", competicao);
+    exigirCotaValida(liga.rebaixadosDiretos, "rebaixamento", competicao);
     const anterior = ligasPorNivel[indice - 1];
     const proxima = ligasPorNivel[indice + 1];
+    const desce = liga.rebaixadosDiretos ?? sobemEDescem;
+    const sobe = liga.promovidosDiretos ?? sobemEDescem;
 
-    if (proxima && classificacao.length >= sobemEDescem) {
-      const ultimos = classificacao.slice(-sobemEDescem);
+    // Cota 0 = a liga não movimenta nessa direção (guarda essencial: slice(-0) devolveria todos).
+    if (proxima && desce > 0 && classificacao.length >= desce) {
+      const ultimos = classificacao.slice(-desce);
       for (const linha of ultimos) {
         movimentacoes.push({
           clubeId: linha.clubeId,
@@ -50,8 +72,8 @@ export function calcularMovimentacoes(
       }
     }
 
-    if (anterior && classificacao.length >= sobemEDescem) {
-      const primeiros = classificacao.slice(0, sobemEDescem);
+    if (anterior && sobe > 0 && classificacao.length >= sobe) {
+      const primeiros = classificacao.slice(0, sobe);
       for (const linha of primeiros) {
         movimentacoes.push({
           clubeId: linha.clubeId,
@@ -63,4 +85,32 @@ export function calcularMovimentacoes(
   }
 
   return movimentacoes;
+}
+
+/**
+ * Acesso/rebaixamento da temporada lendo as regras congeladas de
+ * `regras_acesso_rebaixamento` (8.3). Temporada sem regra materializada
+ * (packs formato 1, legado) cai no fallback com a cota fixa do código.
+ */
+export async function movimentacoesDasTemporadas(
+  obterBanco: () => Promise<Banco>,
+  temporadasAtuais: readonly { competicao: Competicao; temporada: { id: number } }[],
+  classificacoes: readonly {
+    competicao: Competicao;
+    classificacao: readonly LinhaClassificacao[];
+  }[],
+): Promise<MovimentacaoDeClube[]> {
+  const regras = criarRegraAcessoRepositorio(obterBanco);
+  const entradas: EntradaDeLiga[] = [];
+  for (const { competicao, classificacao } of classificacoes) {
+    const temporada = temporadasAtuais.find((t) => t.competicao.id === competicao.id);
+    const regra = temporada ? await regras.buscar(temporada.temporada.id) : null;
+    entradas.push({
+      competicao,
+      classificacao,
+      promovidosDiretos: regra?.promovidosDiretos,
+      rebaixadosDiretos: regra?.rebaixadosDiretos,
+    });
+  }
+  return calcularMovimentacoes(entradas);
 }

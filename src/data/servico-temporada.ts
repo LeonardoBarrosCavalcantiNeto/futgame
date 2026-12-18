@@ -28,6 +28,8 @@ export interface RepositoriosDaTemporada {
   competicoes: CompeticaoRepositorio;
   temporadas: TemporadaRepositorio;
   partidas: PartidaRepositorio;
+  /** Participações reais da temporada (8.3). */
+  participacoes: ReturnType<typeof criarParticipacaoRepositorio>;
   /** Como obter o banco (para serviços que precisam dele diretamente, como a Copa). */
   obterBanco: () => Promise<Banco>;
 }
@@ -45,6 +47,7 @@ export function criarRepositoriosDaTemporada(
     competicoes: criarCompeticaoRepositorio(obterBanco),
     temporadas: criarTemporadaRepositorio(obterBanco),
     partidas: criarPartidaRepositorio(obterBanco),
+    participacoes: criarParticipacaoRepositorio(obterBanco),
     obterBanco,
   };
 }

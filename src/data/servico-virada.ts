@@ -1,5 +1,5 @@
 import { criarCalendarioDaTemporada } from "../core/calendario/calendario-temporada";
-import { calcularMovimentacoes, type MovimentacaoDeClube } from "./acesso-rebaixamento";
+import { movimentacoesDasTemporadas, type MovimentacaoDeClube } from "./acesso-rebaixamento";
 import { classificacaoDaTemporada } from "./classificacao-da-temporada";
 import type { Banco } from "./banco";
 import { atualizarDesenvolvimentoDaTemporada } from "./desenvolvimento";
@@ -8,6 +8,21 @@ import { iniciarTemporada } from "./servico-temporada";
 import { abrirCopaDoAno } from "./servico-copa";
 import { premiacaoDeLiga } from "../core/financas/receitas";
 import { lancarPremiacao } from "./servico-financas";
+
+/**
+ * Ids dos clubes da temporada: pela participação real (8.3) quando existir;
+ * senão, o atalho legado `clubes.competicao_id` (packs formato 1).
+ */
+async function clubeIdsDaTemporada(
+  repositorios: RepositoriosDaTemporada,
+  competicaoId: number,
+  temporadaId: number,
+): Promise<number[]> {
+  const porParticipacao = await repositorios.participacoes.listarIdsDosClubes(temporadaId);
+  return porParticipacao.length > 0
+    ? porParticipacao
+    : repositorios.competicoes.listarIdsDosClubes(competicaoId);
+}
 
 export interface ResultadoDaVirada {
   /** Ano da temporada que acabou. */
@@ -51,7 +66,11 @@ export async function virarTemporada(
   }
   if (jaViradas.length === temporadasAtuais.length && jaViradas.length > 0) {
     for (const entrada of jaViradas) {
-      const clubes = await repositorios.competicoes.listarIdsDosClubes(entrada.competicao.id);
+      const clubes = await clubeIdsDaTemporada(
+        repositorios,
+        entrada.competicao.id,
+        entrada.temporada.id,
+      );
       entrada.calendario = criarCalendarioDaTemporada(anoNovo, (clubes.length - 1) * 2);
     }
     await abrirCopaDoAno(repositorios, anoNovo, seed);
@@ -77,7 +96,13 @@ export async function virarTemporada(
     classificacoes.push({ competicao, classificacao });
   }
 
-  const movimentacoes = calcularMovimentacoes(classificacoes);
+  // Acesso/rebaixamento lendo as regras congeladas por temporada (8.3), com
+  // fallback para a cota fixa do código quando a temporada não tem regra.
+  const movimentacoes = await movimentacoesDasTemporadas(
+    obterBanco,
+    temporadasAtuais,
+    classificacoes,
+  );
 
   const banco = await obterBanco();
 
@@ -100,8 +125,8 @@ export async function virarTemporada(
 
   // Evolução/declínio pelo ano que acabou (minutagem dos eventos da temporada).
   const clubeIds: number[] = [];
-  for (const { competicao } of classificacoes) {
-    clubeIds.push(...(await repositorios.competicoes.listarIdsDosClubes(competicao.id)));
+  for (const { competicao, temporada } of temporadasAtuais) {
+    clubeIds.push(...(await clubeIdsDaTemporada(repositorios, competicao.id, temporada.id)));
   }
   for (const { temporada } of temporadasAtuais) {
     await atualizarDesenvolvimentoDaTemporada(

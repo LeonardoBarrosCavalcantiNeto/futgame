@@ -56,5 +56,19 @@ export function criarParticipacaoRepositorio(obterBanco: () => Promise<Banco>) {
         [clubeId, temporadaId],
       );
     },
+
+    /**
+     * Ids dos clubes participantes da temporada (8.3). Vazio quando a
+     * temporada não tem participações (packs formato 1, legado) — quem chama
+     * cai no atalho `clubes.competicao_id`.
+     */
+    async listarIdsDosClubes(temporadaId: number, banco?: Banco): Promise<number[]> {
+      const db = banco ?? (await obterBanco());
+      const linhas = await db.select<{ id: number }[]>(
+        "SELECT clube_id AS id FROM participacoes WHERE temporada_id = $1 ORDER BY clube_id",
+        [temporadaId],
+      );
+      return linhas.map((linha) => linha.id);
+    },
   };
 }
