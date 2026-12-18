@@ -11,6 +11,9 @@ interface LinhaClube {
   reputacao: number;
   orcamento_transferencias: number;
   codigo: string | null;
+  pais_id: string | null;
+  cidade: string | null;
+  estadio_id: string | null;
 }
 
 function paraClube(linha: LinhaClube): Clube {
@@ -23,6 +26,9 @@ function paraClube(linha: LinhaClube): Clube {
     reputacao: linha.reputacao,
     orcamentoTransferencias: linha.orcamento_transferencias,
     codigo: linha.codigo,
+    paisId: linha.pais_id,
+    cidade: linha.cidade,
+    estadioId: linha.estadio_id,
   };
 }
 
@@ -48,11 +54,11 @@ export const clubeRepositorio = {
     return linhas[0] ? paraClube(linhas[0]) : null;
   },
 
-  async inserir(clube: NovoClube): Promise<number> {
-    const db = await getDb();
+  async inserir(clube: NovoClube, banco?: Banco): Promise<number> {
+    const db = banco ?? (await getDb());
     const resultado = await db.execute(
-      `INSERT INTO clubes (nome, sigla, cor_primaria, cor_secundaria, reputacao, orcamento_transferencias, codigo)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      `INSERT INTO clubes (nome, sigla, cor_primaria, cor_secundaria, reputacao, orcamento_transferencias, codigo, pais_id, cidade, estadio_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
       [
         clube.nome,
         clube.sigla,
@@ -61,6 +67,9 @@ export const clubeRepositorio = {
         clube.reputacao,
         clube.orcamentoTransferencias,
         clube.codigo ?? null,
+        clube.paisId ?? null,
+        clube.cidade ?? null,
+        clube.estadioId ?? null,
       ],
     );
     return resultado.lastInsertId as number;

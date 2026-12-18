@@ -167,6 +167,62 @@ describe("banco de teste (SQLite em memória com as migrações reais)", () => {
     ).toThrow();
   });
 
+  it("migração 012 sobre banco populado: país, cidade e estádio sem perder dados", async () => {
+    const SQL = await initSqlJs();
+    const db = new SQL.Database();
+    db.run("PRAGMA foreign_keys = ON");
+    // Índice 11 = migração 012 (identidade_basica_clube); sobe só até a 011 antes.
+    for (const migracao of MIGRACOES.slice(0, 11)) db.exec(migracao);
+    db.run(`INSERT INTO paises (id, nome, confederacao_id) VALUES ('brasil', 'Brasil', NULL)`);
+    db.run(
+      `INSERT INTO clubes (id, nome, sigla, cor_primaria, cor_secundaria, reputacao)
+       VALUES (1, 'Clube A', 'CLA', '#f00', '#fff', 70)`,
+    );
+
+    db.exec(MIGRACOES[11]);
+
+    // Dados antigos intactos, com as colunas novas nulas (saves migrados).
+    const clube = db.exec("SELECT nome, pais_id, cidade, estadio_id FROM clubes WHERE id = 1")[0]
+      .values[0];
+    expect(clube).toEqual(["Clube A", null, null, null]);
+
+    // Estádio reusável: dois clubes podem apontar para a mesma arena (FK de clubes).
+    db.run(
+      `INSERT INTO estadios (id, nome, cidade, capacidade)
+       VALUES ('stadium:brasil:arena-a', 'Arena A', 'Cidade A', 40000)`,
+    );
+    db.run(
+      `INSERT INTO clubes (nome, sigla, cor_primaria, cor_secundaria, reputacao, pais_id, cidade, estadio_id)
+       VALUES ('Clube B', 'CLB', '#00f', '#fff', 60, 'brasil', 'Cidade A', 'stadium:brasil:arena-a')`,
+    );
+    db.run(
+      "UPDATE clubes SET estadio_id = 'stadium:brasil:arena-a', pais_id = 'brasil' WHERE id = 1",
+    );
+    const dividida = db.exec(
+      "SELECT COUNT(*) FROM clubes WHERE estadio_id = 'stadium:brasil:arena-a'",
+    )[0].values[0][0];
+    expect(dividida).toBe(2);
+
+    // FKs: país e estádio inexistentes são rejeitados; capacidade negativa também.
+    expect(() =>
+      db.run(
+        "INSERT INTO clubes (nome, sigla, cor_primaria, cor_secundaria, reputacao, pais_id) VALUES ('X FC', 'XFC', '#000', '#fff', 50, 'inexistente')",
+      ),
+    ).toThrow();
+    expect(() =>
+      db.run(
+        `INSERT INTO clubes (nome, sigla, cor_primaria, cor_secundaria, reputacao, estadio_id)
+         VALUES ('Y FC', 'YFC', '#000', '#fff', 50, 'stadium:brasil:inexistente')`,
+      ),
+    ).toThrow();
+    expect(() =>
+      db.run(
+        `INSERT INTO estadios (id, nome, capacidade)
+         VALUES ('stadium:brasil:ruim', 'Ruim', -1)`,
+      ),
+    ).toThrow();
+  });
+
   it("devolve um banco novo e vazio a cada chamada", async () => {
     const primeiro = await criarBancoDeTeste();
     await primeiro.execute("INSERT INTO competicoes (nome, tipo) VALUES ($1, $2)", ["A", "LIGA"]);

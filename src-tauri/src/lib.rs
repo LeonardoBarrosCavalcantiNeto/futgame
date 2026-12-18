@@ -76,6 +76,12 @@ fn migracoes() -> Vec<Migration> {
             sql: include_str!("../migrations/011_identidade_externa.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 12,
+            description: "identidade_basica_clube",
+            sql: include_str!("../migrations/012_identidade_basica_clube.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

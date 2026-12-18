@@ -52,6 +52,7 @@ export const TABELAS_PARA_LIMPAR = [
   "atributos_jogador",
   "jogadores",
   "clubes",
+  "estadios",
   "regras_acesso_rebaixamento",
   "regras_classificacao",
   "competicoes",
