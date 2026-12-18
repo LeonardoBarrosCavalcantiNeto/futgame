@@ -187,6 +187,96 @@ function TabelaLateral({ liga }: { liga: LigaParaMostrar }) {
   );
 }
 
+function SecaoDeGrupos({ liga }: { liga: LigaParaMostrar }) {
+  if (!liga.grupos || liga.grupos.length === 0) return null;
+  return (
+    <div style={{ display: "grid", gap: 16 }}>
+      {liga.grupos.map((grupo) => (
+        <section key={grupo.nome} style={estiloCard}>
+          <h3 style={{ margin: "0 0 8px", fontSize: 17 }}>{grupo.nome}</h3>
+          <p style={{ margin: "0 0 8px", color: TEMA.textoSecundario, fontSize: 13 }}>
+            {grupo.jogos} jogo(s) disputado(s)
+          </p>
+          <div style={estiloListaRolavel}>
+            {grupo.classificacao.map((linha, indice) => (
+              <div
+                key={linha.clubeId}
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "36px 1fr 44px 44px",
+                  gap: 8,
+                  padding: "5px 4px",
+                  borderBottom: `1px solid ${TEMA.borda}`,
+                }}
+              >
+                <span>{indice + 1}º</span>
+                <span>{grupo.clubes[indice] ?? `Clube ${linha.clubeId}`}</span>
+                <strong style={{ textAlign: "right", color: TEMA.destaque }}>{linha.pontos}</strong>
+                <span style={{ textAlign: "right", color: TEMA.textoSecundario }}>
+                  {linha.jogos}J
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function SecaoDePlayoffs({ liga }: { liga: LigaParaMostrar }) {
+  if (!liga.playoffs || liga.playoffs.length === 0) return null;
+  return (
+    <div style={{ display: "grid", gap: 16 }}>
+      {liga.playoffs.map((fase) => (
+        <section key={fase.nome} style={estiloCard}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 17 }}>{fase.nome}</h3>
+          <div style={estiloListaRolavel}>
+            {fase.confrontos.map((confronto, indice) => (
+              <div
+                key={indice}
+                style={{ padding: "8px 0", borderBottom: `1px solid ${TEMA.borda}` }}
+              >
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr auto 1fr",
+                    alignItems: "center",
+                  }}
+                >
+                  <span style={{ textAlign: "right" }}>{confronto.mandante}</span>
+                  <strong style={{ padding: "0 10px", color: TEMA.destaque }}>
+                    {confronto.agregado ?? "x"}
+                  </strong>
+                  <span>{confronto.visitante}</span>
+                </div>
+                {confronto.jogos.map((jogo, j) => (
+                  <div
+                    key={j}
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr auto 1fr",
+                      fontSize: 12,
+                      color: TEMA.textoSecundario,
+                      padding: "2px 0",
+                    }}
+                  >
+                    <span style={{ textAlign: "right" }}>
+                      {jogo.mandante} {jogo.placar} {jogo.visitante}
+                    </span>
+                    <span />
+                    <span>{jogo.data}</span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Competições no estilo do esboço: primeiro a lista de ligas (com posição/pontos
  * do meu clube); clicando numa, abre a tabela completa com meu resumo ao lado.
@@ -318,9 +408,20 @@ export function CompeticoesTela({
             <header>
               <h1 style={{ margin: 0, fontSize: 28 }}>🏆 {ligaSelecionada.nome}</h1>
               <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
-                {ligaSelecionada.copa ? "Mata-mata" : "Tabela de Classificação"}
+                {ligaSelecionada.copa
+                  ? "Mata-mata"
+                  : ligaSelecionada.secao === "grupos"
+                    ? "Fase de grupos"
+                    : ligaSelecionada.secao === "playoffs"
+                      ? "Playoffs"
+                      : ligaSelecionada.secao === "suico"
+                        ? "Sistema suíço · tabela única"
+                        : "Tabela de Classificação"}
               </p>
             </header>
+
+            {ligaSelecionada.secao === "grupos" && <SecaoDeGrupos liga={ligaSelecionada} />}
+            {ligaSelecionada.secao === "playoffs" && <SecaoDePlayoffs liga={ligaSelecionada} />}
 
             {ligaSelecionada.copa ? (
               <div style={{ display: "grid", gap: 16 }}>

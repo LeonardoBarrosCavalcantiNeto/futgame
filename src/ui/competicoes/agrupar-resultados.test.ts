@@ -1,11 +1,22 @@
 import { describe, expect, it } from "vitest";
 import type { Partida } from "../../core/modelos/partida";
-import { agruparResultados } from "./agrupar-resultados";
+import { gerarRodadasDeGrupos, sortearGrupos } from "../../core/competicoes/grupos";
+import {
+  agruparResultados,
+  montarGruposParaMostrar,
+  montarPlayoffsParaMostrar,
+  secaoDaCompeticao,
+} from "./agrupar-resultados";
 
 const nomes = new Map([
   [1, "Alpha"],
   [2, "Beta"],
   [3, "Gama"],
+  [4, "Delta"],
+  [5, "Épsilon"],
+  [6, "Zeta"],
+  [7, "Eta"],
+  [8, "Teta"],
 ]);
 
 function partida(parcial: Partial<Partida>): Partida {
@@ -73,5 +84,58 @@ describe("agruparResultados", () => {
     const rodadas = agruparResultados([partida({ mandanteId: 99 })], nomes);
 
     expect(rodadas[0]?.jogos[0]?.mandante).toBe("Clube 99");
+  });
+});
+
+describe("seções multi-formato (task 7.8)", () => {
+  it("decide a seção pelo formato da competição", () => {
+    expect(secaoDaCompeticao("LIGA", "liga-turno-returno")).toBe("tabela");
+    expect(secaoDaCompeticao("LIGA", "liga-turno-unico")).toBe("tabela");
+    expect(secaoDaCompeticao("LIGA", "liga-turno-unico-grupos")).toBe("grupos");
+    expect(secaoDaCompeticao("LIGA", "hibrido-liga-playoffs")).toBe("playoffs");
+    expect(secaoDaCompeticao("COPA", "copa-grupos-mata-mata")).toBe("grupos");
+    expect(secaoDaCompeticao("COPA", "copa-suico")).toBe("suico");
+    expect(secaoDaCompeticao("COPA", "copa-entrada-escalonada")).toBe("chave");
+    expect(secaoDaCompeticao("LIGA", null)).toBe("tabela");
+  });
+
+  it("monta grupos com tabela parcial a partir das partidas jogadas", () => {
+    const grupos = sortearGrupos([1, 2, 3, 4, 5, 6, 7, 8], 2, 7);
+    const rodadas = gerarRodadasDeGrupos(grupos, 1);
+    const partidas: Partida[] = rodadas.flatMap((rodada, indice) =>
+      rodada.map((confronto, ordem) => ({
+        id: indice * 4 + ordem + 1,
+        temporadaId: 1,
+        rodada: indice + 1,
+        data: "2027-04-04",
+        mandanteId: confronto.casa,
+        visitanteId: confronto.fora,
+        golsMandante: 2,
+        golsVisitante: 0,
+        status: "FINALIZADA" as const,
+        seed: 1,
+      })),
+    );
+    const paraMostrar = montarGruposParaMostrar(
+      partidas,
+      grupos.map((clubes, i) => ({ nome: `Grupo ${String.fromCharCode(65 + i)}`, clubes })),
+      nomes,
+    );
+    expect(paraMostrar).toHaveLength(2);
+    expect(paraMostrar[0]?.clubes).toHaveLength(4);
+    expect(paraMostrar[0]?.jogos).toBeGreaterThan(0);
+    expect(paraMostrar[0]?.classificacao[0]?.pontos).toBeGreaterThan(0);
+  });
+
+  it("monta a chave de playoffs a partir das partidas por rodada", () => {
+    const partidas: Partida[] = [
+      partida({ id: 1, rodada: 1, mandanteId: 1, visitanteId: 8 }),
+      partida({ id: 2, rodada: 1, mandanteId: 4, visitanteId: 5 }),
+      partida({ id: 3, rodada: 2, mandanteId: 1, visitanteId: 4, data: "2027-04-11" }),
+    ];
+    const fases = montarPlayoffsParaMostrar(partidas, nomes);
+    expect(fases.map((f) => f.nome)).toEqual(["Semifinais", "Final"]);
+    expect(fases[0]?.confrontos).toHaveLength(2);
+    expect(fases[1]?.confrontos[0]?.mandante).toBe("Alpha");
   });
 });

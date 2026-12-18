@@ -33,8 +33,12 @@ import packDesenvolvimento from "./packs/pack-desenvolvimento.json";
 import {
   agruparResultados,
   montarChaveDaCopa,
+  montarGruposParaMostrar,
+  montarPlayoffsParaMostrar,
+  secaoDaCompeticao,
   type LigaParaMostrar,
 } from "./ui/competicoes/agrupar-resultados";
+import { sortearGrupos } from "./core/competicoes/grupos";
 import { CompeticoesTela } from "./ui/competicoes/CompeticoesTela";
 import { montarElenco, type GrupoDoElenco, type JogadorDoElenco } from "./ui/elenco/elenco";
 import { montarDetalhe } from "./ui/elenco/detalhe-jogador";
@@ -319,10 +323,26 @@ function App() {
           getDb,
           temporada.id,
         );
+        const secao = secaoDaCompeticao(competicao.tipo, competicao.formatoId);
+        const clubesDaLiga = await repositoriosDoJogo.competicoes.listarIdsDosClubes(competicao.id);
         montadas.push({
           nome: competicao.nome,
           classificacao: competicao.tipo === "COPA" ? [] : classificacao,
           rodadas: agruparResultados(partidas, nomesDosClubes),
+          secao,
+          grupos:
+            secao === "grupos"
+              ? montarGruposParaMostrar(
+                  partidas,
+                  sortearGrupos(clubesDaLiga, 4, temporada.id).map((clubes, i) => ({
+                    nome: `Grupo ${String.fromCharCode(65 + i)}`,
+                    clubes,
+                  })),
+                  nomesDosClubes,
+                )
+              : undefined,
+          playoffs:
+            secao === "playoffs" ? montarPlayoffsParaMostrar(partidas, nomesDosClubes) : undefined,
           copa:
             competicao.tipo === "COPA" ? montarChaveDaCopa(partidas, nomesDosClubes) : undefined,
           artilharia: artilharia.map((e) => ({
@@ -366,6 +386,7 @@ function App() {
           montadas.push({
             nome: copa.nome,
             classificacao: [],
+            secao: secaoDaCompeticao(copa.tipo, copa.formatoId),
             rodadas: agruparResultados(partidasCopa, nomesDosClubes),
             artilharia: artilhariaCopa.map((e) => ({
               nome: e.nome ?? `Jogador ${e.jogadorId}`,

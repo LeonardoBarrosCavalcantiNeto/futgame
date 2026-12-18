@@ -1,5 +1,115 @@
-import type { LinhaClassificacao } from "../../core/competicoes/classificacao";
+import {
+  calcularClassificacao,
+  type LinhaClassificacao,
+  type ResultadoJogo,
+} from "../../core/competicoes/classificacao";
 import type { Partida } from "../../core/modelos/partida";
+
+/** Seção principal da tela de competições conforme o formato da competição. */
+export type SecaoDaCompeticao = "tabela" | "grupos" | "playoffs" | "chave" | "suico";
+
+export function secaoDaCompeticao(
+  tipo: "LIGA" | "COPA",
+  formatoId: string | null | undefined,
+): SecaoDaCompeticao {
+  const formato = formatoId ?? "";
+  if (formato.includes("grupos")) {
+    return "grupos";
+  }
+  if (formato.includes("playoff") && formato.startsWith("hibrido")) return "playoffs";
+  if (formato === "copa-suico" || formato === "sistema-suico") return "suico";
+  if (tipo === "COPA") return "chave";
+  return "tabela";
+}
+
+export interface GrupoParaMostrar {
+  nome: string;
+  clubes: string[];
+  classificacao: LinhaClassificacao[];
+  jogos: number;
+}
+
+/** Monta os grupos (com tabela parcial) a partir das partidas já jogadas. */
+export function montarGruposParaMostrar(
+  partidas: readonly Partida[],
+  grupos: readonly { nome: string; clubes: readonly number[] }[],
+  nomesDosClubes: ReadonlyMap<number, string>,
+): GrupoParaMostrar[] {
+  const nomeClube = (id: number) => nomesDosClubes.get(id) ?? `Clube ${id}`;
+  const resultados: ResultadoJogo[] = partidas
+    .filter((p) => p.status === "FINALIZADA" && p.golsMandante !== null && p.golsVisitante !== null)
+    .map((p) => ({
+      casa: p.mandanteId,
+      fora: p.visitanteId,
+      golsCasa: p.golsMandante!,
+      golsFora: p.golsVisitante!,
+    }));
+  return grupos.map((grupo) => {
+    const doGrupo = new Set(grupo.clubes);
+    const jogosDoGrupo = resultados.filter((r) => doGrupo.has(r.casa) && doGrupo.has(r.fora));
+    return {
+      nome: grupo.nome,
+      clubes: grupo.clubes.map(nomeClube),
+      classificacao: calcularClassificacao(grupo.clubes, jogosDoGrupo),
+      jogos: jogosDoGrupo.length,
+    };
+  });
+}
+
+/**
+ * Chave de playoffs a partir das partidas por rodada eliminatória:
+ * a última rodada é a final; as anteriores derivam o nome pelo total.
+ */
+export function montarPlayoffsParaMostrar(
+  partidas: readonly Partida[],
+  nomesDosClubes: ReadonlyMap<number, string>,
+): FaseParaMostrar[] {
+  const porRodada = new Map<number, Partida[]>();
+  for (const partida of partidas) {
+    porRodada.set(partida.rodada, [...(porRodada.get(partida.rodada) ?? []), partida]);
+  }
+  const rodadasOrdenadas = [...porRodada.keys()].sort((a, b) => a - b);
+  // Reaproveita a montagem da chave de copa (agregado por confronto).
+  const nomeClube = (id: number) => nomesDosClubes.get(id) ?? `Clube ${id}`;
+  return rodadasOrdenadas.map((rodada, indice) => {
+    const restantes = rodadasOrdenadas.length - indice;
+    const nome =
+      restantes === 1
+        ? "Final"
+        : restantes === 2
+          ? "Semifinais"
+          : restantes === 3
+            ? "Quartas de final"
+            : restantes === 4
+              ? "Oitavas de final"
+              : `Rodada ${rodada}`;
+    const confrontos = new Map<string, ConfrontoParaMostrar>();
+    for (const partida of porRodada.get(rodada) ?? []) {
+      const chave = [partida.mandanteId, partida.visitanteId].sort((a, b) => a - b).join("-");
+      let confronto = confrontos.get(chave);
+      if (!confronto) {
+        confronto = {
+          mandante: nomeClube(partida.mandanteId),
+          visitante: nomeClube(partida.visitanteId),
+          agregado: null,
+          jogos: [],
+        };
+        confrontos.set(chave, confronto);
+      }
+      const placar =
+        partida.golsMandante !== null && partida.golsVisitante !== null
+          ? `${partida.golsMandante} x ${partida.golsVisitante}`
+          : "—";
+      confronto.jogos.push({
+        mandante: nomeClube(partida.mandanteId),
+        visitante: nomeClube(partida.visitanteId),
+        placar,
+        data: partida.data,
+      });
+    }
+    return { nome, confrontos: [...confrontos.values()] };
+  });
+}
 
 export interface JogoDaRodada {
   partidaId: number;
@@ -23,6 +133,12 @@ export interface LigaParaMostrar {
   cartoes: CartonadoParaMostrar[];
   /** Presente só na Copa: chave por fases. */
   copa?: FaseParaMostrar[];
+  /** Seção principal conforme o formato (tabela/grupos/playoffs/chave/suíço). */
+  secao?: SecaoDaCompeticao;
+  /** Grupos com tabela parcial (formatos com fase de grupos). */
+  grupos?: GrupoParaMostrar[];
+  /** Chave de playoffs/híbridos, quando o formato tem fase eliminatória pós-liga. */
+  playoffs?: FaseParaMostrar[];
 }
 
 export interface FaseParaMostrar {
