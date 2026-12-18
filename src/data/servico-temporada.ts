@@ -17,6 +17,7 @@ import {
   criarPartidaRepositorio,
   type PartidaRepositorio,
 } from "./repositorios/partida-repositorio";
+import { criarParticipacaoRepositorio } from "./repositorios/participacao-repositorio";
 import {
   criarTemporadaRepositorio,
   type TemporadaRepositorio,
@@ -124,6 +125,30 @@ async function materializarEtapas(
 }
 
 /**
+ * Escreve as participações reais da temporada (8.3): cada clube entra na
+ * primeira etapa materializada (a fase regular). Idempotente por PK — reabrir
+ * a temporada não duplica. Competições sem etapas (packs formato 1, legado)
+ * não registram participação: o vínculo segue sendo `clubes.competicao_id`
+ * (fallback documentado até a 8.2B).
+ */
+async function registrarParticipacoes(
+  banco: Banco,
+  temporadaId: number,
+  clubes: readonly number[],
+): Promise<void> {
+  const etapas = await banco.select<{ id: string; sequencia: number }[]>(
+    "SELECT id, sequencia FROM etapas WHERE temporada_id = $1 ORDER BY sequencia",
+    [temporadaId],
+  );
+  const regular = etapas[0];
+  if (!regular) return;
+  const participacoes = criarParticipacaoRepositorio(async () => banco);
+  for (const clubeId of clubes) {
+    await participacoes.registrar(clubeId, temporadaId, regular.id);
+  }
+}
+
+/**
  * Cria a temporada de cada liga do banco: ordem dos clubes sorteada pela seed, rodadas
  * conforme o formato da competição (turno único ou turno e returno), datas do calendário
  * e as partidas agendadas. Recusa tudo se alguma temporada do ano já existe.
@@ -153,6 +178,7 @@ export async function iniciarTemporada(
 
     const temporada = await temporadas.criar(competicao.id, ano);
     await materializarEtapas(await repositorios.obterBanco(), competicao, temporada.id);
+    await registrarParticipacoes(await repositorios.obterBanco(), temporada.id, clubes);
     await partidas.inserirCalendario(temporada.id, montarPartidasDaTemporada(rodadas, calendario));
     iniciadas.push({ competicao, temporada, calendario });
   }

@@ -337,5 +337,17 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
       [daSerieC.temporada.id],
     );
     expect(etapas.map((e) => e.id)).toEqual([`regular@${daSerieC.temporada.id}`]);
+
+    // Participações reais da abertura (8.3): 20 clubes por divisão × 3 divisões.
+    const totalParticipacoes = await contar(banco, "SELECT COUNT(*) AS total FROM participacoes");
+    expect(totalParticipacoes).toBe(60);
+    const daSerieCParticipacoes = await banco.select<{ etapa_id: string; clube_id: number }[]>(
+      "SELECT etapa_id, clube_id FROM participacoes WHERE temporada_id = $1 ORDER BY clube_id",
+      [daSerieC.temporada.id],
+    );
+    expect(daSerieCParticipacoes).toHaveLength(20);
+    expect(
+      daSerieCParticipacoes.every((p) => p.etapa_id === `regular@${daSerieC.temporada.id}`),
+    ).toBe(true);
   });
 });
