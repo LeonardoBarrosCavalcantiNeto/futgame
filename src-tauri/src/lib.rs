@@ -70,6 +70,12 @@ fn migracoes() -> Vec<Migration> {
             sql: include_str!("../migrations/010_competicao_etapas_json.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 11,
+            description: "identidade_externa",
+            sql: include_str!("../migrations/011_identidade_externa.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

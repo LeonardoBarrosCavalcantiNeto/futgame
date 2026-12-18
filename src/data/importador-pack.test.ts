@@ -5,6 +5,7 @@ import { MOLDE_BRASIL } from "../core/pack/paises/brasil";
 import { criarRepositoriosDaTemporada, iniciarTemporada } from "./servico-temporada";
 import { montarEscalacao } from "../engine/montar-escalacao";
 import { simularPartida } from "../engine/partida";
+import type { Pack } from "../core/pack/schema-pack";
 import type { Banco } from "./banco";
 import { criarBancoDeTeste } from "./banco-de-teste";
 import { importarPackNoBanco } from "./importador-pack";
@@ -82,6 +83,104 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
   it("recusa importar o mesmo pack duas vezes", async () => {
     const { banco } = await importar();
     await expect(importarPackNoBanco(banco, gerarPackDesenvolvimento(1))).rejects.toThrow();
+  });
+
+  it("grava os códigos externos do pack em clubes e jogadores (8.1)", async () => {
+    const banco = await criarBancoDeTeste();
+    const pack: Pack = {
+      formato: 1,
+      nome: "Pack com Códigos",
+      competicoes: [{ nome: "Liga Alfa", tipo: "LIGA", nivel: 1 }],
+      clubes: [
+        {
+          codigo: "club:brasil:clube-a",
+          nome: "Clube A",
+          sigla: "CLA",
+          corPrimaria: "#ff0000",
+          corSecundaria: "#ffffff",
+          reputacao: 60,
+          competicao: "Liga Alfa",
+          jogadores: [
+            {
+              codigo: "player:fulano-da-silva",
+              nome: "Fulano da Silva",
+              dataNascimento: "2000-05-10",
+              nacionalidade: "Brasil",
+              posicao: "ATA",
+              pe: "D",
+              potencial: 80,
+              atributos: {
+                ritmo: 70,
+                finalizacao: 75,
+                passe: 60,
+                drible: 65,
+                defesa: 30,
+                fisico: 68,
+              },
+            },
+          ],
+        },
+        {
+          codigo: "club:brasil:clube-b",
+          nome: "Clube B",
+          sigla: "CLB",
+          corPrimaria: "#0000ff",
+          corSecundaria: "#ffffff",
+          reputacao: 55,
+          competicao: "Liga Alfa",
+          jogadores: [
+            {
+              nome: "Sem Código",
+              dataNascimento: "1999-01-01",
+              nacionalidade: "Brasil",
+              posicao: "MC",
+              pe: "E",
+              potencial: 70,
+              atributos: {
+                ritmo: 60,
+                finalizacao: 55,
+                passe: 70,
+                drible: 60,
+                defesa: 50,
+                fisico: 65,
+              },
+            },
+          ],
+        },
+      ],
+    };
+    await importarPackNoBanco(banco, pack);
+
+    const clubes = await banco.select<{ nome: string; codigo: string | null }[]>(
+      "SELECT nome, codigo FROM clubes ORDER BY id",
+    );
+    expect(clubes.map((c) => [c.nome, c.codigo])).toEqual([
+      ["Clube A", "club:brasil:clube-a"],
+      ["Clube B", "club:brasil:clube-b"],
+    ]);
+    const jogadores = await banco.select<{ nome: string; codigo: string | null }[]>(
+      "SELECT nome, codigo FROM jogadores ORDER BY id",
+    );
+    expect(jogadores.map((j) => [j.nome, j.codigo])).toEqual([
+      ["Fulano da Silva", "player:fulano-da-silva"],
+      ["Sem Código", null],
+    ]);
+
+    // Leitura pelos repositórios, por id e por código externo.
+    const elenco = await jogadorRepositorio.listarPorClube(1, banco);
+    expect(elenco[0]?.codigo).toBe("player:fulano-da-silva");
+    expect((await jogadorRepositorio.buscarPorCodigo("player:fulano-da-silva", banco))?.nome).toBe(
+      "Fulano da Silva",
+    );
+    expect(await jogadorRepositorio.buscarPorCodigo("player:inexistente", banco)).toBeNull();
+  });
+
+  it("pack antigo sem códigos (formato 1/2) deixa as colunas nulas", async () => {
+    const { banco } = await importar();
+    const nulos = await banco.select<{ total: number }[]>(
+      "SELECT COUNT(*) AS total FROM clubes WHERE codigo IS NULL",
+    );
+    expect(nulos[0]?.total).toBe(40);
   });
 
   it("pack Brasil (formato 2): persiste país/formato/etapas e abre Série C em turno único", async () => {

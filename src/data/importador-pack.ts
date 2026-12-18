@@ -64,8 +64,8 @@ export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<Resumo
   let totalJogadores = 0;
   for (const clube of pack.clubes) {
     const rc = await db.execute(
-      `INSERT INTO clubes (nome, sigla, cor_primaria, cor_secundaria, reputacao, competicao_id, orcamento_transferencias)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      `INSERT INTO clubes (nome, sigla, cor_primaria, cor_secundaria, reputacao, competicao_id, orcamento_transferencias, codigo)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [
         clube.nome,
         clube.sigla,
@@ -74,14 +74,15 @@ export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<Resumo
         clube.reputacao,
         idCompeticao.get(clube.competicao),
         orcamentoInicialDoClube(clube.reputacao),
+        clube.codigo ?? null,
       ],
     );
     const clubeId = rc.lastInsertId as number;
 
     for (const jogador of clube.jogadores) {
       const rj = await db.execute(
-        `INSERT INTO jogadores (nome, data_nascimento, nacionalidade, posicao, pe, potencial)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
+        `INSERT INTO jogadores (nome, data_nascimento, nacionalidade, posicao, pe, potencial, codigo)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
         [
           jogador.nome,
           jogador.dataNascimento,
@@ -89,6 +90,7 @@ export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<Resumo
           jogador.posicao,
           jogador.pe,
           jogador.potencial,
+          jogador.codigo ?? null,
         ],
       );
       const jogadorId = rj.lastInsertId as number;

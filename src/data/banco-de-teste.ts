@@ -9,6 +9,7 @@ import emprestimos from "../../src-tauri/migrations/007_emprestimos.sql?raw";
 import financasOperacional from "../../src-tauri/migrations/008_financas_operacional.sql?raw";
 import sistemaMundial from "../../src-tauri/migrations/009_sistema_mundial.sql?raw";
 import competicaoEtapasJson from "../../src-tauri/migrations/010_competicao_etapas_json.sql?raw";
+import identidadeExterna from "../../src-tauri/migrations/011_identidade_externa.sql?raw";
 import type { Banco } from "./banco";
 
 /** Mesmas migrações do app (src-tauri/migrations), na mesma ordem. */
@@ -23,6 +24,7 @@ export const MIGRACOES = [
   financasOperacional,
   sistemaMundial,
   competicaoEtapasJson,
+  identidadeExterna,
 ];
 
 /** O plugin do Tauri usa $1, $2...; o SQLite aceita os mesmos números como ?1, ?2. */

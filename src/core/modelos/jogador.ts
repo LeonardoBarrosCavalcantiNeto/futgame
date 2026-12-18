@@ -36,6 +36,8 @@ interface JogadorBase {
   pe: Pe;
   potencial: number;
   contrato: Contrato | null;
+  /** Código externo estável do pack (8.1): player:<slug>. Nulo em saves/packs antigos. */
+  codigo?: string | null;
 }
 
 export interface JogadorGoleiro extends JogadorBase {

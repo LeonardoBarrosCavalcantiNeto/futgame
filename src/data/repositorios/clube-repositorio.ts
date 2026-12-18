@@ -10,6 +10,7 @@ interface LinhaClube {
   cor_secundaria: string;
   reputacao: number;
   orcamento_transferencias: number;
+  codigo: string | null;
 }
 
 function paraClube(linha: LinhaClube): Clube {
@@ -21,6 +22,7 @@ function paraClube(linha: LinhaClube): Clube {
     corSecundaria: linha.cor_secundaria,
     reputacao: linha.reputacao,
     orcamentoTransferencias: linha.orcamento_transferencias,
+    codigo: linha.codigo,
   };
 }
 
@@ -37,11 +39,20 @@ export const clubeRepositorio = {
     return linhas[0] ? paraClube(linhas[0]) : null;
   },
 
+  /** Busca pelo código externo do pack (8.1); null se não houver. */
+  async buscarPorCodigo(codigo: string, banco?: Banco): Promise<Clube | null> {
+    const db = banco ?? (await getDb());
+    const linhas = await db.select<LinhaClube[]>("SELECT * FROM clubes WHERE codigo = $1", [
+      codigo,
+    ]);
+    return linhas[0] ? paraClube(linhas[0]) : null;
+  },
+
   async inserir(clube: NovoClube): Promise<number> {
     const db = await getDb();
     const resultado = await db.execute(
-      `INSERT INTO clubes (nome, sigla, cor_primaria, cor_secundaria, reputacao, orcamento_transferencias)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
+      `INSERT INTO clubes (nome, sigla, cor_primaria, cor_secundaria, reputacao, orcamento_transferencias, codigo)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
       [
         clube.nome,
         clube.sigla,
@@ -49,6 +60,7 @@ export const clubeRepositorio = {
         clube.corSecundaria,
         clube.reputacao,
         clube.orcamentoTransferencias,
+        clube.codigo ?? null,
       ],
     );
     return resultado.lastInsertId as number;

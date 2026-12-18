@@ -35,6 +35,7 @@ function paraSave(linha: LinhaSave): Save {
 // colidiriam com a carreira nova.
 export const TABELAS_PARA_LIMPAR = [
   "saves",
+  "packs_aplicados",
   "eventos_partida",
   "regras_premiacao",
   "regras_desempate",

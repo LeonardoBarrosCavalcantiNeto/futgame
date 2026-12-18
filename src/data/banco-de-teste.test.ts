@@ -115,6 +115,58 @@ describe("banco de teste (SQLite em memória com as migrações reais)", () => {
     ).toThrow();
   });
 
+  it("migração 011 sobre banco populado: preserva dados e impõe código externo único", async () => {
+    const SQL = await initSqlJs();
+    const db = new SQL.Database();
+    db.run("PRAGMA foreign_keys = ON");
+    // Índice 10 = migração 011 (identidade_externa); sobe só até a 010 antes.
+    for (const migracao of MIGRACOES.slice(0, 10)) db.exec(migracao);
+    db.run(`INSERT INTO competicoes (id, nome, tipo) VALUES (1, 'Série A', 'LIGA')`);
+    db.run(
+      `INSERT INTO clubes (id, nome, sigla, cor_primaria, cor_secundaria, reputacao, competicao_id)
+       VALUES (1, 'Clube A', 'CLA', '#f00', '#fff', 70, 1)`,
+    );
+    db.run(
+      `INSERT INTO jogadores (id, nome, data_nascimento, nacionalidade, posicao, pe, potencial)
+       VALUES (1, 'Fulano', '2000-01-01', 'Brasil', 'ATA', 'D', 80)`,
+    );
+
+    db.exec(MIGRACOES[10]);
+
+    // Dados antigos intactos, com codigo nulo (saves format 1 migrados).
+    const clube = db.exec("SELECT nome, codigo FROM clubes WHERE id = 1")[0].values[0];
+    expect(clube).toEqual(["Clube A", null]);
+    const jogador = db.exec("SELECT nome, codigo FROM jogadores WHERE id = 1")[0].values[0];
+    expect(jogador).toEqual(["Fulano", null]);
+
+    // Definir código funciona; duplicar não (índice único parcial).
+    db.run("UPDATE clubes SET codigo = 'club:brasil:clube-a' WHERE id = 1");
+    db.run(
+      `INSERT INTO clubes (nome, sigla, cor_primaria, cor_secundaria, reputacao, competicao_id, codigo)
+       VALUES ('Clube B', 'CLB', '#00f', '#fff', 60, 1, 'club:brasil:clube-b')`,
+    );
+    expect(() =>
+      db.run("UPDATE clubes SET codigo = 'club:brasil:clube-a' WHERE nome = 'Clube B'"),
+    ).toThrow();
+    // Nulos repetidos continuam permitidos (saves antigos sem código).
+    db.run(
+      `INSERT INTO jogadores (nome, data_nascimento, nacionalidade, posicao, pe, potencial)
+       VALUES ('Beltrano', '2001-02-02', 'Brasil', 'MC', 'E', 70)`,
+    );
+
+    // packs_aplicados com PK por id de manifesto.
+    db.run(
+      `INSERT INTO packs_aplicados (id, versao, nome, aplicado_em)
+       VALUES ('pack:brasil:padrao', '1.0.0', 'Brasil', '2026-12-18')`,
+    );
+    expect(() =>
+      db.run(
+        `INSERT INTO packs_aplicados (id, versao, nome, aplicado_em)
+         VALUES ('pack:brasil:padrao', '1.1.0', 'Brasil', '2026-12-18')`,
+      ),
+    ).toThrow();
+  });
+
   it("devolve um banco novo e vazio a cada chamada", async () => {
     const primeiro = await criarBancoDeTeste();
     await primeiro.execute("INSERT INTO competicoes (nome, tipo) VALUES ($1, $2)", ["A", "LIGA"]);

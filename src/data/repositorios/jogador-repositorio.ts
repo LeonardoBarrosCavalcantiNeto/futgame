@@ -10,6 +10,7 @@ interface LinhaJogador {
   posicao: Posicao;
   pe: Pe;
   potencial: number;
+  codigo: string | null;
   ritmo: number | null;
   finalizacao: number | null;
   passe: number | null;
@@ -44,6 +45,7 @@ function paraJogador(linha: LinhaJogador): Jogador {
     nacionalidade: linha.nacionalidade,
     pe: linha.pe,
     potencial: linha.potencial,
+    codigo: linha.codigo,
     contrato: {
       id: linha.contrato_id,
       clubeId: linha.clube_id,
@@ -82,21 +84,35 @@ function paraJogador(linha: LinhaJogador): Jogador {
   };
 }
 
+const COLUNAS_JOGADOR = `SELECT j.id, j.nome, j.data_nascimento, j.nacionalidade, j.posicao, j.pe, j.potencial, j.codigo,
+       a.ritmo, a.finalizacao, a.passe, a.drible, a.defesa, a.fisico,
+       a.elasticidade, a.manejo, a.chute, a.reflexos, a.velocidade_gol, a.posicionamento,
+       c.id AS contrato_id, c.clube_id, c.salario, c.data_inicio, c.data_fim
+     FROM contratos c
+     JOIN jogadores j ON j.id = c.jogador_id
+     JOIN atributos_jogador a ON a.jogador_id = j.id`;
+
 export const jogadorRepositorio = {
   async listarPorClube(clubeId: number, banco?: Banco): Promise<Jogador[]> {
     const db = banco ?? (await getDb());
     const linhas = await db.select<LinhaJogador[]>(
-      `SELECT j.id, j.nome, j.data_nascimento, j.nacionalidade, j.posicao, j.pe, j.potencial,
-              a.ritmo, a.finalizacao, a.passe, a.drible, a.defesa, a.fisico,
-              a.elasticidade, a.manejo, a.chute, a.reflexos, a.velocidade_gol, a.posicionamento,
-              c.id AS contrato_id, c.clube_id, c.salario, c.data_inicio, c.data_fim
-       FROM contratos c
-       JOIN jogadores j ON j.id = c.jogador_id
-       JOIN atributos_jogador a ON a.jogador_id = j.id
+      `${COLUNAS_JOGADOR}
        WHERE c.clube_id = $1 AND c.ativo = 1
        ORDER BY j.nome`,
       [clubeId],
     );
     return linhas.map(paraJogador);
+  },
+
+  /** Busca pelo código externo do pack (8.1); null se não houver. */
+  async buscarPorCodigo(codigo: string, banco?: Banco): Promise<Jogador | null> {
+    const db = banco ?? (await getDb());
+    const linhas = await db.select<LinhaJogador[]>(
+      `${COLUNAS_JOGADOR}
+       WHERE j.codigo = $1 AND c.ativo = 1
+       ORDER BY j.nome`,
+      [codigo],
+    );
+    return linhas[0] ? paraJogador(linhas[0]) : null;
   },
 };
