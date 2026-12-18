@@ -92,6 +92,82 @@ Esboços do Leonardo (14/12/2026) adaptados ao que o jogo modela hoje: sem escud
 - [ ] 4 Empacotamento e distribuição (bundle Tauri, ícone/instalador, build de release conferida)
 - [ ] 5 Revisão final e release do Marco 6
 
+## Marco 8 — Sistema de Packs de Dados 🔶 planejado (8 tasks)
+
+**Objetivo:** preparar o jogo para receber Data Packs externos (países, competições, clubes, estádios, jogadores/elencos) por um processo padronizado, validado e seguro — sem implementar cada competição no código. Primeiro objetivo prático: pack piloto brasileiro completo. Base: `Documentação/AUDITORIA_PRE_MARCO_8.md` (diagnóstico com evidências; este bloco é o plano derivado dele). **Nenhuma task do Marco 8 está iniciada.**
+
+**Decisões aprovadas (Leonardo, 18/12/2026):** (1) manter ids numéricos locais do SQLite + **ids externos estáveis com namespace** (`club:brasil:flamengo`; jogadores com identidade própria, sem depender de nacionalidade/clube; nunca nome como id); (2) manifesto por pack com id/versão/dependências; save registra pack+versão da criação; **packs só na criação de carreira** nesta etapa (sem update em saves existentes); (3) formato híbrido — CSV para dados tabulares/relacionais, JSON para manifesto e estruturas hierárquicas (elencos/atributos/contratos/configurações), tudo pelo mesmo pipeline de validação/importação; (4) estádios como entidade/tabela própria com id estável e relação com clubes (não texto no clube); (5) inscrição de competições derivada de elenco+vínculo no início, **com verificação obrigatória no piloto**: se o regulamento brasileiro exigir inscrição/limites (idade, estrangeiros, tamanho de elenco por competição), modelar a inscrição explicitamente antes de concluir a 8.2A/8.3 — decisão registrada na task, não presumida; (6) piloto com competições/clubes/estádios reais e **jogadores gerados proceduralmente** (elencos completos, posições/atributos por nível do clube), preservando identidade para troca futura por reais; registrar proveniência; sem escudos/fotos/bases de terceiros sem direito verificado.
+
+**Circularidade resolvida:** a auditoria achou dependência clube↔participações (divisão do clube depende das participações, que dependem do clube existir). A sequência quebra o ciclo: **8.2A** cadastra a identidade permanente do clube **sem** divisão como propriedade; **8.3** cria o consumo real das participações/regras; **8.2B** deriva divisão/situação esportiva e histórico **das participações** (nunca de campo mutável).
+
+### 8.1 Contrato de dados e identidade externa
+
+- Objetivo: contrato único versionado do pack (formato de arquivos, manifesto, namespaces/ids externos, FKs, obrigatoriedade, compatibilidade) + suporte no banco ao id externo.
+- Escopo: documento do contrato em `Documentação/` (ou `packs/README`), manifesto v1 (id, versão, nome, dependências, checksum), colunas `codigo` únicas em clubes/jogadores (+ competição se o piloto exigir), tabela `packs_aplicados` (pack, versão, data, slot), schema do pack evoluindo sem quebrar formato 1/2.
+- Arquivos: `src/core/pack/schema-pack.ts`, `molde-competicao.ts`, `src/core/modelos/{clube,jogador,competicao}.ts`, migração 011, `data/competitions/README.md`.
+- Dependências: nenhuma. Subtasks: [ ] contrato escrito · [ ] manifesto tipado · [ ] colunas de código + registo de packs aplicados · [ ] convenções (namespace `entidade:pais:slug`, slugs/NFC/minúsculas) · [ ] compatibilidade (formato 1 abre; save antigo migra).
+- Aceitação: mesmo pack importado 2× não duplica; save nasce registrando pack+versão; suíte verde com banco populado antigo migrado. Testes: migração sobre populado, idempotência por código, pack antigo importando.
+
+### 8.2A Identidade básica dos clubes
+
+- Objetivo: dados permanentes do clube — nome/identificação, país, cidade/região, estádio (tabela própria), cores/sigla/reputação — **sem** divisão como propriedade.
+- Escopo: migração (colunas de país/cidade em `clubes`, tabela `estadios` + FK do clube), modelo/repositório, importador de clubes+estádios, leitura na seleção de clube/elenco (sem reconstruir telas).
+- Arquivos: `src/core/modelos/clube.ts`, `src/data/repositorios/clube-repositorio.ts`, `importador-pack.ts`/`importador-catalogo.ts`, migração 012.
+- Dependências: 8.1. Paralelo: independente de 8.3 (só consome o contrato). Verificação do piloto (§2.5 das decisões): levantar se Série A/B/C/D, Copa do Brasil e estaduais exigem lista de inscrição/limites — se sim, a modelagem entra aqui/8.3 antes de concluir.
+- Aceitação: clube sem competição é representável; estádio consultável por id; importação de clubes do piloto sem competição definida. Testes: CRUD por código externo, FK estádio×clube, importação idempotente.
+
+### 8.3 Participações e regras por temporada (consumo real)
+
+- Objetivo: `participacoes` e `regras_*` deixam de ser só estrutura: abertura escreve participações; regras do catálogo viram linhas por temporada (congeladas); serviços leem delas.
+- Escopo: gravar participações (clube×competição×temporada×etapa/grupo) na abertura; materializar regras (desempate/acesso/classificação/premiação) por temporada a partir do catálogo/`etapas_json`; classificação por regras e acessos lendo `regras_*` com fallback legado documentado; `listarIdsDosClubes` e virada passando a ler participações (mantendo `clubes.competicao_id` como atalho de leitura até a 8.2B).
+- Arquivos: `src/data/servico-temporada.ts`, `servico-virada.ts`, `acesso-rebaixamento.ts`, `classificacao-da-temporada.ts`, `importador-catalogo.ts`, repositórios de regras (novos, padrão fábrica).
+- Dependências: 8.1, 8.2A. Aceitação: clube em liga+copa+continental simultâneas com pendências detectadas nas três; regras divergindo do legado produzem efeito observável em teste; reabrir temporada não duplica participação. Testes: integração multi-competição com regras de banco.
+
+### 8.2B Histórico esportivo dos clubes
+
+- Objetivo: completar o histórico — divisão/situação derivadas das participações (temporada a temporada), nunca de campo mutável; `competicao_id` aposentado como fonte de verdade (migração dos dados atuais para participações).
+- Escopo: leitura da divisão vigente = última participação de liga; consulta de histórico por clube (divisões/títulos por temporada); virada escreve participação nova em vez de UPDATE destrutivo.
+- Arquivos: `servico-virada.ts`, `acesso-rebaixamento.ts`, repositórios de clube/participação, (telas só consomem o derivado).
+- Dependências: 8.3 (consome participações reais). Aceitação: após virada, divisão anterior continua consultável; clube sem participação na temporada seguinte aparece sem divisão (não some). Testes: virada com histórico e regressão do acesso/rebaixamento atual.
+
+### 8.4 Abertura de temporadas por formato
+
+- Objetivo: abrir cada competição pelo seu motor — grupos não viram pontos corridos globais, playoffs respeitam etapas, eliminatórias seguem a configuração, especiais não viram round-robin.
+- Escopo: `iniciarTemporada` despacha por `formatoId`/etapas (grupos via `grupos.ts`, playoffs via `playoffs.ts`+chave, suíço via `suico.ts` na geração progressiva); tela lê grupos/playoffs do banco (não reconstituídos por seed).
+- Arquivos: `servico-temporada.ts`, `servico-avanco.ts`, `servico-copa-generica*.ts`, `agrupar-resultados.ts`, `CompeticoesTela.tsx`.
+- Dependências: 8.3. Catálogo ≠ implementado: manter a distinção do catálogo de formatos (64 catalogados; implementado/parcial/pendente por formato, sem promover por documentação).
+- Aceitação: liga de grupos gera só confrontos intra-grupo; híbrido liga+playoffs agenda a fase final; suíço gera rodadas por pareamento; contagens conferidas por formato em teste. Testes: abertura por formato com contagem de partidas/rodadas.
+
+### 8.5 Importador e validador único de packs
+
+- Objetivo: pipeline único — manifesto → estrutura → arquivos → ids → relacionamentos → staging → aplicação segura → relatório (arquivo/linha/campo/motivo). Erro não deixa dado parcial; reproduzível e sem duplicações.
+- Escopo: reutilizar `packSchema`, `analisarCsv`/`montarCatalogoDeDados`, `importarPackNoBanco` e `importarCatalogoNoBanco` como validadores/importadores especializados por entidade sob um orquestrador; staging em memória/tabelas temporárias ou validação completa antes de aplicar + slot limpo (criação) como fronteira transacional atual; registro da versão aplicada.
+- Arquivos: novos em `src/data/` (orquestrador) + `src/core/pack/`, CLIs em `scripts/`.
+- Dependências: 8.1 (contrato). Paralelo: pode evoluir em paralelo a 8.2A/8.3 sobre o contrato fechado. Aceitação: pack inválido no meio não altera o banco (teste); duplicado por código externo detectado; relatório aponta arquivo/linha/campo. Testes: cada estágio + idempotência ponta a ponta.
+
+### 8.6 Mercado e contratos
+
+- Objetivo: fechar as pendências da auditoria — jogador livre ao fim do contrato, renovação, histórico consultável de transferências.
+- Escopo: fluxo de expiração (contrato vencido → livre, fora de elenco/escalação), renovação (novo contrato no mesmo clube sem recriar jogador), listagem de histórico a partir dos contratos inativos (sem nova tabela se bastar).
+- Arquivos: `servico-mercado.ts`, `repositorios/contrato-repositorio.ts`, detalhe do jogador.
+- Dependências: nenhuma de dados (8.1 só para registrar pack); pode andar em paralelo a 8.2A–8.4. Aceitação: livre não aparece em elenco; renovar mantém identidade/histórico; histórico ordenado consultável. Testes: expiração, renovação, transferência seguida de consulta.
+
+### 8.7 Desempenho e carregamento sob demanda
+
+- Objetivo: eliminar os gargalos verificados — sem otimização especulativa.
+- Escopo: cache de escalações/elencos por rodada/temporada no avanço (hoje `jogarRodada` cacheia por rodada; copa genérica relê por partida); caminho rápido sem releitura desnecessária; tela de competições carregando por competição sob demanda (hoje monta todas a cada abertura).
+- Arquivos: `servico-rodada.ts`, `servico-copa-generica.ts`, `servico-avanco.ts`, `App.tsx` (`abrirCompeticoes`).
+- Dependências: 8.3/8.4 para medir no piloto; a instrumentação pode começar antes. Aceitação: avanço do ano do piloto dentro do orçamento do teste de desempenho (baseline: suíte atual); abertura da tela não monta competições não selecionadas. Testes: orçamento de tempo/contagens no teste de integração.
+
+### 8.8 Pack piloto brasileiro
+
+- Objetivo: primeiro pack completo e funcional (país, divisões nacionais profissionais comprovadas, 1ª divisão dos estaduais com fonte, copas nacional/regional aplicáveis, clubes, estádios, elencos gerados, contratos/inscrições) validando o fluxo inteiro até salvar/carregar carreira.
+- Escopo: cadastro em `data/competitions/` + pack gerado a partir do contrato da 8.1; Série D só com a relação completa da CBF (96 clubes/16 grupos); este marco **não** exige o mundo — exige o piloto expansível.
+- Arquivos: `data/competitions/*.csv`, `src/core/pack/paises/brasil.ts`, `src/packs/pack-brasil.json` (regenerado).
+- Dependências: 8.1–8.7 (validação final). Aceitação: importar em slot limpo → abrir temporada → jogar/avançar ano com liga(s)+copa(s) → salvar/carregar coerente; relatório de validação sem erros; divergências de regra viram pendência registrada, nunca chute.
+
+**Sequência e paralelismo:** 8.1 → (8.2A ∥ 8.5-início) → 8.3 → 8.2B → 8.4 → 8.8; 8.6 independente (paralela a qualquer ponto após 8.1); 8.7 mede sobre 8.3/8.4 e fecha no piloto. **Pendências do Marco 6 que bloqueiam o Marco 8:** apenas o cadastro da Série D (3b2 — entra no piloto 8.8, não bloqueia 8.1–8.7); empacotamento (passo 4) e revisão final (passo 5) **não** bloqueiam — seguem como pós-Marco 8. Status honesto por camada: implementado (motores/catálogo), parcial (abertura por formato, regras no banco, Copa genérica) e futuro (contrato/ids externos, estádios, importador único, piloto completo) — nada marcado como concluído por antecipação.
+
 ## Marco 7 — Sistema Mundial de Competições de Futebol ✅ concluído (9 tasks)
 
 **Objetivo:** transformar o sistema atual (liga turno/returno + Copa simplificada) em infraestrutura genérica orientada a dados: competições definidas por configuração (formatos, etapas, grupos, regras, vagas, premiação), executáveis por mecanismos reutilizáveis — sem lógica por campeonato no código. Referência funcional obrigatória: `Documentação/documentacao_competicoes_futebol_profissional.md` (cadastro por confederação, modelo de dados recomendado §8, lacunas §9) e `Documentação/catalogo_formatos_ligas_copas_futebol.md` (15 formatos de liga, 18 de copa, híbridos, playoffs, especiais, regras de disputa §7, modelo §11). Diagnóstico prévio: `Documentação/levantamento-tecnico-projeto.md`. Regras do marco: não inventar regra sem fonte, não eliminar formato documentado, formatos semelhantes preservam diferenças regulamentares, pendências registradas como pendentes (com status de verificação), determinismo por seeds preservado.
