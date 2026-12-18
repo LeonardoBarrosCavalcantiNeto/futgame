@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { CODIGO_CLUBE_REGEX, CODIGO_JOGADOR_REGEX } from "./codigo-externo";
+import { manifestoPackSchema } from "./manifesto-pack";
 
 const nota = z.number().int().min(0).max(99);
 const cor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "a cor deve estar no formato #rrggbb");
@@ -23,6 +25,11 @@ const atributosGoleiro = z.strictObject({
 
 const jogadorSchema = z
   .strictObject({
+    // Código externo estável (8.1a): identidade própria, sem clube/nacionalidade.
+    codigo: z
+      .string()
+      .regex(CODIGO_JOGADOR_REGEX, "o código do jogador deve ter o formato player:<slug>")
+      .optional(),
     nome: z.string().min(1),
     dataNascimento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "use o formato AAAA-MM-DD"),
     nacionalidade: z.string().min(1),
@@ -94,6 +101,11 @@ const paisSchema = z.strictObject({
 });
 
 const clubeSchema = z.strictObject({
+  // Código externo estável (8.1a): `club:<pais>:<slug>`, imune a renomeação.
+  codigo: z
+    .string()
+    .regex(CODIGO_CLUBE_REGEX, "o código do clube deve ter o formato club:<pais>:<slug>")
+    .optional(),
   nome: z.string().min(1),
   sigla: z.string().min(2).max(4),
   corPrimaria: cor,
@@ -106,6 +118,8 @@ const clubeSchema = z.strictObject({
 export const packSchema = z
   .strictObject({
     formato: z.union([z.literal(1), z.literal(2)]),
+    // Manifesto do pack (8.1a): opcional — packs formato 1/2 antigos seguem válidos.
+    manifesto: manifestoPackSchema.optional(),
     nome: z.string().min(1),
     autor: z.string().optional(),
     confederacoes: z.array(confederacaoSchema).optional(),
@@ -123,6 +137,37 @@ export const packSchema = z
           path: ["clubes", i, "competicao"],
         });
       }
+    });
+
+    // Códigos externos são únicos por entidade dentro do pack (contrato 8.1a §4).
+    const codigosDeClube = new Map<string, number>();
+    pack.clubes.forEach((clube, i) => {
+      if (!clube.codigo) return;
+      const repetido = codigosDeClube.get(clube.codigo);
+      if (repetido !== undefined) {
+        ctx.addIssue({
+          code: "custom",
+          message: `código externo "${clube.codigo}" repetido nos clubes ${repetido} e ${i}`,
+          path: ["clubes", i, "codigo"],
+        });
+      } else {
+        codigosDeClube.set(clube.codigo, i);
+      }
+    });
+    const codigosDeJogador = new Set<string>();
+    pack.clubes.forEach((clube, i) => {
+      clube.jogadores.forEach((jogador, j) => {
+        if (!jogador.codigo) return;
+        if (codigosDeJogador.has(jogador.codigo)) {
+          ctx.addIssue({
+            code: "custom",
+            message: `código externo de jogador "${jogador.codigo}" repetido`,
+            path: ["clubes", i, "jogadores", j, "codigo"],
+          });
+        } else {
+          codigosDeJogador.add(jogador.codigo);
+        }
+      });
     });
   });
 

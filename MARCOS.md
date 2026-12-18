@@ -12,7 +12,7 @@ Convenções e estado técnico detalhado: `AGENTS.md`.
 
 ## Modelo e subagentes
 
-- **Modelo principal atual**: Muse Ember 1.1 Free (`opencode/muse-ember-1.1-free`).
+- **Modelo principal atual**: NVIDIA `nvidia/z-ai/glm-5.3-flash` (gratuito) — assumiu em 18/12/2026 na ordem de reserva abaixo, durante o Marco 8 (8.1a).
 - **Substituto designado quando os tokens do Muse Ember acabarem**: **Muse Ember 1.1 Free via OpenRouter** (`openrouter/meta/muse-ember-1.1:free`) — mesmo modelo, custo zero; basta trocar o provedor. Ordem de reserva (revisado em 13/12/2026, considerando também Google/NVIDIA/OpenRouter): 1) OpenRouter `:free`/`meta/muse-ember-1.1:free`; 2) NVIDIA `nvidia/z-ai/glm-5.3-flash` (gratuito); 3) Google `google/gemma-4-31b-it` (gratuito); 4) provedor OpenCode `opencode/subq-savant-1.4-free`. Quem assumir deve reler `MARCOS.md` + `AGENTS.md` antes de continuar e seguir as instruções de trabalho acima, sem mudar modelo por conta própria no meio de um passo.
 - **Subagentes**: `explore` (busca rápida no código), `general` (pesquisa/plano), `revisor` (revisar mudanças sem editar). Ao delegar, passar contexto completo (sessões novas não herdam esta conversa).
 
@@ -100,12 +100,12 @@ Esboços do Leonardo (14/12/2026) adaptados ao que o jogo modela hoje: sem escud
 
 **Circularidade resolvida:** a auditoria achou dependência clube↔participações (divisão do clube depende das participações, que dependem do clube existir). A sequência quebra o ciclo: **8.2A** cadastra a identidade permanente do clube **sem** divisão como propriedade; **8.3** cria o consumo real das participações/regras; **8.2B** deriva divisão/situação esportiva e histórico **das participações** (nunca de campo mutável).
 
-### 8.1 Contrato de dados e identidade externa
+### 8.1 Contrato de dados e identidade externa 🔶 em andamento (8.1a ✅ 18/12/2026; 8.1b migração 011 + 8.1c registro no save pendentes)
 
 - Objetivo: contrato único versionado do pack (formato de arquivos, manifesto, namespaces/ids externos, FKs, obrigatoriedade, compatibilidade) + suporte no banco ao id externo.
 - Escopo: documento do contrato em `Documentação/` (ou `packs/README`), manifesto v1 (id, versão, nome, dependências, checksum), colunas `codigo` únicas em clubes/jogadores (+ competição se o piloto exigir), tabela `packs_aplicados` (pack, versão, data, slot), schema do pack evoluindo sem quebrar formato 1/2.
 - Arquivos: `src/core/pack/schema-pack.ts`, `molde-competicao.ts`, `src/core/modelos/{clube,jogador,competicao}.ts`, migração 011, `data/competitions/README.md`.
-- Dependências: nenhuma. Subtasks: [ ] contrato escrito · [ ] manifesto tipado · [ ] colunas de código + registo de packs aplicados · [ ] convenções (namespace `entidade:pais:slug`, slugs/NFC/minúsculas) · [ ] compatibilidade (formato 1 abre; save antigo migra).
+- Dependências: nenhuma. Subtasks: [x] contrato escrito ✅ (`Documentação/CONTRATO_DE_DADOS_PACK.md`: formatos de entrada, manifesto v1, códigos externos, compatibilidade, verificação de inscrição do piloto) · [x] manifesto tipado ✅ (`src/core/pack/manifesto-pack.ts`: id `pack:<pais>:<slug>`, versão semântica, dependências sem autoreferência/repetição, checksum sha256 opcional — campo opcional no `packSchema`) · [ ] colunas de código + registo de packs aplicados (8.1b, migração 011) · [x] convenções ✅ (`src/core/pack/codigo-externo.ts`: clube `club:<pais>:<slug>`, jogador `player:<slug>` com identidade própria sem clube/país no código, slug NFC/minúsculas; duplicidade de código no mesmo pack vira erro do schema) · [ ] compatibilidade (formato 1 abre ✅ provado por teste; save antigo migra — teste na 8.1b/8.1c).
 - Aceitação: mesmo pack importado 2× não duplica; save nasce registrando pack+versão; suíte verde com banco populado antigo migrado. Testes: migração sobre populado, idempotência por código, pack antigo importando.
 
 ### 8.2A Identidade básica dos clubes

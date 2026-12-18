@@ -141,3 +141,113 @@ describe("packSchema", () => {
     expect(packSchema.safeParse(pack).success).toBe(false);
   });
 });
+
+describe("manifesto do pack (8.1a)", () => {
+  const manifesto = {
+    id: "pack:brasil:padrao",
+    versao: "1.0.0",
+    nome: "Brasil — padrão",
+    dependencias: [],
+  };
+
+  it("aceita pack com manifesto", () => {
+    const pack = Object.assign(criarPack(), { manifesto });
+    expect(packSchema.safeParse(pack).success).toBe(true);
+  });
+
+  it("rejeita manifesto com id fora do formato pack:<pais>:<slug>", () => {
+    const pack = Object.assign(criarPack(), {
+      manifesto: { ...manifesto, id: "brasil" },
+    });
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+
+  it("rejeita versão que não é MAIOR.MENOR.CORRECAO", () => {
+    const pack = Object.assign(criarPack(), {
+      manifesto: { ...manifesto, versao: "1.0" },
+    });
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+
+  it("rejeita pack dependendo de si mesmo", () => {
+    const pack = Object.assign(criarPack(), {
+      manifesto: { ...manifesto, dependencias: [manifesto.id] },
+    });
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+
+  it("rejeita dependência repetida", () => {
+    const pack = Object.assign(criarPack(), {
+      manifesto: {
+        ...manifesto,
+        dependencias: ["pack:argentina:padrao", "pack:argentina:padrao"],
+      },
+    });
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+
+  it("rejeita checksum que não é sha256 hexadecimal", () => {
+    const pack = Object.assign(criarPack(), {
+      manifesto: { ...manifesto, checksum: "abc" },
+    });
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+});
+
+describe("códigos externos no pack (8.1a)", () => {
+  function clubeComCodigo(codigo: string, jogadores: Array<Record<string, unknown>> = []) {
+    const base = criarPack().clubes[0];
+    return { ...base, codigo, jogadores };
+  }
+
+  function jogadorComCodigo(codigo: string) {
+    return { ...criarPack().clubes[0].jogadores[0], codigo };
+  }
+
+  it("aceita pack com código de clube e de jogadores", () => {
+    const pack = {
+      ...criarPack(),
+      clubes: [
+        clubeComCodigo("club:brasil:clube-exemplo", [jogadorComCodigo("player:fulano-da-silva")]),
+      ],
+    };
+    expect(packSchema.safeParse(pack).success).toBe(true);
+  });
+
+  it("rejeita código de clube fora do formato club:<pais>:<slug>", () => {
+    const pack = { ...criarPack(), clubes: [clubeComCodigo("Clube Exemplo")] };
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+
+  it("rejeita código de jogador fora do formato player:<slug>", () => {
+    const pack = {
+      ...criarPack(),
+      clubes: [
+        clubeComCodigo("club:brasil:clube-exemplo", [jogadorComCodigo("club:brasil:fulano")]),
+      ],
+    };
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+
+  it("rejeita código de clube repetido no mesmo pack", () => {
+    const pack = {
+      ...criarPack(),
+      clubes: [
+        clubeComCodigo("club:brasil:clube-exemplo"),
+        clubeComCodigo("club:brasil:clube-exemplo"),
+      ],
+    };
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+
+  it("rejeita código de jogador repetido no mesmo pack", () => {
+    const pack = {
+      ...criarPack(),
+      clubes: [
+        clubeComCodigo("club:brasil:clube-a", [jogadorComCodigo("player:fulano-da-silva")]),
+        clubeComCodigo("club:brasil:clube-b", [jogadorComCodigo("player:fulano-da-silva")]),
+      ],
+    };
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+});
