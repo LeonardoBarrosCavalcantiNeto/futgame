@@ -1,8 +1,35 @@
+import type { Banco } from "./banco";
+import { criarParticipacaoRepositorio } from "./repositorios/participacao-repositorio";
 import type { RepositoriosDaTemporada } from "./servico-temporada";
 import { agendarPrimeiraFaseDaCopa } from "./servico-copa-generica";
 import { configuracaoDaCopaDoAno, ordemDeEntradaDaCopa } from "./servico-copa-generica-config";
 
 export const NOME_DA_COPA = "Copa do Brasil";
+
+/**
+ * Materializa a etapa de mata-mata da copa e registra a participação de cada
+ * clube (8.3): é o que fecha o vínculo multi-competição — o mesmo clube fica
+ * com participação na liga E na copa na mesma temporada. Idempotente por
+ * temporada (a abertura só roda quando a temporada da copa é criada).
+ */
+async function registrarParticipacoesDaCopa(
+  banco: Banco,
+  temporadaId: number,
+  participantesOrdenados: readonly number[],
+): Promise<void> {
+  const etapaId = `mata-mata@${temporadaId}`;
+  await banco.execute(
+    `INSERT OR IGNORE INTO etapas
+       (id, temporada_id, nome, tipo, sequencia, partidas_por_confronto, mando_invertido,
+        quantidade_participantes, pontos_vitoria, pontos_empate, pontos_derrota)
+     VALUES ($1, $2, 'Mata-mata', 'mata-mata', 1, 1, 0, $3, 3, 1, 0)`,
+    [etapaId, temporadaId, participantesOrdenados.length],
+  );
+  const participacoes = criarParticipacaoRepositorio(async () => banco);
+  for (const clubeId of participantesOrdenados) {
+    await participacoes.registrar(clubeId, temporadaId, etapaId);
+  }
+}
 
 /**
  * Abre a Copa do ano (se ainda não existir) sobre o sistema genérico
@@ -40,6 +67,11 @@ export async function abrirCopaDoAno(
   const config = configuracaoDaCopaDoAno(ano, participantesOrdenados.length);
   const temporada = await repositorios.temporadas.criar(copa.id, ano);
   await agendarPrimeiraFaseDaCopa(repositorios, temporada.id, participantesOrdenados, config);
+  await registrarParticipacoesDaCopa(
+    await repositorios.obterBanco(),
+    temporada.id,
+    participantesOrdenados,
+  );
 
   return { competicaoId: copa.id, temporadaId: temporada.id };
 }

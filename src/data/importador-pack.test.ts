@@ -11,6 +11,7 @@ import { criarBancoDeTeste } from "./banco-de-teste";
 import { importarPackNoBanco } from "./importador-pack";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
 import { criarEstadioRepositorio } from "./repositorios/estadio-repositorio";
+import { abrirCopaDoAno } from "./servico-copa";
 
 async function importar() {
   const banco = await criarBancoDeTeste();
@@ -372,5 +373,52 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
       { promovidos_diretos: 4, rebaixados_diretos: 4 },
       { promovidos_diretos: 4, rebaixados_diretos: 0 },
     ]);
+
+    // Copa genérica com participações reais (8.3-4): liga + copa no mesmo ano.
+    const copa = await abrirCopaDoAno(repositorios, 2027, 42);
+    expect(copa).not.toBeNull();
+
+    // Reabrir a copa (idempotente) não duplica participação.
+    await abrirCopaDoAno(repositorios, 2027, 42);
+    const totalParticipacoesComCopa = await contar(
+      banco,
+      "SELECT COUNT(*) AS total FROM participacoes",
+    );
+    expect(totalParticipacoesComCopa).toBe(60 + 40);
+
+    const etapaDaCopa = await banco.select<
+      { id: string; tipo: string; quantidade_participantes: number }[]
+    >("SELECT id, tipo, quantidade_participantes FROM etapas WHERE temporada_id = $1", [
+      copa!.temporadaId,
+    ]);
+    expect(etapaDaCopa).toEqual([
+      { id: `mata-mata@${copa!.temporadaId}`, tipo: "mata-mata", quantidade_participantes: 40 },
+    ]);
+
+    // Vínculo multi-competição: um clube da copa (A ou B) tem participação na liga E na copa.
+    const participacoesDaCopa = await repositorios.participacoes.listarDaTemporada(
+      copa!.temporadaId,
+    );
+    expect(participacoesDaCopa).toHaveLength(40);
+    const primeiroClube = participacoesDaCopa[0]!.clubeId;
+    const temporadaDaLigaDoClube = await banco.select<{ temporada_id: number }[]>(
+      `SELECT DISTINCT p.temporada_id FROM participacoes p
+       JOIN etapas e ON e.id = p.etapa_id
+       JOIN competicoes c ON c.id = (SELECT competicao_id FROM temporadas WHERE id = e.temporada_id)
+       WHERE p.clube_id = $1 AND c.tipo = 'LIGA' LIMIT 1`,
+      [primeiroClube],
+    );
+    const doClube = await repositorios.participacoes.listarDoClube(
+      primeiroClube,
+      copa!.temporadaId,
+    );
+    expect(doClube).toHaveLength(1);
+    expect(doClube[0]?.etapaId).toBe(`mata-mata@${copa!.temporadaId}`);
+    expect(temporadaDaLigaDoClube.length).toBeGreaterThan(0);
+    const naLiga = await repositorios.participacoes.listarDoClube(
+      primeiroClube,
+      temporadaDaLigaDoClube[0]!.temporada_id,
+    );
+    expect(naLiga).toHaveLength(1);
   });
 });
