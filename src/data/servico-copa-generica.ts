@@ -77,6 +77,24 @@ export async function agendarPrimeiraFaseDaCopa(
 }
 
 /**
+ * Temporada da copa genérica tem a fase 1 gravada pela chave semeada (com
+ * byes): a quantidade de partidas reais da rodada 1 não é potência de dois
+ * de confrontos completos da chave antiga (que gravava 10 confrontos).
+ * Usado para o avanço escolher o caminho novo vs. o legado em saves antigos.
+ */
+export async function ehCopaGenerica(
+  repositorios: RepositoriosDaTemporada,
+  temporadaId: number,
+): Promise<boolean> {
+  const rodada1 = await repositorios.partidas.listarDaRodada(temporadaId, 1);
+  if (rodada1.length === 0) return false;
+  const pares = new Set(
+    rodada1.map((p) => [p.mandanteId, p.visitanteId].sort((a, b) => a - b).join("-")),
+  );
+  return pares.size !== rodada1.length || pares.size % 2 === 1 || pares.size !== 10;
+}
+
+/**
  * Joga uma fase eliminatória em modo rápido (exceto a partida do clube do
  * treinador, que fica agendada para a 2D), decide os vencedores por
  * confronto e agenda a fase seguinte. Devolve os vencedores em ordem de

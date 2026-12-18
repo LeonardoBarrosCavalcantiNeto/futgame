@@ -8,6 +8,8 @@ import type { Competicao } from "../core/modelos/competicao";
 import type { Partida } from "../core/modelos/partida";
 import { jogarRodada, type EscalacaoDoClube, type ResumoDaPartida } from "./servico-rodada";
 import { jogarFaseDaCopa, rodadaDaFase } from "./servico-copa-jogo";
+import { ehCopaGenerica, jogarFaseDaCopaGenerica } from "./servico-copa-generica";
+import { configuracaoDaCopaDoAno, ordemDeEntradaDaCopa } from "./servico-copa-generica-config";
 import { datasDaCopa } from "../core/copa/chaveamento";
 import { mesesEncerradosEntre } from "../core/financas/receitas";
 import { lancarFechamentoMensalDosMesesEncerrados } from "./servico-financas";
@@ -126,8 +128,10 @@ export async function avancar(
   const evento = proximoEvento(calendario, dataAtual);
   if (!evento) throw new Error("A temporada acabou: não há próximo compromisso.");
 
-  // Copa do Brasil: se o avanço cruza uma data da Copa, joga aquela fase em modo rápido
-  // (menos a partida do treinador, que fica agendada). Não mexe no calendário da liga.
+  // Copa: se o avanço cruza uma data da Copa, joga aquela fase em modo rápido
+  // (menos a partida do treinador, que fica agendada). Temporadas abertas pelo
+  // sistema genérico usam o serviço genérico; saves da chave antiga seguem
+  // pelo caminho legado (`servico-copa-jogo`). Não mexe no calendário da liga.
   const ano = calendario.ano;
   const datasCopa = datasDaCopa(ano);
   const copas = (await repositorios.competicoes.listar()).filter((c) => c.tipo === "COPA");
@@ -143,16 +147,44 @@ export async function avancar(
     const pendentes = daCopa.filter(
       (p) => p.status === "AGENDADA" && compararDatas(p.data, evento.data) <= 0,
     );
-    const fasesParaJogar = [...new Set(pendentes.map((p) => rodadaDaFase(p.rodada)))];
-    for (const fase of fasesParaJogar) {
-      await jogarFaseDaCopa(
-        repositorios,
-        repositorios.obterBanco,
-        temporadaCopa.id,
-        fase,
-        clubeId,
-        ano,
+    if (await ehCopaGenerica(repositorios, temporadaCopa.id)) {
+      const ligasOrdenadas = [...temporadas].sort(
+        (a, b) => (a.competicao.nivel ?? 99) - (b.competicao.nivel ?? 99),
       );
+      const clubesPorNivel: number[][] = [];
+      for (const t of ligasOrdenadas) {
+        clubesPorNivel.push(await repositorios.competicoes.listarIdsDosClubes(t.competicao.id));
+      }
+      const participantesOrdenados = ordemDeEntradaDaCopa(clubesPorNivel);
+      const config = configuracaoDaCopaDoAno(ano, participantesOrdenados.length);
+      const indices = [...new Set(pendentes.map((p) => p.rodada - 1))].sort((a, b) => a - b);
+      for (const indice of indices) {
+        await jogarFaseDaCopaGenerica(
+          repositorios,
+          repositorios.obterBanco,
+          escalacaoDoClube,
+          config,
+          {
+            temporadaId: temporadaCopa.id,
+            indiceFase: indice,
+            participantesOrdenados,
+            clubeDoTreinador: clubeId,
+            seedBase: ano,
+          },
+        );
+      }
+    } else {
+      const fasesParaJogar = [...new Set(pendentes.map((p) => rodadaDaFase(p.rodada)))];
+      for (const fase of fasesParaJogar) {
+        await jogarFaseDaCopa(
+          repositorios,
+          repositorios.obterBanco,
+          temporadaCopa.id,
+          fase,
+          clubeId,
+          ano,
+        );
+      }
     }
   }
 
