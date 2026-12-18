@@ -27,6 +27,75 @@ async function idsDosClubes(banco: Banco): Promise<number[]> {
   return linhas.map((linha) => linha.id);
 }
 
+/** Pack mínimo com códigos externos (8.1): 2 clubes, um jogador com código e um sem. */
+function packComCodigos(nomeLiga1: string, nomeLiga2: string): Pack {
+  return {
+    formato: 1,
+    nome: "Pack com Códigos",
+    competicoes: [
+      { nome: nomeLiga1, tipo: "LIGA", nivel: 1 },
+      { nome: nomeLiga2, tipo: "LIGA", nivel: 2 },
+    ],
+    clubes: [
+      {
+        codigo: "club:brasil:clube-a",
+        nome: "Clube A",
+        sigla: "CLA",
+        corPrimaria: "#ff0000",
+        corSecundaria: "#ffffff",
+        reputacao: 60,
+        competicao: nomeLiga1,
+        jogadores: [
+          {
+            codigo: "player:fulano-da-silva",
+            nome: "Fulano da Silva",
+            dataNascimento: "2000-05-10",
+            nacionalidade: "Brasil",
+            posicao: "ATA",
+            pe: "D",
+            potencial: 80,
+            atributos: {
+              ritmo: 70,
+              finalizacao: 75,
+              passe: 60,
+              drible: 65,
+              defesa: 30,
+              fisico: 68,
+            },
+          },
+        ],
+      },
+      {
+        codigo: "club:brasil:clube-b",
+        nome: "Clube B",
+        sigla: "CLB",
+        corPrimaria: "#0000ff",
+        corSecundaria: "#ffffff",
+        reputacao: 55,
+        competicao: nomeLiga2,
+        jogadores: [
+          {
+            nome: "Sem Código",
+            dataNascimento: "1999-01-01",
+            nacionalidade: "Brasil",
+            posicao: "MC",
+            pe: "E",
+            potencial: 70,
+            atributos: {
+              ritmo: 60,
+              finalizacao: 55,
+              passe: 70,
+              drible: 60,
+              defesa: 50,
+              fisico: 65,
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
 describe("importarPackNoBanco com o pack de desenvolvimento", () => {
   it("importa 2 competições, 40 clubes e 800 jogadores com atributos e contratos", async () => {
     const { banco, resumo } = await importar();
@@ -87,69 +156,7 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
 
   it("grava os códigos externos do pack em clubes e jogadores (8.1)", async () => {
     const banco = await criarBancoDeTeste();
-    const pack: Pack = {
-      formato: 1,
-      nome: "Pack com Códigos",
-      competicoes: [{ nome: "Liga Alfa", tipo: "LIGA", nivel: 1 }],
-      clubes: [
-        {
-          codigo: "club:brasil:clube-a",
-          nome: "Clube A",
-          sigla: "CLA",
-          corPrimaria: "#ff0000",
-          corSecundaria: "#ffffff",
-          reputacao: 60,
-          competicao: "Liga Alfa",
-          jogadores: [
-            {
-              codigo: "player:fulano-da-silva",
-              nome: "Fulano da Silva",
-              dataNascimento: "2000-05-10",
-              nacionalidade: "Brasil",
-              posicao: "ATA",
-              pe: "D",
-              potencial: 80,
-              atributos: {
-                ritmo: 70,
-                finalizacao: 75,
-                passe: 60,
-                drible: 65,
-                defesa: 30,
-                fisico: 68,
-              },
-            },
-          ],
-        },
-        {
-          codigo: "club:brasil:clube-b",
-          nome: "Clube B",
-          sigla: "CLB",
-          corPrimaria: "#0000ff",
-          corSecundaria: "#ffffff",
-          reputacao: 55,
-          competicao: "Liga Alfa",
-          jogadores: [
-            {
-              nome: "Sem Código",
-              dataNascimento: "1999-01-01",
-              nacionalidade: "Brasil",
-              posicao: "MC",
-              pe: "E",
-              potencial: 70,
-              atributos: {
-                ritmo: 60,
-                finalizacao: 55,
-                passe: 70,
-                drible: 60,
-                defesa: 50,
-                fisico: 65,
-              },
-            },
-          ],
-        },
-      ],
-    };
-    await importarPackNoBanco(banco, pack);
+    await importarPackNoBanco(banco, packComCodigos("Liga A", "Liga B"));
 
     const clubes = await banco.select<{ nome: string; codigo: string | null }[]>(
       "SELECT nome, codigo FROM clubes ORDER BY id",
@@ -181,6 +188,58 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
       "SELECT COUNT(*) AS total FROM clubes WHERE codigo IS NULL",
     );
     expect(nulos[0]?.total).toBe(40);
+  });
+
+  it("recusa pack com código externo de clube já existente, mesmo com competições novas", async () => {
+    const banco = await criarBancoDeTeste();
+    await importarPackNoBanco(banco, packComCodigos("Liga A", "Liga B"));
+
+    const conflito = packComCodigos("Liga C", "Liga D");
+    await expect(importarPackNoBanco(banco, conflito)).rejects.toThrow(
+      /Códigos externos de clubes já existentes no banco: club:brasil:clube-a/,
+    );
+  });
+
+  it("recusa pack com código externo de jogador já existente", async () => {
+    const banco = await criarBancoDeTeste();
+    await importarPackNoBanco(banco, packComCodigos("Liga A", "Liga B"));
+
+    const conflito = packComCodigos("Liga C", "Liga D");
+    conflito.clubes = conflito.clubes.map((clube, i) => ({
+      ...clube,
+      // Códigos de clube novos (só os de jogador entram em conflito).
+      codigo: i === 0 ? "club:brasil:clube-x" : "club:brasil:clube-y",
+      jogadores: clube.jogadores.map((jogador) => ({
+        ...jogador,
+        codigo: "player:fulano-da-silva",
+      })),
+    }));
+    await expect(importarPackNoBanco(banco, conflito)).rejects.toThrow(
+      /Códigos externos de jogadores já existentes no banco: player:fulano-da-silva/,
+    );
+  });
+
+  it("pack com manifesto registra packs_aplicados na importação (save nasce sabendo o pack)", async () => {
+    const banco = await criarBancoDeTeste();
+    const pack = packComCodigos("Liga A", "Liga B");
+    pack.formato = 2;
+    pack.manifesto = { id: "pack:brasil:padrao", versao: "1.0.0", nome: "Brasil — padrão" };
+    await importarPackNoBanco(banco, pack);
+
+    const registro = await banco.select<{ id: string; versao: string; nome: string }[]>(
+      "SELECT id, versao, nome FROM packs_aplicados",
+    );
+    expect(registro).toEqual([
+      { id: "pack:brasil:padrao", versao: "1.0.0", nome: "Brasil — padrão" },
+    ]);
+  });
+
+  it("pack sem manifesto não registra packs_aplicados", async () => {
+    const { banco } = await importar();
+    const registro = await banco.select<{ total: number }[]>(
+      "SELECT COUNT(*) AS total FROM packs_aplicados",
+    );
+    expect(registro[0]?.total).toBe(0);
   });
 
   it("pack Brasil (formato 2): persiste país/formato/etapas e abre Série C em turno único", async () => {

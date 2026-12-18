@@ -1,8 +1,8 @@
 import { abrirBancoDoSlot, getDb, QUANTIDADE_SLOTS } from "../db";
 import type { InfoSlot, NovoSave, Save } from "../../core/modelos/save";
 
-/** Versão da última migração aplicada (hoje: 003). */
-export const VERSAO_SCHEMA = 3;
+/** Versão da última migração aplicada (hoje: 011). */
+export const VERSAO_SCHEMA = 11;
 
 interface LinhaSave {
   id: number;

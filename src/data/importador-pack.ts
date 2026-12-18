@@ -3,6 +3,7 @@ import { getDb } from "./db";
 import type { Pack } from "../core/pack/schema-pack";
 import { contratoDoJogador } from "../core/pack/contrato-padrao";
 import { orcamentoInicialDoClube } from "../core/mercado/orcamento-clube";
+import { criarPackRepositorio } from "./repositorios/pack-repositorio";
 
 export interface ResumoImportacao {
   competicoes: number;
@@ -12,6 +13,34 @@ export interface ResumoImportacao {
 
 export async function importarPack(pack: Pack): Promise<ResumoImportacao> {
   return importarPackNoBanco(await getDb(), pack);
+}
+
+/**
+ * Recusa códigos externos que já existem no banco: pack só entra na criação de
+ * carreira, e um código repetido (mesmo pack duas vezes ou dois packs em
+ * conflito) é erro explícito, nunca sobrescrita silenciosa (contrato 8.1 §4).
+ * Consulta em lotes para ficar abaixo do limite de variáveis do SQLite.
+ */
+async function recusarCodigosExistentes(
+  db: Banco,
+  tabela: "clubes" | "jogadores",
+  codigos: string[],
+): Promise<void> {
+  for (let inicio = 0; inicio < codigos.length; inicio += 400) {
+    const lote = codigos.slice(inicio, inicio + 400);
+    const marcadores = lote.map((_, i) => `$${i + 1}`).join(",");
+    const existentes = await db.select<{ codigo: string }[]>(
+      `SELECT codigo FROM ${tabela} WHERE codigo IN (${marcadores})`,
+      lote,
+    );
+    if (existentes.length > 0) {
+      const lista = existentes.map((e) => e.codigo).join(", ");
+      throw new Error(
+        `Códigos externos de ${tabela} já existentes no banco: ${lista}. ` +
+          `Atualizar pack sobre carreira existente não é suportado.`,
+      );
+    }
+  }
 }
 
 export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<ResumoImportacao> {
@@ -25,6 +54,16 @@ export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<Resumo
     const lista = existentes.map((e) => e.nome).join(", ");
     throw new Error(`Já existem competições com estes nomes: ${lista}`);
   }
+
+  // Mesmo pack duas vezes (ou dois packs em conflito) recusa por código também.
+  const codigosClube = pack.clubes
+    .map((c) => c.codigo)
+    .filter((codigo): codigo is string => Boolean(codigo));
+  if (codigosClube.length > 0) await recusarCodigosExistentes(db, "clubes", codigosClube);
+  const codigosJogador = pack.clubes
+    .flatMap((c) => c.jogadores.map((j) => j.codigo))
+    .filter((codigo): codigo is string => Boolean(codigo));
+  if (codigosJogador.length > 0) await recusarCodigosExistentes(db, "jogadores", codigosJogador);
 
   // Sistema mundial (formato 2): confederações e países entram antes das
   // competições que os referenciam; packs formato 1 não têm esses blocos.
@@ -129,6 +168,10 @@ export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<Resumo
       totalJogadores++;
     }
   }
+
+  // O pack que gerou o slot fica registrado (manifesto+versão); packs formato
+  // 1/2 antigos, sem manifesto, não registram nada (repositorio ignora).
+  await criarPackRepositorio(async () => db).registrar(pack, new Date().toISOString());
 
   return {
     competicoes: pack.competicoes.length,
