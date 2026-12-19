@@ -58,7 +58,15 @@ import { FinancasTela } from "./ui/financas/FinancasTela";
 import { TEMA } from "./ui/tema";
 import { financaDoJogo, type LancamentoFinanca } from "./data/repositorios/financa-repositorio";
 import { valorDeMercado, salarioSugerido } from "./core/mercado/valor-jogador";
-import { fecharContratacao, valorAtualDoJogador, venderJogador } from "./data/servico-mercado";
+import {
+  contratarJogadorLivre,
+  fecharContratacao,
+  renovarContrato,
+  valorAtualDoJogador,
+  venderJogador,
+} from "./data/servico-mercado";
+import type { EntradaDeHistoricoContrato } from "./data/repositorios/contrato-repositorio";
+import { contratoDoJogo } from "./data/repositorios/contrato-repositorio";
 import { emprestarJogador } from "./data/servico-emprestimo";
 import { janelaDeTransferenciasAberta } from "./core/calendario/calendario-temporada";
 
@@ -80,6 +88,8 @@ function App() {
   const [elenco, setElenco] = useState<GrupoDoElenco[]>([]);
   const [jogadorSelecionado, setJogadorSelecionado] = useState<JogadorDoElenco | null>(null);
   const [mercado, setMercado] = useState<JogadorDoMercado[]>([]);
+  const [livres, setLivres] = useState<JogadorDoMercado[]>([]);
+  const [historico, setHistorico] = useState<EntradaDeHistoricoContrato[]>([]);
   const [lancamentosFinancas, setLancamentosFinancas] = useState<LancamentoFinanca[]>([]);
   const [resumoClassificacao, setResumoClassificacao] = useState<LinhaResumoClassificacao[]>([]);
   const [orcamento, setOrcamento] = useState(0);
@@ -93,6 +103,23 @@ function App() {
   const [slots, setSlots] = useState<InfoSlot[] | null>(null);
   const [criandoNovo, setCriandoNovo] = useState(false);
   const [slotNovo, setSlotNovo] = useState(1);
+
+  // Histórico de vínculos do jogador em detalhe (8.6): contratos inativos, ordenados.
+  useEffect(() => {
+    if (tela !== "detalhe" || !jogadorSelecionado) return;
+    let ativo = true;
+    contratoDoJogo
+      .listarHistoricoDoJogador(jogadorSelecionado.jogador.id)
+      .then((entradas) => {
+        if (ativo) setHistorico(entradas);
+      })
+      .catch(() => {
+        if (ativo) setHistorico([]);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [tela, jogadorSelecionado]);
 
   useEffect(() => {
     let ativo = true;
@@ -526,6 +553,18 @@ function App() {
         }
       }
       setMercado(lista);
+      // Livres do mercado (8.6): custo = salário sugerido; valor de referência
+      // do próprio jogador com reputação neutra (não há clube vendedor).
+      const livresDoBanco = await jogadorRepositorio.listarLivres(banco);
+      setLivres(
+        livresDoBanco.map((jogador) => ({
+          jogador,
+          clubeNome: "Sem clube",
+          clubeId: -1,
+          valor: valorDeMercado(jogador, 50, carreira.save.dataJogo),
+          salarioAtual: 0,
+        })),
+      );
       setTela("mercado");
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
@@ -554,6 +593,55 @@ function App() {
         dataFim: fimContrato,
       });
       await abrirMercado();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  /** Contrata um jogador livre do mercado: sem custo de transferência, só salário. */
+  async function contratarLivre(jogadorId: number) {
+    if (!carreira) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const banco = await getDb();
+      const livre = livres.find((l) => l.jogador.id === jogadorId);
+      if (!livre) throw new Error("Jogador livre não encontrado.");
+      await contratarJogadorLivre(banco, carreira.temporadas, {
+        jogadorId,
+        clubeId: carreira.clubeId,
+        valor: 0,
+        salario: salarioSugerido(livre.valor),
+        dataInicio: carreira.save.dataJogo,
+        dataFim: `${Number(carreira.save.dataJogo.slice(0, 4)) + 2}-12-31`,
+      });
+      await abrirMercado();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  /** Renova o contrato do jogador selecionado no próprio clube (8.6). */
+  async function renovarSelecionado(dados: { salario: number; dataFim: string }) {
+    if (!carreira || !jogadorSelecionado) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const banco = await getDb();
+      await renovarContrato(banco, {
+        jogadorId: jogadorSelecionado.jogador.id,
+        salario: dados.salario,
+        dataFim: dados.dataFim,
+        dataAtual: carreira.save.dataJogo,
+      });
+      setEscalacao(null);
+      setJogadorSelecionado(null);
+      setTela("elenco");
+      await abrirElenco();
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {
@@ -894,6 +982,7 @@ function App() {
         ) : tela === "mercado" ? (
           <MercadoTela
             jogadores={mercado}
+            livres={livres}
             nomeClube={nomeClube}
             nomeTreinador={carreira.save.nomeTreinador}
             dataJogo={carreira.save.dataJogo}
@@ -924,6 +1013,9 @@ function App() {
             onVoltar={() => setTela("principal")}
             onContratar={(jogadorId, valor) => {
               void contratarJogador(jogadorId, valor);
+            }}
+            onContratarLivre={(jogadorId) => {
+              void contratarLivre(jogadorId);
             }}
             onEmprestar={(dados) => {
               void emprestarDoMercado(dados);
@@ -969,6 +1061,10 @@ function App() {
             }}
             onEmprestar={(dados) => {
               void emprestarSelecionado(dados);
+            }}
+            historico={historico}
+            onRenovar={(dados) => {
+              void renovarSelecionado(dados);
             }}
           />
         ) : (

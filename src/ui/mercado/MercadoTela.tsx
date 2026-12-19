@@ -17,6 +17,8 @@ export interface JogadorDoMercado {
 
 interface MercadoTelaProps {
   jogadores: JogadorDoMercado[];
+  /** Jogadores livres (sem contrato ativo, 8.6): custo = salário, sem transferência. */
+  livres: JogadorDoMercado[];
   nomeClube: string;
   nomeTreinador: string;
   podeAvancar: boolean;
@@ -33,6 +35,7 @@ interface MercadoTelaProps {
   erro: string | null;
   onVoltar: () => void;
   onContratar: (jogadorId: number, valor: number) => void;
+  onContratarLivre?: (jogadorId: number) => void;
   onEmprestar?: (dados: {
     jogadorId: number;
     meses: DuracaoEmprestimo;
@@ -48,6 +51,7 @@ interface MercadoTelaProps {
  */
 export function MercadoTela({
   jogadores,
+  livres,
   nomeClube,
   nomeTreinador,
   podeAvancar,
@@ -64,6 +68,7 @@ export function MercadoTela({
   erro,
   onVoltar,
   onContratar,
+  onContratarLivre,
   onEmprestar,
 }: MercadoTelaProps) {
   const [selecionadoId, setSelecionadoId] = useState<number | null>(null);
@@ -381,6 +386,77 @@ export function MercadoTela({
             )}
           </aside>
         </div>
+
+        <section style={estiloCard}>
+          <h2 style={{ fontSize: 18, margin: "12px 14px 8px" }}>🆓 Sem clube (livres)</h2>
+          <p style={{ margin: "0 14px 8px", color: TEMA.textoSecundario, fontSize: 13 }}>
+            Sem custo de transferência — você paga só o salário sugerido.
+          </p>
+          {livres.length === 0 ? (
+            <p style={{ padding: "0 14px 12px", color: TEMA.textoSecundario }}>
+              Nenhum jogador livre no mercado.
+            </p>
+          ) : (
+            <div style={estiloListaRolavel}>
+              {livres.map((item) => (
+                <div
+                  key={item.jogador.id}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 90px 70px 110px 110px",
+                    gap: 8,
+                    alignItems: "center",
+                    padding: "8px 14px",
+                    borderBottom: `1px solid ${TEMA.borda}`,
+                  }}
+                >
+                  <span>
+                    <strong>{item.jogador.nome}</strong>
+                    <span style={{ color: TEMA.textoSecundario, fontSize: 12 }}> · livre</span>
+                  </span>
+                  <span>
+                    <span
+                      style={{
+                        background: TEMA.painelClaro,
+                        borderRadius: 6,
+                        padding: "2px 8px",
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {item.jogador.posicao}
+                    </span>
+                  </span>
+                  <span style={{ textAlign: "right", color: TEMA.destaque, fontWeight: 800 }}>
+                    {calcularOvr(item.jogador)}
+                  </span>
+                  <span style={{ textAlign: "right", fontSize: 13 }}>
+                    {formatarMoeda(salarioSugerido(item.valor))}/mês
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!janelaAberta || ocupado || onContratarLivre === undefined}
+                    onClick={() => onContratarLivre?.(item.jogador.id)}
+                    style={{
+                      ...estiloBotaoDestaque,
+                      fontSize: 13,
+                      padding: "6px 10px",
+                      opacity: !janelaAberta || ocupado ? 0.5 : 1,
+                      cursor: !janelaAberta || ocupado ? "not-allowed" : "pointer",
+                    }}
+                  >
+                    Contratar
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          {!janelaAberta && livres.length > 0 && (
+            <p style={{ margin: "8px 14px 12px", color: TEMA.erro, fontSize: 13 }}>
+              Janela de transferências fechada.
+            </p>
+          )}
+        </section>
 
         <button
           type="button"

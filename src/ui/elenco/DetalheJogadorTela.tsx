@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import type { Jogador } from "../../core/modelos/jogador";
+import type { EntradaDeHistoricoContrato } from "../../data/repositorios/contrato-repositorio";
 import { formatarData } from "../principal/formatacao";
 import { estiloBotaoDestaque, estiloBotaoSecundario, TEMA } from "../tema";
 import { TopoNavegacao } from "../TopoNavegacao";
@@ -32,6 +33,10 @@ interface DetalheJogadorTelaProps {
     opcaoDeCompra: boolean;
     valorOpcao: number | null;
   }) => void;
+  /** Histórico de vínculos do jogador (contratos inativos, 8.6). */
+  historico?: EntradaDeHistoricoContrato[];
+  /** Renova o contrato no próprio clube (salário e novo fim escolhidos na tela). */
+  onRenovar?: (dados: { salario: number; dataFim: string }) => void;
 }
 
 const estiloLinhaRotuloValor: CSSProperties = {
@@ -61,11 +66,30 @@ export function DetalheJogadorTela({
   onVoltar,
   onVender,
   onEmprestar,
+  historico = [],
+  onRenovar,
 }: DetalheJogadorTelaProps) {
   const [confirmandoVenda, setConfirmandoVenda] = useState(false);
   const [emprestimoAberto, setEmprestimoAberto] = useState(false);
   const [meses, setMeses] = useState<6 | 12 | 24>(12);
   const [comOpcao, setComOpcao] = useState(false);
+  const [renovacaoAberta, setRenovacaoAberta] = useState(false);
+  const [novoSalario, setNovoSalario] = useState("");
+  const [novoFim, setNovoFim] = useState("");
+
+  function abrirRenovacao() {
+    const contrato = jogador.contrato;
+    const anoDoFim = contrato ? Number(contrato.dataFim.slice(0, 4)) : Number(dataJogo.slice(0, 4));
+    setNovoSalario(String(contrato?.salario ?? 0));
+    setNovoFim(`${anoDoFim + 2}-06-30`);
+    setRenovacaoAberta(true);
+  }
+
+  const podeRenovar =
+    onRenovar !== undefined &&
+    !ocupado &&
+    /^\d{4}-\d{2}-\d{2}$/.test(novoFim) &&
+    Number(novoSalario) >= 0;
   return (
     <div>
       <TopoNavegacao
@@ -184,6 +208,93 @@ export function DetalheJogadorTela({
           ))}
         </section>
 
+        <section
+          style={{ border: `1px solid ${TEMA.borda}`, borderRadius: 8, background: TEMA.painel }}
+        >
+          <h2 style={{ fontSize: 18, margin: "12px 16px 8px" }}>Histórico de clubes</h2>
+          {historico.length === 0 ? (
+            <p style={{ margin: "0 16px 12px", color: TEMA.textoSecundario }}>
+              Sem vínculos anteriores registrados.
+            </p>
+          ) : (
+            historico.map((entrada, indice) => (
+              <div
+                key={entrada.contratoId}
+                style={{
+                  ...estiloLinhaRotuloValor,
+                  borderBottom: indice === historico.length - 1 ? "none" : undefined,
+                }}
+              >
+                <span>{entrada.clubeNome}</span>
+                <span>
+                  {formatarData(entrada.dataInicio)} — {formatarData(entrada.dataFim)} ·{" "}
+                  {entrada.salario.toLocaleString("pt-BR")}/mês
+                </span>
+              </div>
+            ))
+          )}
+        </section>
+
+        {onRenovar && renovacaoAberta && (
+          <div
+            style={{
+              border: `1px solid ${TEMA.borda}`,
+              borderRadius: 8,
+              background: TEMA.painel,
+              padding: 12,
+              display: "grid",
+              gap: 8,
+            }}
+          >
+            <strong>Renovar contrato</strong>
+            <label style={{ display: "grid", gap: 4, fontSize: 13, color: TEMA.textoSecundario }}>
+              Novo salário (por mês)
+              <input
+                type="number"
+                value={novoSalario}
+                min={0}
+                disabled={ocupado}
+                onChange={(e) => setNovoSalario(e.target.value)}
+                style={{
+                  padding: "8px 10px",
+                  borderRadius: 8,
+                  border: `1px solid ${TEMA.borda}`,
+                  background: TEMA.painelClaro,
+                  color: TEMA.texto,
+                }}
+              />
+            </label>
+            <label style={{ display: "grid", gap: 4, fontSize: 13, color: TEMA.textoSecundario }}>
+              Novo fim de contrato
+              <input
+                type="date"
+                value={novoFim}
+                disabled={ocupado}
+                onChange={(e) => setNovoFim(e.target.value)}
+                style={{
+                  padding: "8px 10px",
+                  borderRadius: 8,
+                  border: `1px solid ${TEMA.borda}`,
+                  background: TEMA.painelClaro,
+                  color: TEMA.texto,
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              disabled={!podeRenovar}
+              onClick={() => onRenovar({ salario: Number(novoSalario), dataFim: novoFim })}
+              style={{
+                ...estiloBotaoDestaque,
+                opacity: podeRenovar ? 1 : 0.5,
+                cursor: podeRenovar ? "pointer" : "not-allowed",
+              }}
+            >
+              Confirmar renovação
+            </button>
+          </div>
+        )}
+
         {onEmprestar && emprestimoAberto && (
           <div
             style={{
@@ -244,6 +355,16 @@ export function DetalheJogadorTela({
         )}
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {onRenovar && !renovacaoAberta && jogador.contrato && (
+            <button
+              type="button"
+              disabled={ocupado}
+              onClick={abrirRenovacao}
+              style={{ ...estiloBotaoSecundario, cursor: ocupado ? "wait" : "pointer" }}
+            >
+              Renovar contrato
+            </button>
+          )}
           {onEmprestar && !emprestimoAberto && (
             <button
               type="button"
