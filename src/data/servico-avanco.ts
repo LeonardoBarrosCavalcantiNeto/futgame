@@ -17,6 +17,7 @@ import { configuracaoDaCopaDoAno, ordemDeEntradaDaCopa } from "./servico-copa-ge
 import { datasDaCopa } from "../core/copa/chaveamento";
 import { mesesEncerradosEntre } from "../core/financas/receitas";
 import { lancarFechamentoMensalDosMesesEncerrados } from "./servico-financas";
+import { expirarContratosVencidos } from "./servico-mercado";
 import {
   quantidadeDeRodadasDoFormato,
   type RepositoriosDaTemporada,
@@ -136,6 +137,11 @@ export async function avancar(
   if (!calendario) throw new Error("Não há temporada em andamento.");
   const evento = proximoEvento(calendario, dataAtual);
   if (!evento) throw new Error("A temporada acabou: não há próximo compromisso.");
+
+  // Fim de contrato (8.6): quem venceu antes do dia do evento fica livre e sai
+  // do elenco antes de qualquer partida do avanço. Contrato que vence NO dia
+  // do evento ainda vale (o jogador joga a partida da data e sai depois).
+  await expirarContratosVencidos(await repositorios.obterBanco(), evento.data);
 
   // Copa: se o avanço cruza uma data da Copa, joga aquela fase em modo rápido
   // (menos a partida do treinador, que fica agendada). Temporadas abertas pelo

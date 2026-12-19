@@ -2,6 +2,8 @@ import {
   janelaDeTransferenciasAberta,
   type CalendarioTemporada,
 } from "../core/calendario/calendario-temporada";
+import { compararDatas } from "../core/calendario/datas";
+import type { Contrato } from "../core/modelos/jogador";
 import { valorDeMercado } from "../core/mercado/valor-jogador";
 import type { Banco } from "./banco";
 import { clubeRepositorio } from "./repositorios/clube-repositorio";
@@ -181,5 +183,135 @@ export async function valorAtualDoJogador(
   return {
     valor: valorDeMercado(jogador, dono?.reputacao ?? 50, dataReferencia),
     clubeId: contrato.clubeId,
+  };
+}
+
+/**
+ * Fim de contrato (8.6): contratos ativos que terminaram antes de `dataJogo`
+ * viram inativos — o jogador fica livre (sai do elenco/escalação, que leem
+ * apenas contratos ativos). Determinístico pela data (sem relógio) e
+ * retry-safe: re-executar no mesmo dia é um não-op. Contrato que vence NO dia
+ * do evento ainda vale — o jogador joga a partida da data e sai depois.
+ */
+export async function expirarContratosVencidos(banco: Banco, dataJogo: string): Promise<number> {
+  const resultado = await banco.execute(
+    "UPDATE contratos SET ativo = 0 WHERE ativo = 1 AND data_fim < $1",
+    [dataJogo],
+  );
+  return resultado.rowsAffected;
+}
+
+/**
+ * Renovação (8.6): novo contrato no MESMO clube, sem recriar o jogador — a
+ * identidade e o histórico se mantêm (o contrato antigo fica inativo como
+ * histórico). A renovação estende: o novo fim precisa passar do atual, e o
+ * salário novo vale de imediato (data de início = hoje). Fora de janela não
+ * é exigido: renovação não é transferência.
+ */
+export async function renovarContrato(
+  banco: Banco,
+  dados: { jogadorId: number; salario: number; dataFim: string; dataAtual: string },
+): Promise<Contrato> {
+  if (dados.salario < 0) throw new Error("O salário não pode ser negativo.");
+  const contratos = criarContratoRepositorio(async () => banco);
+  const atual = await contratos.buscarAtivoDoJogador(dados.jogadorId);
+  if (!atual) {
+    throw new Error("O jogador está livre: não há contrato para renovar.");
+  }
+  if (compararDatas(dados.dataFim, atual.dataFim) <= 0) {
+    throw new Error(`A renovação precisa estender o contrato além de ${atual.dataFim}.`);
+  }
+  const contratoId = await contratos.criarContrato(
+    dados.jogadorId,
+    atual.clubeId,
+    dados.salario,
+    dados.dataAtual,
+    dados.dataFim,
+  );
+  return {
+    id: contratoId,
+    clubeId: atual.clubeId,
+    salario: dados.salario,
+    dataInicio: dados.dataAtual,
+    dataFim: dados.dataFim,
+  };
+}
+
+export interface ResultadoContratacaoLivre {
+  jogadorId: number;
+  clubeId: number;
+  valor: number;
+  salario: number;
+  contratoId: number;
+}
+
+/**
+ * Contratação de jogador livre (8.6): sem vendedor — débito e lançamento de
+ * finanças só no comprador. Valida janela e orçamento como a transferência;
+ * o jogador precisa estar livre (sem contrato ativo).
+ */
+export async function contratarJogadorLivre(
+  banco: Banco,
+  temporadas: readonly TemporadaIniciada[],
+  dados: {
+    jogadorId: number;
+    clubeId: number;
+    valor: number;
+    salario: number;
+    dataInicio: string;
+    dataFim: string;
+  },
+): Promise<ResultadoContratacaoLivre> {
+  const calendario = temporadas[0]?.calendario as CalendarioTemporada | undefined;
+  if (!calendario) throw new Error("Não há temporada em andamento para contratar.");
+  if (!janelaDeTransferenciasAberta(calendario, dados.dataInicio)) {
+    throw new Error(`A janela de transferências está fechada em ${dados.dataInicio}.`);
+  }
+  if (dados.valor < 0 || dados.salario < 0) {
+    throw new Error("Valor e salário não podem ser negativos.");
+  }
+
+  const comprador = await clubeRepositorio.buscarPorId(dados.clubeId, banco);
+  if (!comprador) throw new Error("Clube comprador não encontrado.");
+  if (comprador.orcamentoTransferencias < dados.valor) {
+    throw new Error(
+      `Orçamento insuficiente: ${comprador.nome} tem ${comprador.orcamentoTransferencias}, precisa de ${dados.valor}.`,
+    );
+  }
+
+  const contratos = criarContratoRepositorio(async () => banco);
+  const ativo = await contratos.buscarAtivoDoJogador(dados.jogadorId);
+  if (ativo) {
+    throw new Error(
+      "O jogador tem contrato ativo: use a transferência, não a contratação de livre.",
+    );
+  }
+
+  const contratoId = await contratos.criarContrato(
+    dados.jogadorId,
+    dados.clubeId,
+    dados.salario,
+    dados.dataInicio,
+    dados.dataFim,
+  );
+
+  await clubeRepositorio.debitarOrcamento(dados.clubeId, dados.valor, banco);
+  await banco.execute(
+    `INSERT INTO financas (clube_id, data, tipo, categoria, valor, descricao)
+     VALUES ($1, $2, 'DESPESA', 'TRANSFERENCIA', $3, $4)`,
+    [
+      dados.clubeId,
+      dados.dataInicio,
+      dados.valor,
+      `Contratação livre do jogador ${dados.jogadorId} por ${dados.valor}`,
+    ],
+  );
+
+  return {
+    jogadorId: dados.jogadorId,
+    clubeId: dados.clubeId,
+    valor: dados.valor,
+    salario: dados.salario,
+    contratoId,
   };
 }

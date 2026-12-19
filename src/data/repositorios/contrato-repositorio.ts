@@ -21,6 +21,17 @@ function paraContrato(linha: LinhaContrato): Contrato {
   };
 }
 
+/** Uma passagem do jogador por um clube (contrato inativo), para o histórico (8.6). */
+export interface EntradaDeHistoricoContrato {
+  contratoId: number;
+  jogadorId: number;
+  clubeId: number;
+  clubeNome: string;
+  salario: number;
+  dataInicio: string;
+  dataFim: string;
+}
+
 /** Repositório de contratos (um ativo por jogador). */
 export function criarContratoRepositorio(obterBanco: () => Promise<Banco>) {
   async function buscarAtivoDoJogador(jogadorId: number): Promise<Contrato | null> {
@@ -72,7 +83,34 @@ export function criarContratoRepositorio(obterBanco: () => Promise<Banco>) {
     ]);
   }
 
-  return { buscarAtivoDoJogador, listarAtivosDoClube, criarContrato, encerrarContrato };
+  /**
+   * Histórico de vínculos do jogador a partir dos contratos inativos (8.6):
+   * cada contrato antigo é uma passagem por um clube, ordenada por data.
+   * Sem tabela nova — os contratos inativos JÁ são o histórico.
+   */
+  async function listarHistoricoDoJogador(
+    jogadorId: number,
+    bancoInjetado?: Banco,
+  ): Promise<EntradaDeHistoricoContrato[]> {
+    const banco = bancoInjetado ?? (await obterBanco());
+    return banco.select<EntradaDeHistoricoContrato[]>(
+      `SELECT c.id AS contratoId, c.jogador_id AS jogadorId, c.clube_id AS clubeId,
+              cl.nome AS clubeNome, c.salario, c.data_inicio AS dataInicio, c.data_fim AS dataFim
+       FROM contratos c
+       JOIN clubes cl ON cl.id = c.clube_id
+       WHERE c.jogador_id = $1 AND c.ativo = 0
+       ORDER BY c.data_inicio, c.id`,
+      [jogadorId],
+    );
+  }
+
+  return {
+    buscarAtivoDoJogador,
+    listarAtivosDoClube,
+    criarContrato,
+    encerrarContrato,
+    listarHistoricoDoJogador,
+  };
 }
 
 export type ContratoRepositorio = ReturnType<typeof criarContratoRepositorio>;

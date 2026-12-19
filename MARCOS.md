@@ -146,10 +146,10 @@ Esboços do Leonardo (14/12/2026) adaptados ao que o jogo modela hoje: sem escud
 - Arquivos: novos em `src/data/` (orquestrador) + `src/core/pack/`, CLIs em `scripts/`.
 - Dependências: 8.1 (contrato). Paralelo: pode evoluir em paralelo a 8.2A/8.3 sobre o contrato fechado. Aceitação: pack inválido no meio não altera o banco (teste); duplicado por código externo detectado; relatório aponta arquivo/linha/campo. Testes: cada estágio + idempotência ponta a ponta.
 
-### 8.6 Mercado e contratos
+### 8.6 Mercado e contratos 🔶 em andamento (8.6-1 ✅ 18/12/2026 — expiração/renovação/livres/histórico nos dados; falta UI no detalhe do jogador e mercado de livres)
 
 - Objetivo: fechar as pendências da auditoria — jogador livre ao fim do contrato, renovação, histórico consultável de transferências.
-- Escopo: fluxo de expiração (contrato vencido → livre, fora de elenco/escalação), renovação (novo contrato no mesmo clube sem recriar jogador), listagem de histórico a partir dos contratos inativos (sem nova tabela se bastar).
+- Escopo: fluxo de expiração (contrato vencido → livre, fora de elenco/escalação), renovação (novo contrato no mesmo clube sem recriar jogador), listagem de histórico a partir dos contratos inativos (sem nova tabela se bastar). **8.6-1 ✅ (`expirarContratosVencidos` — UPDATE determinístico pela data, retry-safe, contrato que vence NO dia do evento ainda vale; gancho no `avancar` antes das partidas; `renovarContrato` — exige estender além do fim atual, salário novo vale de imediato, sem janela (renovação não é transferência), mantém identidade; `contratarJogadorLivre` — valida janela/orçamento como transferência, sem vendedor (débito/finança só no comprador), recusa jogador com contrato ativo; `jogadorRepositorio.listarLivres`/`buscarPorId` (contrato opcional — livres voltam com contrato null); `contratos.listarHistoricoDoJogador` a partir dos contratos inativos, ordenado, com nome do clube; testes: fronteira do dia do fim, idempotência, renovação com histórico, erros de livre/janela/saldo).** Falta: 8.6-2 UI (detalhe do jogador com situação/histórico e botão renovar; mercado listando livres).
 - Arquivos: `servico-mercado.ts`, `repositorios/contrato-repositorio.ts`, detalhe do jogador.
 - Dependências: nenhuma de dados (8.1 só para registrar pack); pode andar em paralelo a 8.2A–8.4. Aceitação: livre não aparece em elenco; renovar mantém identidade/histórico; histórico ordenado consultável. Testes: expiração, renovação, transferência seguida de consulta.
 

@@ -1,6 +1,6 @@
 import type { Banco } from "../banco";
 import { getDb } from "../db";
-import type { Jogador, Pe, Posicao } from "../../core/modelos/jogador";
+import type { Contrato, Jogador, Pe, Posicao } from "../../core/modelos/jogador";
 
 interface LinhaJogador {
   id: number;
@@ -23,11 +23,11 @@ interface LinhaJogador {
   reflexos: number | null;
   velocidade_gol: number | null;
   posicionamento: number | null;
-  contrato_id: number;
-  clube_id: number;
-  salario: number;
-  data_inicio: string;
-  data_fim: string;
+  contrato_id: number | null;
+  clube_id: number | null;
+  salario: number | null;
+  data_inicio: string | null;
+  data_fim: string | null;
 }
 
 function exigir(valor: number | null, campo: string, linha: LinhaJogador): number {
@@ -35,6 +35,26 @@ function exigir(valor: number | null, campo: string, linha: LinhaJogador): numbe
     throw new Error(`Jogador ${linha.id} (${linha.nome}) sem o atributo "${campo}".`);
   }
   return valor;
+}
+
+/** Contrato ativo da linha; nulo para jogadores livres (sem contrato ativo). */
+function contratoDaLinha(linha: LinhaJogador): Contrato | null {
+  if (
+    linha.contrato_id === null ||
+    linha.clube_id === null ||
+    linha.salario === null ||
+    linha.data_inicio === null ||
+    linha.data_fim === null
+  ) {
+    return null;
+  }
+  return {
+    id: linha.contrato_id,
+    clubeId: linha.clube_id,
+    salario: linha.salario,
+    dataInicio: linha.data_inicio,
+    dataFim: linha.data_fim,
+  };
 }
 
 function paraJogador(linha: LinhaJogador): Jogador {
@@ -46,13 +66,7 @@ function paraJogador(linha: LinhaJogador): Jogador {
     pe: linha.pe,
     potencial: linha.potencial,
     codigo: linha.codigo,
-    contrato: {
-      id: linha.contrato_id,
-      clubeId: linha.clube_id,
-      salario: linha.salario,
-      dataInicio: linha.data_inicio,
-      dataFim: linha.data_fim,
-    },
+    contrato: contratoDaLinha(linha),
   };
 
   if (linha.posicao === "GOL") {
@@ -84,19 +98,26 @@ function paraJogador(linha: LinhaJogador): Jogador {
   };
 }
 
-const COLUNAS_JOGADOR = `SELECT j.id, j.nome, j.data_nascimento, j.nacionalidade, j.posicao, j.pe, j.potencial, j.codigo,
-       a.ritmo, a.finalizacao, a.passe, a.drible, a.defesa, a.fisico,
-       a.elasticidade, a.manejo, a.chute, a.reflexos, a.velocidade_gol, a.posicionamento,
-       c.id AS contrato_id, c.clube_id, c.salario, c.data_inicio, c.data_fim
-     FROM contratos c
+const COLUNAS_JOGADOR = `j.id, j.nome, j.data_nascimento, j.nacionalidade, j.posicao, j.pe, j.potencial, j.codigo,
+      a.ritmo, a.finalizacao, a.passe, a.drible, a.defesa, a.fisico,
+      a.elasticidade, a.manejo, a.chute, a.reflexos, a.velocidade_gol, a.posicionamento,
+      c.id AS contrato_id, c.clube_id, c.salario, c.data_inicio, c.data_fim`;
+
+const DE_CONTRATO_ATIVO = `FROM contratos c
      JOIN jogadores j ON j.id = c.jogador_id
      JOIN atributos_jogador a ON a.jogador_id = j.id`;
+
+/** Jogador com contrato OPCIONAL (LEFT JOIN): cobre os livres (8.6). */
+const DE_CONTRATO_OPCIONAL = `FROM jogadores j
+     JOIN atributos_jogador a ON a.jogador_id = j.id
+     LEFT JOIN contratos c ON c.jogador_id = j.id AND c.ativo = 1`;
 
 export const jogadorRepositorio = {
   async listarPorClube(clubeId: number, banco?: Banco): Promise<Jogador[]> {
     const db = banco ?? (await getDb());
     const linhas = await db.select<LinhaJogador[]>(
-      `${COLUNAS_JOGADOR}
+      `SELECT ${COLUNAS_JOGADOR}
+       ${DE_CONTRATO_ATIVO}
        WHERE c.clube_id = $1 AND c.ativo = 1
        ORDER BY j.nome`,
       [clubeId],
@@ -108,11 +129,36 @@ export const jogadorRepositorio = {
   async buscarPorCodigo(codigo: string, banco?: Banco): Promise<Jogador | null> {
     const db = banco ?? (await getDb());
     const linhas = await db.select<LinhaJogador[]>(
-      `${COLUNAS_JOGADOR}
+      `SELECT ${COLUNAS_JOGADOR}
+       ${DE_CONTRATO_ATIVO}
        WHERE j.codigo = $1 AND c.ativo = 1
        ORDER BY j.nome`,
       [codigo],
     );
     return linhas[0] ? paraJogador(linhas[0]) : null;
+  },
+
+  /** Busca por id com contrato opcional; jogador livre volta com contrato null. */
+  async buscarPorId(jogadorId: number, banco?: Banco): Promise<Jogador | null> {
+    const db = banco ?? (await getDb());
+    const linhas = await db.select<LinhaJogador[]>(
+      `SELECT ${COLUNAS_JOGADOR}
+       ${DE_CONTRATO_OPCIONAL}
+       WHERE j.id = $1`,
+      [jogadorId],
+    );
+    return linhas[0] ? paraJogador(linhas[0]) : null;
+  },
+
+  /** Jogadores livres (8.6): sem contrato ativo — fora de elenco/escalação. */
+  async listarLivres(banco?: Banco): Promise<Jogador[]> {
+    const db = banco ?? (await getDb());
+    const linhas = await db.select<LinhaJogador[]>(
+      `SELECT ${COLUNAS_JOGADOR}
+       ${DE_CONTRATO_OPCIONAL}
+       WHERE c.id IS NULL
+       ORDER BY j.nome`,
+    );
+    return linhas.map(paraJogador);
   },
 };
