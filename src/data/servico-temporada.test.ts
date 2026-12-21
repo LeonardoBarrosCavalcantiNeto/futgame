@@ -168,6 +168,82 @@ describe("iniciarTemporada", () => {
     await expect(iniciarTemporada(repositorios, 2027, 1)).rejects.toThrow(/não declara grupos/);
   });
 
+  it("liga com playoffs reserva as rodadas eliminatórias, mas só agenda a regular na abertura (8.4-2)", async () => {
+    const moldePlayoffs: MoldePais = {
+      id: "ligaplayoffs",
+      nomeDoPack: "Liga Playoffs",
+      divisoes: [
+        {
+          nome: "Liga Playoffs",
+          clubes: 12,
+          formato: "playoffs",
+          reputacaoTopo: 80,
+          reputacaoBase: 60,
+          sobem: 0,
+          descem: 0,
+          classificadosPlayoffs: 4,
+        },
+      ],
+      clubesPorDivisao: [
+        Array.from({ length: 12 }, (_, i) => [
+          `Clube P ${i + 1}`,
+          `P${i + 1}`.padStart(3, "0").slice(0, 4),
+          "#3366cc",
+          "#ffffff",
+        ]) as DadosClube[],
+      ],
+    };
+    const banco = await criarBancoDeTeste();
+    await importarPackNoBanco(banco, gerarPackDePais(moldePlayoffs, 5));
+    const repositorios = criarRepositoriosDaTemporada(async () => banco);
+
+    const [iniciada] = await iniciarTemporada(repositorios, 2027, 42);
+    if (!iniciada) throw new Error("Temporada não criada.");
+
+    // Regular: 22 rodadas (12 clubes, turno e returno) + 2 fases de playoffs.
+    expect(iniciada.calendario.datasDasRodadas).toHaveLength(24);
+    const partidas = await repositorios.partidas.listarDaTemporada(iniciada.temporada.id);
+    expect(partidas).toHaveLength(132);
+    expect(partidas.every((p) => p.rodada <= 22)).toBe(true);
+    expect(iniciada.calendario.datasDasRodadas[22]).toBeDefined();
+  });
+
+  it("playoffs com ida e volta são erro explícito na abertura (8.4-2)", async () => {
+    const banco = await criarBancoDeTeste();
+    const pack = gerarPackDesenvolvimento(1);
+    pack.formato = 2;
+    pack.competicoes[0]!.etapas = [
+      {
+        id: "regular",
+        nome: "Fase regular",
+        tipo: "liga",
+        sequencia: 1,
+        partidasPorConfronto: 2,
+        mandoInvertido: true,
+        quantidadeParticipantes: 20,
+        pontosVitoria: 3,
+        pontosEmpate: 1,
+        pontosDerrota: 0,
+      },
+      {
+        id: "playoffs",
+        nome: "Playoffs",
+        tipo: "playoff",
+        sequencia: 2,
+        partidasPorConfronto: 2,
+        mandoInvertido: false,
+        quantidadeParticipantes: 4,
+        pontosVitoria: 3,
+        pontosEmpate: 1,
+        pontosDerrota: 0,
+      },
+    ];
+    await importarPackNoBanco(banco, pack);
+    const repositorios = criarRepositoriosDaTemporada(async () => banco);
+
+    await expect(iniciarTemporada(repositorios, 2027, 1)).rejects.toThrow(/jogo único/);
+  });
+
   it("recusa iniciar a mesma temporada duas vezes, sem criar nada novo", async () => {
     const repositorios = await prepararBanco();
     const [primeira] = await iniciarTemporada(repositorios, 2027, 1);

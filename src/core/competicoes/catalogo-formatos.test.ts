@@ -34,12 +34,13 @@ describe("catálogo de formatos (task 7.2)", () => {
     ).toThrow(/justificativa/);
   });
 
-  it("turno/returno e os dois formatos de liga em grupos estão implementados; o resto declara o porquê", () => {
+  it("turno/returno, os dois formatos de liga em grupos e liga+playoffs estão implementados; o resto declara o porquê", () => {
     const implementados = CATALOGO_DE_FORMATOS.filter((f) => f.status === "implementado");
     expect(implementados.map((f) => f.id)).toEqual([
       "liga-turno-returno",
       "liga-turno-unico-grupos",
       "liga-grupos-turno-returno",
+      "hibrido-liga-playoffs",
     ]);
     for (const formato of CATALOGO_DE_FORMATOS) {
       if (formato.status !== "implementado") {

@@ -4,7 +4,12 @@ import { classificacaoDaTemporada } from "./classificacao-da-temporada";
 import type { Banco } from "./banco";
 import { atualizarDesenvolvimentoDaTemporada } from "./desenvolvimento";
 import type { RepositoriosDaTemporada, TemporadaIniciada } from "./servico-temporada";
-import { iniciarTemporada, quantidadeDeRodadasDoFormato } from "./servico-temporada";
+import {
+  configuracaoDePlayoffs,
+  iniciarTemporada,
+  quantidadeDeRodadasDoFormato,
+  totalRodadasDeclaradas,
+} from "./servico-temporada";
 import { abrirCopaDoAno } from "./servico-copa";
 import { premiacaoDeLiga } from "../core/financas/receitas";
 import { lancarPremiacao } from "./servico-financas";
@@ -77,9 +82,10 @@ export async function virarTemporada(
       );
       entrada.calendario = criarCalendarioDaTemporada(
         anoNovo,
-        rodadasPersistidas > 0
-          ? rodadasPersistidas
-          : quantidadeDeRodadasDoFormato(clubes.length, entrada.competicao.formatoId),
+        totalRodadasDeclaradas(entrada.competicao, clubes.length) ??
+          (rodadasPersistidas > 0
+            ? rodadasPersistidas
+            : quantidadeDeRodadasDoFormato(clubes.length, entrada.competicao.formatoId)),
       );
     }
     await abrirCopaDoAno(repositorios, anoNovo, seed);
@@ -96,11 +102,16 @@ export async function virarTemporada(
     classificacao: Awaited<ReturnType<typeof classificacaoDaTemporada>>;
   }[] = [];
   for (const { competicao, temporada } of porNivel) {
+    // Com playoffs (8.4-2) o acesso/premiação lê a tabela da fase regular —
+    // resultados eliminatórios não entram na classificação.
+    const clubes = await clubeIdsDaTemporada(repositorios, competicao.id, temporada.id);
+    const playoffs = configuracaoDePlayoffs(competicao, clubes.length);
     const classificacao = await classificacaoDaTemporada(
       repositorios.competicoes,
       repositorios.partidas,
       competicao.id,
       temporada.id,
+      playoffs?.rodadasRegular,
     );
     classificacoes.push({ competicao, classificacao });
   }

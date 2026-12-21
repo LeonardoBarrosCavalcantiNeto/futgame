@@ -225,6 +225,24 @@ export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
               }
             : {}),
         },
+        // Playoffs (8.4-2): etapa eliminatória declarada após a fase regular.
+        // Jogo único nesta etapa — ida e volta nos playoffs fica para depois.
+        ...(divisao.formato === "playoffs"
+          ? [
+              {
+                id: "playoffs",
+                nome: "Playoffs",
+                tipo: "playoff" as const,
+                sequencia: 2,
+                partidasPorConfronto: 1 as const,
+                mandoInvertido: false,
+                quantidadeParticipantes: divisao.classificadosPlayoffs ?? 0,
+                pontosVitoria: 3,
+                pontosEmpate: 1,
+                pontosDerrota: 0,
+              },
+            ]
+          : []),
       ],
     })),
     clubes,

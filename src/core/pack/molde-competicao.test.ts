@@ -102,6 +102,37 @@ describe("molde de competição", () => {
     expect(packSchema.safeParse(pack).success).toBe(true);
   });
 
+  it("divisão de playoffs emite a etapa eliminatória após a regular (8.4-2)", () => {
+    const pack = gerarPackDePais(
+      {
+        id: "playoffs",
+        nomeDoPack: "Playoffs",
+        divisoes: [
+          divisao({
+            nome: "Liga Playoffs",
+            clubes: 12,
+            formato: "playoffs",
+            classificadosPlayoffs: 4,
+          }),
+        ],
+        clubesPorDivisao: [clubesFicticios("P", 12)],
+      },
+      3,
+    );
+    const competicao = pack.competicoes[0];
+    expect(competicao?.formatoId).toBe("hibrido-liga-playoffs");
+    expect(competicao?.etapas).toHaveLength(2);
+    expect(competicao?.etapas?.[0]).toMatchObject({ id: "regular", tipo: "liga", sequencia: 1 });
+    expect(competicao?.etapas?.[1]).toMatchObject({
+      id: "playoffs",
+      tipo: "playoff",
+      sequencia: 2,
+      partidasPorConfronto: 1,
+      quantidadeParticipantes: 4,
+    });
+    expect(packSchema.safeParse(pack).success).toBe(true);
+  });
+
   it("rejeita acesso/rebaixamento que não fecha entre divisões", () => {
     const molde = moldeValido();
     const quebrado: MoldePais = {

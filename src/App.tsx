@@ -4,6 +4,7 @@ import type { Jogador } from "./core/modelos/jogador";
 import type { Partida } from "./core/modelos/partida";
 import { validarPack } from "./core/pack/validar-pack";
 import { classificacaoDaTemporada } from "./data/classificacao-da-temporada";
+import { configuracaoDePlayoffs } from "./data/servico-temporada";
 import { lesionadosDoClube, suspensosDoClube } from "./data/suspensoes";
 import { fadigaDoElenco } from "./data/fadiga";
 import { moralDoElenco } from "./data/moral";
@@ -333,12 +334,6 @@ function App() {
     try {
       const montadas: LigaParaMostrar[] = [];
       for (const { competicao, temporada } of carreira.temporadas) {
-        const classificacao = await classificacaoDaTemporada(
-          repositoriosDoJogo.competicoes,
-          repositoriosDoJogo.partidas,
-          competicao.id,
-          temporada.id,
-        );
         const partidas = await repositoriosDoJogo.partidas.listarDaTemporada(temporada.id);
         const artilharia = await artilhariaDaTemporada(
           repositoriosDoJogo.partidas,
@@ -351,6 +346,22 @@ function App() {
           temporada.id,
         );
         const secao = secaoDaCompeticao(competicao.tipo, competicao.formatoId);
+        // Playoffs de liga (8.4-2): a tabela é a da fase regular e a chave são
+        // só as rodadas eliminatórias geradas (rodada > rodadasRegular).
+        const playoffsConfig =
+          secao === "playoffs"
+            ? configuracaoDePlayoffs(
+                competicao,
+                (await repositoriosDoJogo.competicoes.listarIdsDosClubes(competicao.id)).length,
+              )
+            : null;
+        const classificacao = await classificacaoDaTemporada(
+          repositoriosDoJogo.competicoes,
+          repositoriosDoJogo.partidas,
+          competicao.id,
+          temporada.id,
+          playoffsConfig?.rodadasRegular,
+        );
         // Grupos persistidos na abertura (8.4), lidos do banco — nunca
         // reconstituídos por seed. Saves anteriores à abertura por formato
         // (sem grupos gravados) caem no sorteio legado como fallback.
@@ -381,7 +392,14 @@ function App() {
                 )
               : undefined,
           playoffs:
-            secao === "playoffs" ? montarPlayoffsParaMostrar(partidas, nomesDosClubes) : undefined,
+            secao === "playoffs"
+              ? montarPlayoffsParaMostrar(
+                  playoffsConfig
+                    ? partidas.filter((p) => p.rodada > playoffsConfig.rodadasRegular)
+                    : partidas,
+                  nomesDosClubes,
+                )
+              : undefined,
           copa:
             competicao.tipo === "COPA" ? montarChaveDaCopa(partidas, nomesDosClubes) : undefined,
           artilharia: artilharia.map((e) => ({

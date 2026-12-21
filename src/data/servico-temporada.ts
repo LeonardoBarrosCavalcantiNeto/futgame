@@ -4,6 +4,7 @@ import {
   montarPartidasDaTemporada,
   type CalendarioTemporada,
 } from "../core/calendario/calendario-temporada";
+import { quantidadeDeRodadas } from "../core/competicoes/eliminatorias";
 import { gerarRodadasDeGrupos, sortearGrupos } from "../core/competicoes/grupos";
 import { gerarRodadas, type Rodada } from "../core/competicoes/round-robin";
 import { embaralhar } from "../core/embaralhar";
@@ -223,6 +224,69 @@ async function registrarParticipacoes(
   }
 }
 
+export interface ConfiguracaoDePlayoffs {
+  etapa: EtapaDoPack;
+  /** Rodadas da fase regular (1..rodadasRegular); os playoffs vêm depois. */
+  rodadasRegular: number;
+  /** Clubes que disputam os playoffs (quantidadeParticipantes da etapa). */
+  participantes: number;
+  /** Fases eliminatórias até a final (com byes, se não for potência de dois). */
+  totalDeFases: number;
+}
+
+/**
+ * Etapa eliminatória pós-liga declarada no pack (8.4-2), ou null quando a
+ * competição não tem playoffs. Valida a combinação suportada nesta etapa:
+ * fase regular de liga + playoffs em jogo único — grupos+playoffs e
+ * ida/volta são erro explícito, nunca degradação silenciosa.
+ */
+export function configuracaoDePlayoffs(
+  competicao: Competicao,
+  quantidadeDeClubes: number,
+): ConfiguracaoDePlayoffs | null {
+  const etapas = etapasDoPack(competicao);
+  const etapa = etapas.find((e) => e.tipo === "playoff" || e.tipo === "mata-mata");
+  if (!etapa) return null;
+  if (etapas[0]?.tipo === "grupo") {
+    throw new Error(
+      `A combinação grupos + playoffs de ${competicao.nome} ainda não é suportada na abertura (fica para o passo seguinte da 8.4).`,
+    );
+  }
+  if (etapa.partidasPorConfronto !== 1) {
+    throw new Error(
+      `Os playoffs de ${competicao.nome} precisam ser em jogo único nesta etapa (recebeu ${etapa.partidasPorConfronto} partidas por confronto).`,
+    );
+  }
+  if (etapa.quantidadeParticipantes < 2 || etapa.quantidadeParticipantes > quantidadeDeClubes) {
+    throw new Error(
+      `Os playoffs de ${competicao.nome} precisam de 2 a ${quantidadeDeClubes} participantes (a etapa declara ${etapa.quantidadeParticipantes}).`,
+    );
+  }
+  const regular = etapas[0];
+  const turnos =
+    regular?.tipo === "liga" ? regular.partidasPorConfronto : turnosDoFormato(competicao.formatoId);
+  const turno = quantidadeDeClubes % 2 === 0 ? quantidadeDeClubes - 1 : quantidadeDeClubes;
+  return {
+    etapa,
+    rodadasRegular: turno * turnos,
+    participantes: etapa.quantidadeParticipantes,
+    totalDeFases: quantidadeDeRodadas(etapa.quantidadeParticipantes),
+  };
+}
+
+/**
+ * Total de rodadas declaradas (regular + fases dos playoffs) quando a
+ * competição tem playoffs; null nos demais formatos (aí vale a conta por
+ * partidas persistidas dos caminhos existentes).
+ */
+export function totalRodadasDeclaradas(
+  competicao: Competicao,
+  quantidadeDeClubes: number,
+): number | null {
+  const config = configuracaoDePlayoffs(competicao, quantidadeDeClubes);
+  return config ? config.rodadasRegular + config.totalDeFases : null;
+}
+
 /**
  * Plano de rodadas da liga conforme o formato (8.4): a primeira etapa declarada
  * decide — `grupo` sorteia os clubes nos grupos declarados e gera só
@@ -239,15 +303,27 @@ function planoDeRodadas(
   rodadas: Rodada[];
   gruposSorteados: (readonly number[])[] | null;
   etapaRegular: EtapaDoPack | null;
+  /** Rodadas do calendário: regulares + fases dos playoffs, quando declarados. */
+  rodadasTotais: number;
 } {
   const etapas = etapasDoPack(competicao);
   const etapaRegular = etapas[0] ?? null;
   if (etapaRegular?.tipo !== "grupo") {
+    // Playoffs (8.4-2): o calendário reserva as rodadas eliminatórias, mas a
+    // chave só é gerada quando a fase regular acaba (servico-playoffs-liga) —
+    // os participantes dependem da classificação final.
+    const playoffs = configuracaoDePlayoffs(competicao, clubes.length);
     const ordem = embaralhar(clubes, new Aleatorio(seed + competicao.id));
+    const turnos =
+      etapaRegular?.tipo === "liga"
+        ? etapaRegular.partidasPorConfronto
+        : turnosDoFormato(competicao.formatoId);
+    const rodadas = gerarRodadas(ordem, turnos);
     return {
-      rodadas: gerarRodadas(ordem, turnosDoFormato(competicao.formatoId)),
+      rodadas,
       gruposSorteados: null,
       etapaRegular,
+      rodadasTotais: playoffs ? playoffs.rodadasRegular + playoffs.totalDeFases : rodadas.length,
     };
   }
 
@@ -262,16 +338,20 @@ function planoDeRodadas(
       `A etapa de grupos de ${competicao.nome} precisa de 1 ou 2 partidas por confronto (recebeu ${etapaRegular.partidasPorConfronto}).`,
     );
   }
+  // Grupos + playoffs declarados juntos: erro explícito (passo seguinte da 8.4).
+  configuracaoDePlayoffs(competicao, clubes.length);
   const gruposSorteados = sortearGrupos(clubes, declarados.length, seed + competicao.id);
   if (gruposSorteados.some((grupo) => grupo.length < 2)) {
     throw new Error(
       `A competição ${competicao.nome} tem clubes demais para ${declarados.length} grupos de ao menos 2.`,
     );
   }
+  const rodadas = gerarRodadasDeGrupos(gruposSorteados, etapaRegular.partidasPorConfronto);
   return {
-    rodadas: gerarRodadasDeGrupos(gruposSorteados, etapaRegular.partidasPorConfronto),
+    rodadas,
     gruposSorteados,
     etapaRegular,
+    rodadasTotais: rodadas.length,
   };
 }
 
@@ -300,7 +380,9 @@ export async function iniciarTemporada(
   for (const competicao of ligas) {
     const clubes = await competicoes.listarIdsDosClubes(competicao.id);
     const plano = planoDeRodadas(competicao, clubes, seed);
-    const calendario = criarCalendarioDaTemporada(ano, plano.rodadas.length);
+    // Com playoffs o calendário é maior que as rodadas regulares já agendadas:
+    // as eliminatórias são geradas progressivamente (servico-playoffs-liga).
+    const calendario = criarCalendarioDaTemporada(ano, plano.rodadasTotais);
 
     const temporada = await temporadas.criar(competicao.id, ano);
     await materializarEtapas(
@@ -319,7 +401,10 @@ export async function iniciarTemporada(
     );
     await partidas.inserirCalendario(
       temporada.id,
-      montarPartidasDaTemporada(plano.rodadas, calendario),
+      montarPartidasDaTemporada(plano.rodadas, {
+        ...calendario,
+        datasDasRodadas: calendario.datasDasRodadas.slice(0, plano.rodadas.length),
+      }),
     );
     iniciadas.push({ competicao, temporada, calendario });
   }

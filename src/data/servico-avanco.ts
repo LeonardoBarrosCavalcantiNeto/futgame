@@ -18,8 +18,10 @@ import { datasDaCopa } from "../core/copa/chaveamento";
 import { mesesEncerradosEntre } from "../core/financas/receitas";
 import { lancarFechamentoMensalDosMesesEncerrados } from "./servico-financas";
 import { expirarContratosVencidos } from "./servico-mercado";
+import { gerarRodadaSeguinteDosPlayoffs } from "./servico-playoffs-liga";
 import {
   quantidadeDeRodadasDoFormato,
+  totalRodadasDeclaradas,
   type RepositoriosDaTemporada,
   type TemporadaIniciada,
 } from "./servico-temporada";
@@ -53,15 +55,16 @@ export async function carregarTemporadas(
     if (!temporada) throw new Error(`A temporada ${ano} de ${competicao.nome} não foi iniciada.`);
     const persistidas = await partidas.listarDaTemporada(temporada.id);
     const rodadasPersistidas = persistidas.reduce((maior, p) => Math.max(maior, p.rodada), 0);
-    const quantidade = rodadasPersistidas > 0 ? rodadasPersistidas : 0;
+    const quantidadeDeClubes = (await competicoes.listarIdsDosClubes(competicao.id)).length;
+    // Playoffs (8.4-2): as rodadas eliminatórias ainda não existem como
+    // partidas no meio da fase regular, mas as datas já são do calendário.
+    const declaradas = totalRodadasDeclaradas(competicao, quantidadeDeClubes);
     const calendario = criarCalendarioDaTemporada(
       ano,
-      quantidade > 0
-        ? quantidade
-        : quantidadeDeRodadasDoFormato(
-            (await competicoes.listarIdsDosClubes(competicao.id)).length,
-            competicao.formatoId,
-          ),
+      declaradas ??
+        (rodadasPersistidas > 0
+          ? rodadasPersistidas
+          : quantidadeDeRodadasDoFormato(quantidadeDeClubes, competicao.formatoId)),
     );
     carregadas.push({ competicao, temporada, calendario });
   }
@@ -257,13 +260,29 @@ export async function avancar(
   const rodadas: ResultadoDoAvanco["rodadas"] = [];
   let partidaDoTreinador: Partida | null = null;
   if (evento.tipo === "RODADA" && evento.rodada !== undefined) {
-    for (const { competicao, temporada } of temporadas) {
+    for (const entrada of temporadas) {
+      const { competicao, temporada } = entrada;
+      // Playoffs de liga (8.4-2): gera a eliminação pendente antes de jogar
+      // (cobre a fase fechada pela partida 2D do treinador) e tenta de novo
+      // depois da rodada (cobre a fase que esta rodada acabou de fechar).
+      await gerarRodadaSeguinteDosPlayoffs(
+        repositorios,
+        competicao,
+        temporada.id,
+        entrada.calendario,
+      );
       const resumos = await jogarRodada(
         repositorios,
         escalacaoDoClube,
         temporada.id,
         evento.rodada,
         { exceto: clubeId },
+      );
+      await gerarRodadaSeguinteDosPlayoffs(
+        repositorios,
+        competicao,
+        temporada.id,
+        entrada.calendario,
       );
       rodadas.push({ competicao, resumos });
     }
