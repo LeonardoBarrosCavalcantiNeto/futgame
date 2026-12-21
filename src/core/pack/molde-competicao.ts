@@ -214,6 +214,16 @@ export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
           pontosVitoria: 3,
           pontosEmpate: 1,
           pontosDerrota: 0,
+          // Grupos declarados (8.4): a abertura sorteia os clubes nestes grupos
+          // e persiste a atribuição nas participações — nunca round-robin global.
+          ...(divisao.formato === "grupos-mata-mata"
+            ? {
+                grupos: Array.from({ length: divisao.grupos ?? 0 }, (_, i) => ({
+                  id: i < 26 ? String.fromCharCode(97 + i) : `grupo-${i + 1}`,
+                  nome: i < 26 ? `Grupo ${String.fromCharCode(65 + i)}` : `Grupo ${i + 1}`,
+                })),
+              }
+            : {}),
         },
       ],
     })),

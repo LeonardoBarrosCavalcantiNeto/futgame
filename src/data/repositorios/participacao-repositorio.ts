@@ -7,6 +7,13 @@ export interface Participacao {
   grupoId: string | null;
 }
 
+/** Um grupo da temporada com os clubes sorteados nele (8.4: leitura do banco). */
+export interface GrupoDaTemporada {
+  grupoId: string;
+  nome: string;
+  clubes: number[];
+}
+
 /** Uma divisão do clube numa temporada (participação em liga), para o histórico (8.2B). */
 export interface DivisaoHistorica {
   temporadaId: number;
@@ -80,6 +87,34 @@ export function criarParticipacaoRepositorio(obterBanco: () => Promise<Banco>) {
         [temporadaId],
       );
       return linhas.map((linha) => linha.id);
+    },
+
+    /**
+     * Grupos persistidos da temporada (8.4): lidos de `grupos` × `participacoes`,
+     * nunca reconstituídos por seed. Vazio quando a temporada não é de grupos
+     * (ou em saves anteriores à abertura por formato).
+     */
+    async listarGrupos(temporadaId: number, banco?: Banco): Promise<GrupoDaTemporada[]> {
+      const db = banco ?? (await obterBanco());
+      const linhas = await db.select<{ grupoId: string; nome: string; clubeId: number }[]>(
+        `SELECT g.id AS grupoId, g.nome, p.clube_id AS clubeId
+         FROM participacoes p
+         JOIN grupos g ON g.id = p.grupo_id
+         WHERE p.temporada_id = $1 AND p.grupo_id IS NOT NULL
+         ORDER BY g.nome, p.clube_id`,
+        [temporadaId],
+      );
+      const grupos = new Map<string, GrupoDaTemporada>();
+      for (const linha of linhas) {
+        const grupo = grupos.get(linha.grupoId) ?? {
+          grupoId: linha.grupoId,
+          nome: linha.nome,
+          clubes: [],
+        };
+        grupo.clubes.push(linha.clubeId);
+        grupos.set(linha.grupoId, grupo);
+      }
+      return [...grupos.values()];
     },
 
     /**

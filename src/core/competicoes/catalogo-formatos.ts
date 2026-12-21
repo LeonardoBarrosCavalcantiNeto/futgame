@@ -65,7 +65,7 @@ function formato(
 
 const MOTOR_73 = "Motor do mecanismo na task 7.3 (ainda não implementado).";
 const MOTOR_GRUPOS =
-  "Sorteio, rodadas e classificação por grupos prontos em core (grupos.ts); integração ao calendário/serviços na 7.8.";
+  "Sorteio, rodadas e classificação por grupos prontos em core (grupos.ts); a fase de grupos de LIGA abre com o motor na abertura por formato (8.4), mas a fase seguinte (mata-mata/playoffs) e os formatos de copa ainda não estão ligados.";
 const MOTOR_PLAYOFFS =
   "Play-in, chave de playoffs e playoff de vagas prontos em core (playoffs.ts); integração às etapas/serviços na 7.8.";
 const MOTOR_SUICO =
@@ -108,8 +108,7 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "liga",
     ["group_stage"],
     [P.participantes, "grupos", "turnos"],
-    "parcial",
-    MOTOR_GRUPOS,
+    "implementado",
   ),
   formato(
     "liga-grupos-turno-returno",
@@ -117,8 +116,7 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "liga",
     ["group_stage"],
     [P.participantes, "grupos", "turnos"],
-    "parcial",
-    MOTOR_GRUPOS,
+    "implementado",
   ),
   formato(
     "liga-fase-regular-final",

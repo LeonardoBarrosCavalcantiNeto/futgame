@@ -4,6 +4,7 @@ import {
   montarPartidasDaTemporada,
   type CalendarioTemporada,
 } from "../core/calendario/calendario-temporada";
+import { gerarRodadasDeGrupos, sortearGrupos } from "../core/competicoes/grupos";
 import { gerarRodadas, type Rodada } from "../core/competicoes/round-robin";
 import { embaralhar } from "../core/embaralhar";
 import type { Competicao } from "../core/modelos/competicao";
@@ -80,23 +81,43 @@ interface EtapaDoPack {
   grupos?: { id: string; nome: string }[];
 }
 
+/** Etapas declaradas no pack (`etapas_json`); [] sem JSON ou com JSON inválido. */
+function etapasDoPack(competicao: Competicao): EtapaDoPack[] {
+  if (!competicao.etapasJson) return [];
+  try {
+    const etapas = JSON.parse(competicao.etapasJson) as EtapaDoPack[];
+    return [...etapas].sort((a, b) => a.sequencia - b.sequencia);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Identidade (id do pack + nome) do grupo de índice `i` de uma etapa: a
+ * declaração do pack quando existe; senão, Grupo A/B/... gerado.
+ */
+function identidadeDoGrupo(etapa: EtapaDoPack, indice: number): { idPack: string; nome: string } {
+  const declarado = etapa.grupos?.[indice];
+  if (declarado) return { idPack: declarado.id, nome: declarado.nome };
+  return {
+    idPack: indice < 26 ? String.fromCharCode(97 + indice) : `grupo-${indice + 1}`,
+    nome: indice < 26 ? `Grupo ${String.fromCharCode(65 + indice)}` : `Grupo ${indice + 1}`,
+  };
+}
+
 /**
  * Materializa as etapas do pack (formato 2, guardadas em `etapas_json`) como
  * linhas de `etapas`/`grupos` desta temporada, com ids prefixados pela
- * temporada para não colidirem entre anos.
+ * temporada para não colidirem entre anos. Na etapa de grupos sorteada na
+ * abertura (`gruposSorteados`), as linhas de grupo são as do sorteio.
  */
 async function materializarEtapas(
   banco: Banco,
   competicao: Competicao,
   temporadaId: number,
+  gruposSorteados?: readonly (readonly number[])[] | null,
 ): Promise<void> {
-  if (!competicao.etapasJson) return;
-  let etapas: EtapaDoPack[];
-  try {
-    etapas = JSON.parse(competicao.etapasJson) as EtapaDoPack[];
-  } catch {
-    return;
-  }
+  const etapas = etapasDoPack(competicao);
   for (const etapa of etapas) {
     const etapaId = `${etapa.id}@${temporadaId}`;
     await banco.execute(
@@ -118,11 +139,17 @@ async function materializarEtapas(
         etapa.pontosDerrota,
       ],
     );
-    for (const grupo of etapa.grupos ?? []) {
+    const ehEtapaSorteada =
+      etapa.tipo === "grupo" && gruposSorteados !== null && gruposSorteados !== undefined;
+    const quantidadeDeGrupos = ehEtapaSorteada
+      ? gruposSorteados.length
+      : (etapa.grupos?.length ?? 0);
+    for (let indice = 0; indice < quantidadeDeGrupos; indice++) {
+      const identidade = identidadeDoGrupo(etapa, indice);
       await banco.execute("INSERT INTO grupos (id, etapa_id, nome) VALUES ($1, $2, $3)", [
-        `${grupo.id}@${temporadaId}`,
+        `${identidade.idPack}@${temporadaId}`,
         etapaId,
-        grupo.nome,
+        identidade.nome,
       ]);
     }
   }
@@ -156,11 +183,17 @@ async function materializarRegraDeAcesso(
  * a temporada não duplica. Competições sem etapas (packs formato 1, legado)
  * não registram participação: o vínculo segue sendo `clubes.competicao_id`
  * (fallback documentado até a 8.2B).
+ *
+ * Na abertura por grupos (8.4), cada clube é registrado com o `grupo_id`
+ * sorteado — é a atribuição persistida que a tela lê (nunca reconstituída
+ * por seed).
  */
 async function registrarParticipacoes(
   banco: Banco,
   temporadaId: number,
   clubes: readonly number[],
+  gruposSorteados?: readonly (readonly number[])[] | null,
+  etapaRegular?: EtapaDoPack | null,
 ): Promise<void> {
   const etapas = await banco.select<{ id: string; sequencia: number }[]>(
     "SELECT id, sequencia FROM etapas WHERE temporada_id = $1 ORDER BY sequencia",
@@ -169,15 +202,83 @@ async function registrarParticipacoes(
   const regular = etapas[0];
   if (!regular) return;
   const participacoes = criarParticipacaoRepositorio(async () => banco);
+  const grupoDoClube = new Map<number, string | null>();
+  if (gruposSorteados && etapaRegular) {
+    gruposSorteados.forEach((grupo, indice) => {
+      for (const clubeId of grupo) {
+        grupoDoClube.set(
+          clubeId,
+          `${identidadeDoGrupo(etapaRegular, indice).idPack}@${temporadaId}`,
+        );
+      }
+    });
+  }
   for (const clubeId of clubes) {
-    await participacoes.registrar(clubeId, temporadaId, regular.id);
+    await participacoes.registrar(
+      clubeId,
+      temporadaId,
+      regular.id,
+      grupoDoClube.get(clubeId) ?? null,
+    );
   }
 }
 
 /**
+ * Plano de rodadas da liga conforme o formato (8.4): a primeira etapa declarada
+ * decide — `grupo` sorteia os clubes nos grupos declarados e gera só
+ * confrontos intra-grupo (rodadas sincronizadas do motor de grupos); qualquer
+ * outra etapa (ou nenhuma) segue no round-robin global atual. Formato de
+ * grupos sem grupos declarados é erro explícito, nunca degradação silenciosa
+ * para tabela única.
+ */
+function planoDeRodadas(
+  competicao: Competicao,
+  clubes: readonly number[],
+  seed: number,
+): {
+  rodadas: Rodada[];
+  gruposSorteados: (readonly number[])[] | null;
+  etapaRegular: EtapaDoPack | null;
+} {
+  const etapas = etapasDoPack(competicao);
+  const etapaRegular = etapas[0] ?? null;
+  if (etapaRegular?.tipo !== "grupo") {
+    const ordem = embaralhar(clubes, new Aleatorio(seed + competicao.id));
+    return {
+      rodadas: gerarRodadas(ordem, turnosDoFormato(competicao.formatoId)),
+      gruposSorteados: null,
+      etapaRegular,
+    };
+  }
+
+  const declarados = etapaRegular.grupos ?? [];
+  if (declarados.length < 2) {
+    throw new Error(
+      `A competição ${competicao.nome} é de grupos, mas não declara grupos na etapa "${etapaRegular.nome}".`,
+    );
+  }
+  if (![1, 2].includes(etapaRegular.partidasPorConfronto)) {
+    throw new Error(
+      `A etapa de grupos de ${competicao.nome} precisa de 1 ou 2 partidas por confronto (recebeu ${etapaRegular.partidasPorConfronto}).`,
+    );
+  }
+  const gruposSorteados = sortearGrupos(clubes, declarados.length, seed + competicao.id);
+  if (gruposSorteados.some((grupo) => grupo.length < 2)) {
+    throw new Error(
+      `A competição ${competicao.nome} tem clubes demais para ${declarados.length} grupos de ao menos 2.`,
+    );
+  }
+  return {
+    rodadas: gerarRodadasDeGrupos(gruposSorteados, etapaRegular.partidasPorConfronto),
+    gruposSorteados,
+    etapaRegular,
+  };
+}
+
+/**
  * Cria a temporada de cada liga do banco: ordem dos clubes sorteada pela seed, rodadas
- * conforme o formato da competição (turno único ou turno e returno), datas do calendário
- * e as partidas agendadas. Recusa tudo se alguma temporada do ano já existe.
+ * conforme o formato da competição (turno único, turno e returno ou fase de grupos),
+ * datas do calendário e as partidas agendadas. Recusa tudo se alguma temporada do ano já existe.
  */
 export async function iniciarTemporada(
   repositorios: RepositoriosDaTemporada,
@@ -198,15 +299,28 @@ export async function iniciarTemporada(
   const iniciadas: TemporadaIniciada[] = [];
   for (const competicao of ligas) {
     const clubes = await competicoes.listarIdsDosClubes(competicao.id);
-    const ordem = embaralhar(clubes, new Aleatorio(seed + competicao.id));
-    const rodadas: Rodada[] = gerarRodadas(ordem, turnosDoFormato(competicao.formatoId));
-    const calendario = criarCalendarioDaTemporada(ano, rodadas.length);
+    const plano = planoDeRodadas(competicao, clubes, seed);
+    const calendario = criarCalendarioDaTemporada(ano, plano.rodadas.length);
 
     const temporada = await temporadas.criar(competicao.id, ano);
-    await materializarEtapas(await repositorios.obterBanco(), competicao, temporada.id);
+    await materializarEtapas(
+      await repositorios.obterBanco(),
+      competicao,
+      temporada.id,
+      plano.gruposSorteados,
+    );
     await materializarRegraDeAcesso(await repositorios.obterBanco(), competicao, temporada.id);
-    await registrarParticipacoes(await repositorios.obterBanco(), temporada.id, clubes);
-    await partidas.inserirCalendario(temporada.id, montarPartidasDaTemporada(rodadas, calendario));
+    await registrarParticipacoes(
+      await repositorios.obterBanco(),
+      temporada.id,
+      clubes,
+      plano.gruposSorteados,
+      plano.etapaRegular,
+    );
+    await partidas.inserirCalendario(
+      temporada.id,
+      montarPartidasDaTemporada(plano.rodadas, calendario),
+    );
     iniciadas.push({ competicao, temporada, calendario });
   }
   return iniciadas;

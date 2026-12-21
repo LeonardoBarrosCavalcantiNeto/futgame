@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { gerarPackDesenvolvimento } from "../core/pack/gerar-pack";
+import { gerarPackDePais, type MoldePais } from "../core/pack/molde-competicao";
+import type { DadosClube } from "../core/pack/gerar-pack";
 import { criarBancoDeTeste } from "./banco-de-teste";
 import { importarPackNoBanco } from "./importador-pack";
 import {
@@ -82,6 +84,88 @@ describe("iniciarTemporada", () => {
     const tabelaA = await tabelaGravada(primeira, a.temporada.id);
     expect(await tabelaGravada(repetida, b.temporada.id)).toEqual(tabelaA);
     expect(await tabelaGravada(diferente, c.temporada.id)).not.toEqual(tabelaA);
+  });
+
+  it("liga de grupos gera só confrontos intra-grupo e persiste a atribuição (8.4)", async () => {
+    const moldeGrupos: MoldePais = {
+      id: "grupos",
+      nomeDoPack: "Liga de Grupos",
+      divisoes: [
+        {
+          nome: "Liga Grupos",
+          clubes: 16,
+          formato: "grupos-mata-mata",
+          reputacaoTopo: 80,
+          reputacaoBase: 60,
+          sobem: 0,
+          descem: 0,
+          grupos: 4,
+          classificadosPorGrupo: 2,
+        },
+      ],
+      clubesPorDivisao: [
+        Array.from({ length: 16 }, (_, i) => [
+          `Clube G ${i + 1}`,
+          `G${i + 1}`.padStart(3, "0").slice(0, 4),
+          "#3366cc",
+          "#ffffff",
+        ]) as DadosClube[],
+      ],
+    };
+    const banco = await criarBancoDeTeste();
+    await importarPackNoBanco(banco, gerarPackDePais(moldeGrupos, 5));
+    const repositorios = criarRepositoriosDaTemporada(async () => banco);
+
+    const [iniciada] = await iniciarTemporada(repositorios, 2027, 42);
+    if (!iniciada) throw new Error("Temporada não criada.");
+
+    // 4 grupos de 4, ida e volta por grupo: 6 rodadas globais, 48 partidas.
+    expect(iniciada.calendario.datasDasRodadas).toHaveLength(6);
+    const partidas = await repositorios.partidas.listarDaTemporada(iniciada.temporada.id);
+    expect(partidas).toHaveLength(48);
+    expect(await repositorios.partidas.listarDaRodada(iniciada.temporada.id, 6)).toHaveLength(8);
+
+    // Atribuição persistida: 4 grupos nomeados, 4 clubes cada, somando 16.
+    const grupos = await repositorios.participacoes.listarGrupos(iniciada.temporada.id);
+    expect(grupos.map((g) => g.nome)).toEqual(["Grupo A", "Grupo B", "Grupo C", "Grupo D"]);
+    for (const grupo of grupos) expect(grupo.clubes).toHaveLength(4);
+    expect(new Set(grupos.flatMap((g) => g.clubes)).size).toBe(16);
+
+    // Nenhum confronto cruza grupos; cada clube joga 6 partidas (3 rivais × ida/volta).
+    const grupoDoClube = new Map<number, string>();
+    for (const grupo of grupos)
+      for (const clube of grupo.clubes) grupoDoClube.set(clube, grupo.grupoId);
+    for (const partida of partidas) {
+      expect(grupoDoClube.get(partida.mandanteId)).toBe(grupoDoClube.get(partida.visitanteId));
+    }
+    for (const clube of grupoDoClube.keys()) {
+      const jogos = partidas.filter((p) => p.mandanteId === clube || p.visitanteId === clube);
+      expect(jogos).toHaveLength(6);
+    }
+  });
+
+  it("formato de grupos sem grupos declarados é erro explícito na abertura (8.4)", async () => {
+    const banco = await criarBancoDeTeste();
+    const pack = gerarPackDesenvolvimento(1);
+    pack.formato = 2;
+    pack.competicoes[0]!.etapas = [
+      {
+        id: "regular",
+        nome: "Fase regular",
+        tipo: "grupo",
+        sequencia: 1,
+        partidasPorConfronto: 2,
+        mandoInvertido: true,
+        quantidadeParticipantes: 20,
+        pontosVitoria: 3,
+        pontosEmpate: 1,
+        pontosDerrota: 0,
+      },
+    ];
+    await importarPackNoBanco(banco, pack);
+    const repositorios = criarRepositoriosDaTemporada(async () => banco);
+
+    await expect(iniciarTemporada(repositorios, 2027, 1)).rejects.toThrow(/não declara grupos/);
   });
 
   it("recusa iniciar a mesma temporada duas vezes, sem criar nada novo", async () => {

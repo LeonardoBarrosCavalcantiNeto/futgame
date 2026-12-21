@@ -4,7 +4,7 @@ import { classificacaoDaTemporada } from "./classificacao-da-temporada";
 import type { Banco } from "./banco";
 import { atualizarDesenvolvimentoDaTemporada } from "./desenvolvimento";
 import type { RepositoriosDaTemporada, TemporadaIniciada } from "./servico-temporada";
-import { iniciarTemporada } from "./servico-temporada";
+import { iniciarTemporada, quantidadeDeRodadasDoFormato } from "./servico-temporada";
 import { abrirCopaDoAno } from "./servico-copa";
 import { premiacaoDeLiga } from "../core/financas/receitas";
 import { lancarPremiacao } from "./servico-financas";
@@ -66,12 +66,21 @@ export async function virarTemporada(
   }
   if (jaViradas.length === temporadasAtuais.length && jaViradas.length > 0) {
     for (const entrada of jaViradas) {
+      // Rodadas reais persistidas (formatos de grupos têm menos rodadas globais
+      // que a conta de pontos corridos); sem partidas, conta pelo formato.
+      const persistidas = await repositorios.partidas.listarDaTemporada(entrada.temporada.id);
+      const rodadasPersistidas = persistidas.reduce((maior, p) => Math.max(maior, p.rodada), 0);
       const clubes = await clubeIdsDaTemporada(
         repositorios,
         entrada.competicao.id,
         entrada.temporada.id,
       );
-      entrada.calendario = criarCalendarioDaTemporada(anoNovo, (clubes.length - 1) * 2);
+      entrada.calendario = criarCalendarioDaTemporada(
+        anoNovo,
+        rodadasPersistidas > 0
+          ? rodadasPersistidas
+          : quantidadeDeRodadasDoFormato(clubes.length, entrada.competicao.formatoId),
+      );
     }
     await abrirCopaDoAno(repositorios, anoNovo, seed);
     return { anoAnterior, anoNovo, movimentacoes: [], temporadas: jaViradas };

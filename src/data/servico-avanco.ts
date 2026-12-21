@@ -34,22 +34,34 @@ export interface ResultadoDoAvanco {
   partidaDoTreinador: Partida | null;
 }
 
-/** Recarrega as temporadas já criadas do ano (o calendário é refeito a partir do número de clubes). */
+/**
+ * Recarrega as temporadas já criadas do ano. A quantidade de rodadas vem das
+ * partidas persistidas (maior `rodada` gravada) — assim formatos de grupos
+ * recarregam com o calendário da abertura (8.4), e não com a conta global;
+ * sem partidas persistidas, cai na conta por formato/clubes.
+ */
 export async function carregarTemporadas(
   repositorios: RepositoriosDaTemporada,
   ano: number,
 ): Promise<TemporadaIniciada[]> {
-  const { competicoes, temporadas } = repositorios;
+  const { competicoes, temporadas, partidas } = repositorios;
   const ligas = (await competicoes.listar()).filter((competicao) => competicao.tipo === "LIGA");
 
   const carregadas: TemporadaIniciada[] = [];
   for (const competicao of ligas) {
     const temporada = await temporadas.buscar(competicao.id, ano);
     if (!temporada) throw new Error(`A temporada ${ano} de ${competicao.nome} não foi iniciada.`);
-    const clubes = await competicoes.listarIdsDosClubes(competicao.id);
+    const persistidas = await partidas.listarDaTemporada(temporada.id);
+    const rodadasPersistidas = persistidas.reduce((maior, p) => Math.max(maior, p.rodada), 0);
+    const quantidade = rodadasPersistidas > 0 ? rodadasPersistidas : 0;
     const calendario = criarCalendarioDaTemporada(
       ano,
-      quantidadeDeRodadasDoFormato(clubes.length, competicao.formatoId),
+      quantidade > 0
+        ? quantidade
+        : quantidadeDeRodadasDoFormato(
+            (await competicoes.listarIdsDosClubes(competicao.id)).length,
+            competicao.formatoId,
+          ),
     );
     carregadas.push({ competicao, temporada, calendario });
   }

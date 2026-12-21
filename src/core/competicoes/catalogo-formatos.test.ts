@@ -34,9 +34,13 @@ describe("catálogo de formatos (task 7.2)", () => {
     ).toThrow(/justificativa/);
   });
 
-  it("só o turno e returno está implementado; o resto declara o porquê", () => {
+  it("turno/returno e os dois formatos de liga em grupos estão implementados; o resto declara o porquê", () => {
     const implementados = CATALOGO_DE_FORMATOS.filter((f) => f.status === "implementado");
-    expect(implementados.map((f) => f.id)).toEqual(["liga-turno-returno"]);
+    expect(implementados.map((f) => f.id)).toEqual([
+      "liga-turno-returno",
+      "liga-turno-unico-grupos",
+      "liga-grupos-turno-returno",
+    ]);
     for (const formato of CATALOGO_DE_FORMATOS) {
       if (formato.status !== "implementado") {
         expect(formato.justificativaStatus && formato.justificativaStatus.length).toBeGreaterThan(

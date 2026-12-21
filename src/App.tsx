@@ -351,7 +351,17 @@ function App() {
           temporada.id,
         );
         const secao = secaoDaCompeticao(competicao.tipo, competicao.formatoId);
-        const clubesDaLiga = await repositoriosDoJogo.competicoes.listarIdsDosClubes(competicao.id);
+        // Grupos persistidos na abertura (8.4), lidos do banco — nunca
+        // reconstituídos por seed. Saves anteriores à abertura por formato
+        // (sem grupos gravados) caem no sorteio legado como fallback.
+        const gruposPersistidos =
+          secao === "grupos"
+            ? await repositoriosDoJogo.participacoes.listarGrupos(temporada.id)
+            : [];
+        const clubesDaLiga =
+          secao === "grupos" && gruposPersistidos.length === 0
+            ? await repositoriosDoJogo.competicoes.listarIdsDosClubes(competicao.id)
+            : [];
         montadas.push({
           nome: competicao.nome,
           classificacao: competicao.tipo === "COPA" ? [] : classificacao,
@@ -361,10 +371,12 @@ function App() {
             secao === "grupos"
               ? montarGruposParaMostrar(
                   partidas,
-                  sortearGrupos(clubesDaLiga, 4, temporada.id).map((clubes, i) => ({
-                    nome: `Grupo ${String.fromCharCode(65 + i)}`,
-                    clubes,
-                  })),
+                  gruposPersistidos.length > 0
+                    ? gruposPersistidos.map((grupo) => ({ nome: grupo.nome, clubes: grupo.clubes }))
+                    : sortearGrupos(clubesDaLiga, 4, temporada.id).map((clubes, i) => ({
+                        nome: `Grupo ${String.fromCharCode(65 + i)}`,
+                        clubes,
+                      })),
                   nomesDosClubes,
                 )
               : undefined,

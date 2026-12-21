@@ -73,6 +73,35 @@ describe("molde de competição", () => {
     expect(gerarPackDePais(moldeValido(), 7)).toEqual(pack);
   });
 
+  it("divisão de grupos-mata-mata emite os grupos declarados na etapa (8.4)", () => {
+    const pack = gerarPackDePais(
+      {
+        id: "grupos",
+        nomeDoPack: "Grupos",
+        divisoes: [
+          divisao({
+            nome: "Liga Grupos",
+            clubes: 16,
+            formato: "grupos-mata-mata",
+            grupos: 4,
+            classificadosPorGrupo: 2,
+          }),
+        ],
+        clubesPorDivisao: [clubesFicticios("G", 16)],
+      },
+      3,
+    );
+    const etapa = pack.competicoes[0]?.etapas?.[0];
+    expect(etapa?.tipo).toBe("grupo");
+    expect(etapa?.grupos).toEqual([
+      { id: "a", nome: "Grupo A" },
+      { id: "b", nome: "Grupo B" },
+      { id: "c", nome: "Grupo C" },
+      { id: "d", nome: "Grupo D" },
+    ]);
+    expect(packSchema.safeParse(pack).success).toBe(true);
+  });
+
   it("rejeita acesso/rebaixamento que não fecha entre divisões", () => {
     const molde = moldeValido();
     const quebrado: MoldePais = {
