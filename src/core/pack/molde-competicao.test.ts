@@ -99,6 +99,15 @@ describe("molde de competição", () => {
       { id: "c", nome: "Grupo C" },
       { id: "d", nome: "Grupo D" },
     ]);
+    // Mata-mata pós-grupos (8.4-3): 2 classificados × 4 grupos = 8 na chave.
+    expect(pack.competicoes[0]?.etapas).toHaveLength(2);
+    expect(pack.competicoes[0]?.etapas?.[1]).toMatchObject({
+      id: "mata-mata",
+      tipo: "mata-mata",
+      sequencia: 2,
+      partidasPorConfronto: 1,
+      quantidadeParticipantes: 8,
+    });
     expect(packSchema.safeParse(pack).success).toBe(true);
   });
 

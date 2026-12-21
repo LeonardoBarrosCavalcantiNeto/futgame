@@ -346,10 +346,11 @@ function App() {
           temporada.id,
         );
         const secao = secaoDaCompeticao(competicao.tipo, competicao.formatoId);
-        // Playoffs de liga (8.4-2): a tabela é a da fase regular e a chave são
-        // só as rodadas eliminatórias geradas (rodada > rodadasRegular).
+        // Eliminatória pós-liga (8.4-2/8.4-3): a tabela é a da fase regular e
+        // a chave são só as rodadas eliminatórias geradas (rodada >
+        // rodadasRegular) — vale para playoffs de liga e mata-mata pós-grupos.
         const playoffsConfig =
-          secao === "playoffs"
+          secao === "playoffs" || secao === "grupos"
             ? configuracaoDePlayoffs(
                 competicao,
                 (await repositoriosDoJogo.competicoes.listarIdsDosClubes(competicao.id)).length,
@@ -392,7 +393,7 @@ function App() {
                 )
               : undefined,
           playoffs:
-            secao === "playoffs"
+            playoffsConfig !== null || secao === "playoffs"
               ? montarPlayoffsParaMostrar(
                   playoffsConfig
                     ? partidas.filter((p) => p.rodada > playoffsConfig.rodadasRegular)

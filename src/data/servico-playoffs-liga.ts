@@ -1,6 +1,7 @@
 import { Aleatorio } from "../core/aleatorio";
 import type { CalendarioTemporada } from "../core/calendario/calendario-temporada";
 import { calcularClassificacao } from "../core/competicoes/classificacao";
+import { classificacaoDoGrupo, melhoresColocadosPorPosicao } from "../core/competicoes/grupos";
 import {
   montarFaseSeguinte,
   montarPrimeiraFase,
@@ -12,13 +13,19 @@ import type { NovaPartida } from "../core/modelos/partida";
 import { configuracaoDePlayoffs, type RepositoriosDaTemporada } from "./servico-temporada";
 
 /**
- * Geração progressiva dos playoffs de liga (8.4-2): a chave não nasce na
- * abertura (os participantes são os primeiros da fase regular), e sim quando
- * cada fase anterior termina — mesma reconstrução determinística da copa
+ * Geração progressiva dos playoffs de liga (8.4-2) e do mata-mata pós-grupos
+ * (8.4-3): a chave não nasce na abertura (os participantes vêm da fase
+ * regular — topo da tabela, ou primeiros de cada grupo), e sim quando cada
+ * fase anterior termina — mesma reconstrução determinística da copa
  * genérica: a fase é refeita a partir da classificação regular + resultados
  * gravados, então chamar de novo não duplica nem muda o pareamento.
  * Codificação no banco: `rodada` = rodadasRegular + índice da fase + 1,
  * igual ao padrão das rodadas de liga que a precedem.
+ *
+ * Nos grupos, a ordem dos classificados para a chave semeada é por posição
+ * dentro do grupo (vencedores primeiro) e mérito entre grupos na mesma
+ * posição (`melhoresColocadosPorPosicao`) — o pareamento semeado faz o
+ * resto; evitar confronto do mesmo grupo não é garantido nesta etapa.
  *
  * Empate no jogo único decide-se nos pênaltis (força 50×50, seed pelos dois
  * clubes) — o vencedor não é persistido, então a reconstrução usa a mesma
@@ -38,16 +45,32 @@ export async function gerarRodadaSeguinteDosPlayoffs(
   const regulares = partidas.filter((p) => p.rodada <= config.rodadasRegular);
   if (regulares.length === 0 || regulares.some((p) => p.status !== "FINALIZADA")) return null;
 
-  const classificacao = calcularClassificacao(
-    clubes,
-    regulares.map((p) => ({
-      casa: p.mandanteId,
-      fora: p.visitanteId,
-      golsCasa: p.golsMandante ?? 0,
-      golsFora: p.golsVisitante ?? 0,
-    })),
-  );
-  const participantes = classificacao.slice(0, config.participantes).map((linha) => linha.clubeId);
+  const resultadosRegulares = regulares.map((p) => ({
+    casa: p.mandanteId,
+    fora: p.visitanteId,
+    golsCasa: p.golsMandante ?? 0,
+    golsFora: p.golsVisitante ?? 0,
+  }));
+  let participantes: number[];
+  if (config.faseRegular === "grupo") {
+    // Classificados por grupo a partir dos grupos persistidos na abertura
+    // (8.4-1) — nunca do sorteio refeito por seed.
+    const grupos = await repositorios.participacoes.listarGrupos(temporadaId);
+    if (grupos.length === 0) {
+      throw new Error(
+        `A temporada ${temporadaId} de ${competicao.nome} tem mata-mata declarado, mas nenhum grupo persistido nas participações.`,
+      );
+    }
+    const tabelas = grupos.map((grupo) => classificacaoDoGrupo(grupo.clubes, resultadosRegulares));
+    participantes = Array.from({ length: config.classificadosPorGrupo }, (_, indice) =>
+      melhoresColocadosPorPosicao(tabelas, indice + 1, grupos.length),
+    )
+      .flat()
+      .map((linha) => linha.clubeId);
+  } else {
+    const classificacao = calcularClassificacao(clubes, resultadosRegulares);
+    participantes = classificacao.slice(0, config.participantes).map((linha) => linha.clubeId);
+  }
 
   let fase: FaseEliminatoria = montarPrimeiraFase(participantes, "jogo-unico").fase;
   for (let indice = 0; indice < config.totalDeFases; indice++) {

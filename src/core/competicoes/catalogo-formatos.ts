@@ -65,7 +65,7 @@ function formato(
 
 const MOTOR_73 = "Motor do mecanismo na task 7.3 (ainda não implementado).";
 const MOTOR_GRUPOS =
-  "Sorteio, rodadas e classificação por grupos prontos em core (grupos.ts); a fase de grupos de LIGA abre com o motor na abertura por formato (8.4), mas a fase seguinte (mata-mata/playoffs) e os formatos de copa ainda não estão ligados.";
+  "Sorteio, rodadas e classificação por grupos prontos em core (grupos.ts); grupos de LIGA e grupos+mata-mata em jogo único abrem na abertura por formato (8.4), mas os formatos de copa com grupos e ida/volta na fase seguinte ainda não estão ligados.";
 const MOTOR_PLAYOFFS =
   "Play-in, chave de playoffs e playoff de vagas prontos em core (playoffs.ts); a liga única + playoffs em jogo único abre e gera a chave progressivamente (8.4-2), mas play-in, ida/volta e os demais formatos de playoff/híbridos ainda não estão ligados.";
 const MOTOR_SUICO =
@@ -380,8 +380,7 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "hibrido",
     ["group_stage", "knockout"],
     [P.participantes, "grupos", "classificadosPorGrupo"],
-    "parcial",
-    MOTOR_GRUPOS,
+    "implementado",
   ),
   formato(
     "hibrido-liga-playoffs",

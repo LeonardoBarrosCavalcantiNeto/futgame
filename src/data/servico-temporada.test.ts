@@ -119,8 +119,9 @@ describe("iniciarTemporada", () => {
     const [iniciada] = await iniciarTemporada(repositorios, 2027, 42);
     if (!iniciada) throw new Error("Temporada não criada.");
 
-    // 4 grupos de 4, ida e volta por grupo: 6 rodadas globais, 48 partidas.
-    expect(iniciada.calendario.datasDasRodadas).toHaveLength(6);
+    // 4 grupos de 4, ida e volta por grupo: 6 rodadas de grupos + mata-mata
+    // de 8 classificados (3 fases, 8.4-3) reservadas no calendário.
+    expect(iniciada.calendario.datasDasRodadas).toHaveLength(9);
     const partidas = await repositorios.partidas.listarDaTemporada(iniciada.temporada.id);
     expect(partidas).toHaveLength(48);
     expect(await repositorios.partidas.listarDaRodada(iniciada.temporada.id, 6)).toHaveLength(8);
@@ -166,6 +167,48 @@ describe("iniciarTemporada", () => {
     const repositorios = criarRepositoriosDaTemporada(async () => banco);
 
     await expect(iniciarTemporada(repositorios, 2027, 1)).rejects.toThrow(/não declara grupos/);
+  });
+
+  it("mata-mata pós-grupos com classificados não múltiplos dos grupos é erro explícito (8.4-3)", async () => {
+    const banco = await criarBancoDeTeste();
+    const pack = gerarPackDesenvolvimento(1);
+    pack.formato = 2;
+    pack.competicoes[0]!.etapas = [
+      {
+        id: "regular",
+        nome: "Fase regular",
+        tipo: "grupo",
+        sequencia: 1,
+        partidasPorConfronto: 2,
+        mandoInvertido: true,
+        quantidadeParticipantes: 20,
+        pontosVitoria: 3,
+        pontosEmpate: 1,
+        pontosDerrota: 0,
+        grupos: [
+          { id: "a", nome: "Grupo A" },
+          { id: "b", nome: "Grupo B" },
+          { id: "c", nome: "Grupo C" },
+          { id: "d", nome: "Grupo D" },
+        ],
+      },
+      {
+        id: "mata-mata",
+        nome: "Mata-mata",
+        tipo: "mata-mata",
+        sequencia: 2,
+        partidasPorConfronto: 1,
+        mandoInvertido: false,
+        quantidadeParticipantes: 6,
+        pontosVitoria: 3,
+        pontosEmpate: 1,
+        pontosDerrota: 0,
+      },
+    ];
+    await importarPackNoBanco(banco, pack);
+    const repositorios = criarRepositoriosDaTemporada(async () => banco);
+
+    await expect(iniciarTemporada(repositorios, 2027, 1)).rejects.toThrow(/múltiplos dos 4 grupos/);
   });
 
   it("liga com playoffs reserva as rodadas eliminatórias, mas só agenda a regular na abertura (8.4-2)", async () => {

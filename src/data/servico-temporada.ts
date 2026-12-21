@@ -226,19 +226,25 @@ async function registrarParticipacoes(
 
 export interface ConfiguracaoDePlayoffs {
   etapa: EtapaDoPack;
-  /** Rodadas da fase regular (1..rodadasRegular); os playoffs vêm depois. */
+  /** Como a fase regular classifica: tabela única (liga) ou por grupos (8.4-3). */
+  faseRegular: "liga" | "grupo";
+  /** Rodadas da fase regular (1..rodadasRegular); a eliminatória vem depois. */
   rodadasRegular: number;
-  /** Clubes que disputam os playoffs (quantidadeParticipantes da etapa). */
+  /** Clubes que disputam a eliminatória (quantidadeParticipantes da etapa). */
   participantes: number;
   /** Fases eliminatórias até a final (com byes, se não for potência de dois). */
   totalDeFases: number;
+  /** Só na fase de grupos: grupos declarados e classificados por grupo. */
+  quantidadeGrupos: number;
+  classificadosPorGrupo: number;
 }
 
 /**
- * Etapa eliminatória pós-liga declarada no pack (8.4-2), ou null quando a
- * competição não tem playoffs. Valida a combinação suportada nesta etapa:
- * fase regular de liga + playoffs em jogo único — grupos+playoffs e
- * ida/volta são erro explícito, nunca degradação silenciosa.
+ * Etapa eliminatória pós-liga declarada no pack (playoffs de liga em 8.4-2;
+ * mata-mata pós-grupos em 8.4-3), ou null quando a competição não tem
+ * eliminatória. Fase regular de liga classifica pelo topo da tabela; a de
+ * grupos, pelos primeiros de cada grupo. Jogo único é o suporte atual —
+ * ida/volta é erro explícito, nunca degradação silenciosa.
  */
 export function configuracaoDePlayoffs(
   competicao: Competicao,
@@ -247,11 +253,6 @@ export function configuracaoDePlayoffs(
   const etapas = etapasDoPack(competicao);
   const etapa = etapas.find((e) => e.tipo === "playoff" || e.tipo === "mata-mata");
   if (!etapa) return null;
-  if (etapas[0]?.tipo === "grupo") {
-    throw new Error(
-      `A combinação grupos + playoffs de ${competicao.nome} ainda não é suportada na abertura (fica para o passo seguinte da 8.4).`,
-    );
-  }
   if (etapa.partidasPorConfronto !== 1) {
     throw new Error(
       `Os playoffs de ${competicao.nome} precisam ser em jogo único nesta etapa (recebeu ${etapa.partidasPorConfronto} partidas por confronto).`,
@@ -263,14 +264,49 @@ export function configuracaoDePlayoffs(
     );
   }
   const regular = etapas[0];
+  if (regular?.tipo === "grupo") {
+    const quantidadeGrupos = regular.grupos?.length ?? 0;
+    if (quantidadeGrupos < 2) {
+      throw new Error(
+        `A competição ${competicao.nome} é de grupos, mas não declara grupos na etapa "${regular.nome}".`,
+      );
+    }
+    if (etapa.quantidadeParticipantes % quantidadeGrupos !== 0) {
+      throw new Error(
+        `Os classificados de ${competicao.nome} precisam ser múltiplos dos ${quantidadeGrupos} grupos (a etapa declara ${etapa.quantidadeParticipantes}).`,
+      );
+    }
+    const classificadosPorGrupo = etapa.quantidadeParticipantes / quantidadeGrupos;
+    const menorGrupo = Math.floor(quantidadeDeClubes / quantidadeGrupos);
+    if (classificadosPorGrupo > menorGrupo) {
+      throw new Error(
+        `Os classificados por grupo de ${competicao.nome} (${classificadosPorGrupo}) ultrapassam o menor grupo (${menorGrupo} clubes).`,
+      );
+    }
+    // Rodadas sincronizadas: manda o maior grupo (distribuição difere em ≤1).
+    const maiorGrupo = Math.ceil(quantidadeDeClubes / quantidadeGrupos);
+    const turno = maiorGrupo % 2 === 0 ? maiorGrupo - 1 : maiorGrupo;
+    return {
+      etapa,
+      faseRegular: "grupo",
+      rodadasRegular: turno * regular.partidasPorConfronto,
+      participantes: etapa.quantidadeParticipantes,
+      totalDeFases: quantidadeDeRodadas(etapa.quantidadeParticipantes),
+      quantidadeGrupos,
+      classificadosPorGrupo,
+    };
+  }
   const turnos =
     regular?.tipo === "liga" ? regular.partidasPorConfronto : turnosDoFormato(competicao.formatoId);
   const turno = quantidadeDeClubes % 2 === 0 ? quantidadeDeClubes - 1 : quantidadeDeClubes;
   return {
     etapa,
+    faseRegular: "liga",
     rodadasRegular: turno * turnos,
     participantes: etapa.quantidadeParticipantes,
     totalDeFases: quantidadeDeRodadas(etapa.quantidadeParticipantes),
+    quantidadeGrupos: 0,
+    classificadosPorGrupo: 0,
   };
 }
 
@@ -338,8 +374,9 @@ function planoDeRodadas(
       `A etapa de grupos de ${competicao.nome} precisa de 1 ou 2 partidas por confronto (recebeu ${etapaRegular.partidasPorConfronto}).`,
     );
   }
-  // Grupos + playoffs declarados juntos: erro explícito (passo seguinte da 8.4).
-  configuracaoDePlayoffs(competicao, clubes.length);
+  // Mata-mata pós-grupos (8.4-3): valida a combinação já na abertura; o
+  // calendário reserva as fases, geradas depois da fase de grupos.
+  const eliminatoria = configuracaoDePlayoffs(competicao, clubes.length);
   const gruposSorteados = sortearGrupos(clubes, declarados.length, seed + competicao.id);
   if (gruposSorteados.some((grupo) => grupo.length < 2)) {
     throw new Error(
@@ -351,7 +388,7 @@ function planoDeRodadas(
     rodadas,
     gruposSorteados,
     etapaRegular,
-    rodadasTotais: rodadas.length,
+    rodadasTotais: eliminatoria ? rodadas.length + eliminatoria.totalDeFases : rodadas.length,
   };
 }
 

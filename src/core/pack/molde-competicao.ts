@@ -225,6 +225,24 @@ export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
               }
             : {}),
         },
+        // Mata-mata pós-grupos (8.4-3): classificadosPorGrupo × grupos, jogo único.
+        ...(divisao.formato === "grupos-mata-mata"
+          ? [
+              {
+                id: "mata-mata",
+                nome: "Mata-mata",
+                tipo: "mata-mata" as const,
+                sequencia: 2,
+                partidasPorConfronto: 1 as const,
+                mandoInvertido: false,
+                quantidadeParticipantes:
+                  (divisao.classificadosPorGrupo ?? 0) * (divisao.grupos ?? 0),
+                pontosVitoria: 3,
+                pontosEmpate: 1,
+                pontosDerrota: 0,
+              },
+            ]
+          : []),
         // Playoffs (8.4-2): etapa eliminatória declarada após a fase regular.
         // Jogo único nesta etapa — ida e volta nos playoffs fica para depois.
         ...(divisao.formato === "playoffs"

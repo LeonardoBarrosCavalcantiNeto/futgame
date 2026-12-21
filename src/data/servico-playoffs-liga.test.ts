@@ -12,7 +12,13 @@ import { importarPackNoBanco } from "./importador-pack";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
 import { avancar } from "./servico-avanco";
 import { gravarResultadoDaPartida, type EscalacaoDoClube } from "./servico-rodada";
-import { criarRepositoriosDaTemporada, iniciarTemporada } from "./servico-temporada";
+import { classificacaoDoGrupo } from "../core/competicoes/grupos";
+import {
+  criarRepositoriosDaTemporada,
+  iniciarTemporada,
+  type RepositoriosDaTemporada,
+  type TemporadaIniciada,
+} from "./servico-temporada";
 
 const MOLDE: MoldePais = {
   id: "ligaplayoffs",
@@ -61,43 +67,63 @@ function vencedor(partida: {
   );
 }
 
+async function prepararLiga(molde: MoldePais) {
+  const banco = await criarBancoDeTeste();
+  await importarPackNoBanco(banco, gerarPackDePais(molde, 5));
+  const repositorios = criarRepositoriosDaTemporada(async () => banco);
+  const escalacaoDoClube: EscalacaoDoClube = async (clubeId) =>
+    montarEscalacao(await jogadorRepositorio.listarPorClube(clubeId, banco), "4-3-3", clubeId);
+  const temporadas = await iniciarTemporada(repositorios, 2027, 42);
+  const [clubeDoTreinador] = await repositorios.competicoes.listarIdsDosClubes(
+    temporadas[0]!.competicao.id,
+  );
+  if (clubeDoTreinador === undefined) throw new Error("Liga sem clubes.");
+  return { repositorios, escalacaoDoClube, temporadas, clubeDoTreinador };
+}
+
+/** Avança até o fim empurrando a partida do treinador (2D simulada) assim que pendente. */
+async function avancarAteOFim(
+  repositorios: RepositoriosDaTemporada,
+  escalacaoDoClube: EscalacaoDoClube,
+  temporadas: readonly TemporadaIniciada[],
+  clubeDoTreinador: number,
+): Promise<void> {
+  let data = "2027-01-01";
+  for (let passo = 0; passo < 100; passo++) {
+    let avanco;
+    try {
+      avanco = await avancar(
+        repositorios,
+        escalacaoDoClube,
+        [...temporadas],
+        clubeDoTreinador,
+        data,
+      );
+    } catch (e) {
+      if (e instanceof Error && /acabou/.test(e.message)) return;
+      throw e;
+    }
+    data = avanco.data;
+    if (avanco.partidaDoTreinador) {
+      const partida = avanco.partidaDoTreinador;
+      const seed = sementeDaPartida(partida.id);
+      const resultado = simularPartida(
+        await escalacaoDoClube(partida.mandanteId),
+        await escalacaoDoClube(partida.visitanteId),
+        seed,
+      );
+      await gravarResultadoDaPartida(repositorios, partida, resultado, seed);
+    }
+    if (avanco.evento.tipo === "FIM_TEMPORADA") return;
+  }
+  throw new Error("A temporada não terminou dentro do limite de passos do teste.");
+}
+
 describe("playoffs de liga pelo avanço (8.4-2)", () => {
   it("gera semifinal e final quando a fase regular acaba, e fecha o campeão da chave", async () => {
-    const banco = await criarBancoDeTeste();
-    await importarPackNoBanco(banco, gerarPackDePais(MOLDE, 5));
-    const repositorios = criarRepositoriosDaTemporada(async () => banco);
-    const escalacaoDoClube: EscalacaoDoClube = async (clubeId) =>
-      montarEscalacao(await jogadorRepositorio.listarPorClube(clubeId, banco), "4-3-3", clubeId);
-    const temporadas = await iniciarTemporada(repositorios, 2027, 42);
-    const [clubeDoTreinador] = await repositorios.competicoes.listarIdsDosClubes(
-      temporadas[0]!.competicao.id,
-    );
-    if (clubeDoTreinador === undefined) throw new Error("Liga sem clubes.");
-
-    // Avança até o fim empurrando a partida do treinador (2D simulada) assim
-    // que ela aparece pendente — inclusive nas rodadas eliminatórias.
-    let data = "2027-01-01";
-    for (let passo = 0; passo < 100; passo++) {
-      let avanco;
-      try {
-        avanco = await avancar(repositorios, escalacaoDoClube, temporadas, clubeDoTreinador, data);
-      } catch (e) {
-        if (e instanceof Error && /acabou/.test(e.message)) break;
-        throw e;
-      }
-      data = avanco.data;
-      if (avanco.partidaDoTreinador) {
-        const partida = avanco.partidaDoTreinador;
-        const seed = sementeDaPartida(partida.id);
-        const resultado = simularPartida(
-          await escalacaoDoClube(partida.mandanteId),
-          await escalacaoDoClube(partida.visitanteId),
-          seed,
-        );
-        await gravarResultadoDaPartida(repositorios, partida, resultado, seed);
-      }
-      if (avanco.evento.tipo === "FIM_TEMPORADA") break;
-    }
+    const { repositorios, escalacaoDoClube, temporadas, clubeDoTreinador } =
+      await prepararLiga(MOLDE);
+    await avancarAteOFim(repositorios, escalacaoDoClube, temporadas, clubeDoTreinador);
 
     const temporadaId = temporadas[0]!.temporada.id;
     const partidas = await repositorios.partidas.listarDaTemporada(temporadaId);
@@ -132,5 +158,80 @@ describe("playoffs de liga pelo avanço (8.4-2)", () => {
 
     // Nenhuma rodada além da final foi gerada.
     expect(partidas.filter((p) => p.rodada > 16)).toHaveLength(0);
+  });
+
+  it("mata-mata pós-grupos: classifica os 2 primeiros de cada grupo e fecha a chave (8.4-3)", async () => {
+    const moldeGrupos: MoldePais = {
+      id: "gruposkk",
+      nomeDoPack: "Grupos KK",
+      divisoes: [
+        {
+          nome: "Liga Grupos KK",
+          clubes: 16,
+          formato: "grupos-mata-mata",
+          reputacaoTopo: 80,
+          reputacaoBase: 60,
+          sobem: 0,
+          descem: 0,
+          grupos: 4,
+          classificadosPorGrupo: 2,
+        },
+      ],
+      clubesPorDivisao: [
+        Array.from({ length: 16 }, (_, i) => [
+          `Clube K ${i + 1}`,
+          `K${i + 1}`.padStart(3, "0").slice(0, 4),
+          "#3366cc",
+          "#ffffff",
+        ]) as DadosClube[],
+      ],
+    };
+    const { repositorios, escalacaoDoClube, temporadas, clubeDoTreinador } =
+      await prepararLiga(moldeGrupos);
+    await avancarAteOFim(repositorios, escalacaoDoClube, temporadas, clubeDoTreinador);
+
+    const temporadaId = temporadas[0]!.temporada.id;
+    const partidas = await repositorios.partidas.listarDaTemporada(temporadaId);
+
+    // Fase de grupos: 6 rodadas globais, 48 jogos, todos finalizados.
+    const deGrupos = partidas.filter((p) => p.rodada <= 6);
+    expect(deGrupos).toHaveLength(48);
+    expect(deGrupos.every((p) => p.status === "FINALIZADA")).toBe(true);
+
+    // Quartas (rodada 7): os 2 primeiros de cada grupo persistido.
+    const grupos = await repositorios.participacoes.listarGrupos(temporadaId);
+    expect(grupos).toHaveLength(4);
+    const resultados = deGrupos.map((p) => ({
+      casa: p.mandanteId,
+      fora: p.visitanteId,
+      golsCasa: p.golsMandante ?? 0,
+      golsFora: p.golsVisitante ?? 0,
+    }));
+    const classificados = grupos.flatMap((grupo) =>
+      classificacaoDoGrupo(grupo.clubes, resultados)
+        .filter((linha) => linha.posicao <= 2)
+        .map((linha) => linha.clubeId),
+    );
+    expect(classificados).toHaveLength(8);
+    const quartas = partidas.filter((p) => p.rodada === 7);
+    expect(quartas).toHaveLength(4);
+    expect(new Set(quartas.flatMap((p) => [p.mandanteId, p.visitanteId]))).toEqual(
+      new Set(classificados),
+    );
+
+    // Semis (8) e final (9) fecham a partir dos vencedores; nada além.
+    const semis = partidas.filter((p) => p.rodada === 8);
+    expect(semis).toHaveLength(2);
+    expect(new Set(semis.flatMap((p) => [p.mandanteId, p.visitanteId]))).toEqual(
+      new Set(quartas.map(vencedor)),
+    );
+    const final = partidas.filter((p) => p.rodada === 9);
+    expect(final).toHaveLength(1);
+    expect(final[0]?.status).toBe("FINALIZADA");
+    expect(new Set([final[0]!.mandanteId, final[0]!.visitanteId])).toEqual(
+      new Set(semis.map(vencedor)),
+    );
+    expect(partidas.filter((p) => p.rodada > 9)).toHaveLength(0);
+    expect(partidas.every((p) => p.status === "FINALIZADA")).toBe(true);
   });
 });

@@ -433,7 +433,9 @@ export function CompeticoesTela({
             {ligaSelecionada.secao === "grupos" && (
               <SecaoDeGrupos liga={ligaSelecionada} nomesDosClubes={nomesDosClubes} />
             )}
-            {ligaSelecionada.secao === "playoffs" && <SecaoDePlayoffs liga={ligaSelecionada} />}
+            {ligaSelecionada.playoffs && ligaSelecionada.playoffs.length > 0 && (
+              <SecaoDePlayoffs liga={ligaSelecionada} />
+            )}
 
             {ligaSelecionada.copa ? (
               <div style={{ display: "grid", gap: 16 }}>
