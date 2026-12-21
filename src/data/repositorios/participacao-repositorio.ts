@@ -7,6 +7,17 @@ export interface Participacao {
   grupoId: string | null;
 }
 
+/** Uma divisão do clube numa temporada (participação em liga), para o histórico (8.2B). */
+export interface DivisaoHistorica {
+  temporadaId: number;
+  ano: number;
+  competicaoId: number;
+  competicaoNome: string;
+  etapaId: string;
+  etapaNome: string;
+  grupoId: string | null;
+}
+
 /**
  * Participações reais por competição/temporada/etapa (tabela da migração 009,
  * sem consumidor fora dos testes até a 8.3). É o vínculo multi-competição do
@@ -69,6 +80,52 @@ export function criarParticipacaoRepositorio(obterBanco: () => Promise<Banco>) {
         [temporadaId],
       );
       return linhas.map((linha) => linha.id);
+    },
+
+    /**
+     * Divisões históricas do clube em LIGAS (8.2B): derivada das participações,
+     * temporada a temporada — nunca de `clubes.competicao_id` (que a virada
+     * sobrescreve). Da mais recente para a mais antiga; a divisão anterior
+     * continua consultável depois da virada.
+     */
+    async listarLigasDoClube(clubeId: number, banco?: Banco): Promise<DivisaoHistorica[]> {
+      const db = banco ?? (await obterBanco());
+      return db.select<DivisaoHistorica[]>(
+        `SELECT p.temporada_id AS temporadaId, t.ano, c.id AS competicaoId, c.nome AS competicaoNome,
+                p.etapa_id AS etapaId, e.nome AS etapaNome, p.grupo_id AS grupoId
+         FROM participacoes p
+         JOIN etapas e ON e.id = p.etapa_id
+         JOIN temporadas t ON t.id = e.temporada_id
+         JOIN competicoes c ON c.id = t.competicao_id
+         WHERE p.clube_id = $1 AND c.tipo = 'LIGA'
+         ORDER BY t.ano DESC, e.sequencia ASC`,
+        [clubeId],
+      );
+    },
+
+    /**
+     * Divisão vigente do clube na temporada (8.2B): a participação de liga
+     * daquela temporada. null = clube sem divisão (não some da base).
+     */
+    async divisaoDoClube(
+      clubeId: number,
+      temporadaId: number,
+      banco?: Banco,
+    ): Promise<DivisaoHistorica | null> {
+      const db = banco ?? (await obterBanco());
+      const linhas = await db.select<DivisaoHistorica[]>(
+        `SELECT p.temporada_id AS temporadaId, t.ano, c.id AS competicaoId, c.nome AS competicaoNome,
+                p.etapa_id AS etapaId, e.nome AS etapaNome, p.grupo_id AS grupoId
+         FROM participacoes p
+         JOIN etapas e ON e.id = p.etapa_id
+         JOIN temporadas t ON t.id = e.temporada_id
+         JOIN competicoes c ON c.id = t.competicao_id
+         WHERE p.clube_id = $1 AND p.temporada_id = $2 AND c.tipo = 'LIGA'
+         ORDER BY e.sequencia ASC
+         LIMIT 1`,
+        [clubeId, temporadaId],
+      );
+      return linhas[0] ?? null;
     },
   };
 }
