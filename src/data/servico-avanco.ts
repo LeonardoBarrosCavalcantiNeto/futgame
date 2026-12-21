@@ -19,6 +19,7 @@ import { mesesEncerradosEntre } from "../core/financas/receitas";
 import { lancarFechamentoMensalDosMesesEncerrados } from "./servico-financas";
 import { expirarContratosVencidos } from "./servico-mercado";
 import { gerarRodadaSeguinteDosPlayoffs } from "./servico-playoffs-liga";
+import { gerarRodadaSeguinteDoSuico } from "./servico-suico-liga";
 import {
   quantidadeDeRodadasDoFormato,
   totalRodadasDeclaradas,
@@ -262,15 +263,17 @@ export async function avancar(
   if (evento.tipo === "RODADA" && evento.rodada !== undefined) {
     for (const entrada of temporadas) {
       const { competicao, temporada } = entrada;
-      // Playoffs de liga (8.4-2): gera a eliminação pendente antes de jogar
-      // (cobre a fase fechada pela partida 2D do treinador) e tenta de novo
-      // depois da rodada (cobre a fase que esta rodada acabou de fechar).
+      // Rodadas progressivas (playoffs 8.4-2, suíço 8.4-4): gera a pendente
+      // antes de jogar (cobre a fase/rodada fechada pela partida 2D do
+      // treinador) e tenta de novo depois da rodada (cobre o que esta rodada
+      // acabou de fechar). Cada gerador ignora formatos que não são dele.
       await gerarRodadaSeguinteDosPlayoffs(
         repositorios,
         competicao,
         temporada.id,
         entrada.calendario,
       );
+      await gerarRodadaSeguinteDoSuico(repositorios, competicao, temporada.id, entrada.calendario);
       const resumos = await jogarRodada(
         repositorios,
         escalacaoDoClube,
@@ -284,6 +287,7 @@ export async function avancar(
         temporada.id,
         entrada.calendario,
       );
+      await gerarRodadaSeguinteDoSuico(repositorios, competicao, temporada.id, entrada.calendario);
       rodadas.push({ competicao, resumos });
     }
     partidaDoTreinador =

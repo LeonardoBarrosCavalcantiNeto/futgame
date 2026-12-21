@@ -34,7 +34,7 @@ describe("catálogo de formatos (task 7.2)", () => {
     ).toThrow(/justificativa/);
   });
 
-  it("turno/returno, os dois formatos de liga em grupos, liga+playoffs e grupos+mata-mata estão implementados; o resto declara o porquê", () => {
+  it("turno/returno, os dois formatos de liga em grupos, liga+playoffs, grupos+mata-mata e o suíço de liga estão implementados; o resto declara o porquê", () => {
     const implementados = CATALOGO_DE_FORMATOS.filter((f) => f.status === "implementado");
     expect(implementados.map((f) => f.id)).toEqual([
       "liga-turno-returno",
@@ -42,6 +42,7 @@ describe("catálogo de formatos (task 7.2)", () => {
       "liga-grupos-turno-returno",
       "hibrido-grupos-mata-mata",
       "hibrido-liga-playoffs",
+      "sistema-suico",
     ]);
     for (const formato of CATALOGO_DE_FORMATOS) {
       if (formato.status !== "implementado") {

@@ -8,7 +8,8 @@ import type { Pack } from "./schema-pack";
  * gerador — o JSON do pack (formato 1) continua só com tipo/nível por ora;
  * o formato entra no schema quando o motor de calendário o suportar.
  */
-export type FormatoLiga = "turno-returno" | "turno-unico" | "grupos-mata-mata" | "playoffs";
+export type FormatoLiga =
+  "turno-returno" | "turno-unico" | "grupos-mata-mata" | "playoffs" | "suico";
 
 export interface MoldeDivisao {
   nome: string;
@@ -27,6 +28,8 @@ export interface MoldeDivisao {
   classificadosPorGrupo?: number;
   /** playoffs: classificados para a fase eliminatória. */
   classificadosPlayoffs?: number;
+  /** suico: rodadas pareadas progressivamente (clubes precisa ser par). */
+  rodadasSuicas?: number;
 }
 
 export interface MoldePais {
@@ -111,6 +114,17 @@ export function validarMoldePais(molde: MoldePais): void {
         );
       }
     }
+    if (divisao.formato === "suico") {
+      if (divisao.clubes % 2 !== 0) {
+        erro(`${rotulo}: o sistema suíço precisa de número par de clubes.`);
+      }
+      const rodadas = divisao.rodadasSuicas ?? 0;
+      if (rodadas < 1 || rodadas > divisao.clubes - 1) {
+        erro(
+          `${rotulo}: rodadas do suíço precisam estar entre 1 e ${divisao.clubes - 1} (sem repetir adversário).`,
+        );
+      }
+    }
   });
 }
 
@@ -120,6 +134,7 @@ export function validarMoldePais(molde: MoldePais): void {
  * Grupos/playoffs contam só a fase de grupos/regular (ida e volta nos grupos).
  */
 export function rodadasDaFaseRegular(divisao: MoldeDivisao): number {
+  if (divisao.formato === "suico") return divisao.rodadasSuicas ?? 0;
   const n =
     divisao.formato === "grupos-mata-mata"
       ? divisao.clubes / (divisao.grupos ?? 1)
@@ -172,7 +187,9 @@ export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
         ? "hibrido-grupos-mata-mata"
         : divisao.formato === "playoffs"
           ? "hibrido-liga-playoffs"
-          : "liga-turno-returno";
+          : divisao.formato === "suico"
+            ? "sistema-suico"
+            : "liga-turno-returno";
 
   return {
     formato: 2,
@@ -206,10 +223,18 @@ export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
         {
           id: "regular",
           nome: "Fase regular",
-          tipo: divisao.formato === "grupos-mata-mata" ? ("grupo" as const) : ("liga" as const),
+          tipo:
+            divisao.formato === "grupos-mata-mata"
+              ? ("grupo" as const)
+              : divisao.formato === "suico"
+                ? ("suico" as const)
+                : ("liga" as const),
           sequencia: 1,
-          partidasPorConfronto: (divisao.formato === "turno-unico" ? 1 : 2) as 1 | 2,
-          mandoInvertido: divisao.formato !== "turno-unico",
+          partidasPorConfronto: (divisao.formato === "turno-unico" || divisao.formato === "suico"
+            ? 1
+            : 2) as 1 | 2,
+          mandoInvertido: divisao.formato !== "turno-unico" && divisao.formato !== "suico",
+          ...(divisao.formato === "suico" ? { rodadas: divisao.rodadasSuicas ?? 0 } : {}),
           quantidadeParticipantes: divisao.clubes,
           pontosVitoria: 3,
           pontosEmpate: 1,

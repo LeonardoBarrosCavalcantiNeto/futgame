@@ -223,6 +223,40 @@ describe("banco de teste (SQLite em memória com as migrações reais)", () => {
     ).toThrow();
   });
 
+  it("migração 014 sobre banco populado: tipo suico em etapas sem perder dados", async () => {
+    const SQL = await initSqlJs();
+    const db = new SQL.Database();
+    db.run("PRAGMA foreign_keys = ON");
+    // Índice 13 = migração 014 (etapa_suico); sobe só até a 013 antes.
+    for (const migracao of MIGRACOES.slice(0, 13)) db.exec(migracao);
+    db.run(`INSERT INTO competicoes (nome, tipo) VALUES ('Liga Suíça', 'LIGA')`);
+    db.run(`INSERT INTO temporadas (competicao_id, ano) VALUES (1, 2027)`);
+    db.run(
+      `INSERT INTO etapas (id, temporada_id, nome, tipo, sequencia, partidas_por_confronto, quantidade_participantes)
+       VALUES ('regular@1', 1, 'Fase regular', 'liga', 1, 2, 20)`,
+    );
+    db.run(`INSERT INTO grupos (id, etapa_id, nome) VALUES ('a@1', 'regular@1', 'Grupo A')`);
+
+    db.exec(MIGRACOES[13]);
+
+    // Etapa e grupo antigos intactos após a recriação da tabela.
+    expect(db.exec("SELECT tipo FROM etapas WHERE id = 'regular@1'")[0].values).toEqual([["liga"]]);
+    expect(db.exec("SELECT nome FROM grupos WHERE id = 'a@1'")[0].values).toEqual([["Grupo A"]]);
+
+    // O tipo novo entra; tipo fora da lista segue rejeitado pelo CHECK.
+    db.run(
+      `INSERT INTO etapas (id, temporada_id, nome, tipo, sequencia, partidas_por_confronto, quantidade_participantes)
+       VALUES ('suico@1', 1, 'Suíço', 'suico', 1, 1, 8)`,
+    );
+    expect(db.exec("SELECT COUNT(*) FROM etapas WHERE tipo = 'suico'")[0].values[0][0]).toBe(1);
+    expect(() =>
+      db.run(
+        `INSERT INTO etapas (id, temporada_id, nome, tipo, sequencia, partidas_por_confronto, quantidade_participantes)
+         VALUES ('x@1', 1, 'X', 'outro', 1, 1, 8)`,
+      ),
+    ).toThrow();
+  });
+
   it("devolve um banco novo e vazio a cada chamada", async () => {
     const primeiro = await criarBancoDeTeste();
     await primeiro.execute("INSERT INTO competicoes (nome, tipo) VALUES ($1, $2)", ["A", "LIGA"]);

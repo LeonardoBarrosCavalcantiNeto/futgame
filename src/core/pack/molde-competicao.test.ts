@@ -142,6 +142,34 @@ describe("molde de competição", () => {
     expect(packSchema.safeParse(pack).success).toBe(true);
   });
 
+  it("divisão de suíço emite a etapa suica com as rodadas declaradas (8.4-4)", () => {
+    const divisaoSuica = divisao({
+      nome: "Liga Suica",
+      clubes: 12,
+      formato: "suico",
+      rodadasSuicas: 5,
+    });
+    const pack = gerarPackDePais(
+      {
+        id: "suico",
+        nomeDoPack: "Suico",
+        divisoes: [divisaoSuica],
+        clubesPorDivisao: [clubesFicticios("S", 12)],
+      },
+      3,
+    );
+    const competicao = pack.competicoes[0];
+    expect(competicao?.formatoId).toBe("sistema-suico");
+    expect(competicao?.etapas?.[0]).toMatchObject({
+      tipo: "suico",
+      partidasPorConfronto: 1,
+      quantidadeParticipantes: 12,
+      rodadas: 5,
+    });
+    expect(rodadasDaFaseRegular(divisaoSuica)).toBe(5);
+    expect(packSchema.safeParse(pack).success).toBe(true);
+  });
+
   it("rejeita acesso/rebaixamento que não fecha entre divisões", () => {
     const molde = moldeValido();
     const quebrado: MoldePais = {

@@ -69,7 +69,7 @@ const MOTOR_GRUPOS =
 const MOTOR_PLAYOFFS =
   "Play-in, chave de playoffs e playoff de vagas prontos em core (playoffs.ts); a liga única + playoffs em jogo único abre e gera a chave progressivamente (8.4-2), mas play-in, ida/volta e os demais formatos de playoff/híbridos ainda não estão ligados.";
 const MOTOR_SUICO =
-  "Pareamento suíço por rodada e classificação comum prontos em core (suico.ts); geração do calendário completo por resultados simulados fica na integração (7.8).";
+  "Pareamento suíço por rodada e classificação comum prontos em core (suico.ts); o suíço de LIGA abre com geração progressiva por resultados (8.4-4), mas a copa suíça e a fase de liga de copa ainda não estão ligadas.";
 const MOTOR_ESPECIAIS =
   "Mecanismo pronto em core (especiais.ts), fiel ao §6/§5.9 do catálogo; integração às etapas/serviços na 7.8.";
 const MOTOR_76 = "Motor genérico de copas na task 7.6 (ainda não implementado).";
@@ -553,8 +553,7 @@ export const CATALOGO_DE_FORMATOS: readonly FormatoCatalogado[] = [
     "especial",
     ["swiss_system"],
     [P.participantes, "rodadas"],
-    "parcial",
-    MOTOR_SUICO,
+    "implementado",
   ),
   formato(
     "sistema-escada",

@@ -287,6 +287,75 @@ describe("iniciarTemporada", () => {
     await expect(iniciarTemporada(repositorios, 2027, 1)).rejects.toThrow(/jogo único/);
   });
 
+  it("liga suica agenda só a rodada 1 na abertura e reserva as demais no calendário (8.4-4)", async () => {
+    const moldeSuico: MoldePais = {
+      id: "ligasuica",
+      nomeDoPack: "Liga Suica",
+      divisoes: [
+        {
+          nome: "Liga Suica",
+          clubes: 12,
+          formato: "suico",
+          reputacaoTopo: 80,
+          reputacaoBase: 60,
+          sobem: 0,
+          descem: 0,
+          rodadasSuicas: 5,
+        },
+      ],
+      clubesPorDivisao: [
+        Array.from({ length: 12 }, (_, i) => [
+          `Clube S ${i + 1}`,
+          `S${i + 1}`.padStart(3, "0").slice(0, 4),
+          "#3366cc",
+          "#ffffff",
+        ]) as DadosClube[],
+      ],
+    };
+    const banco = await criarBancoDeTeste();
+    await importarPackNoBanco(banco, gerarPackDePais(moldeSuico, 5));
+    const repositorios = criarRepositoriosDaTemporada(async () => banco);
+
+    const [iniciada] = await iniciarTemporada(repositorios, 2027, 42);
+    if (!iniciada) throw new Error("Temporada não criada.");
+
+    expect(iniciada.calendario.datasDasRodadas).toHaveLength(5);
+    const partidas = await repositorios.partidas.listarDaTemporada(iniciada.temporada.id);
+    // Só a rodada 1 pareada (6 confrontos); as demais dependem dos resultados.
+    expect(partidas).toHaveLength(6);
+    expect(partidas.every((p) => p.rodada === 1)).toBe(true);
+    const clubes = await repositorios.competicoes.listarIdsDosClubes(iniciada.competicao.id);
+    expect(new Set(partidas.flatMap((p) => [p.mandanteId, p.visitanteId]))).toEqual(
+      new Set(clubes),
+    );
+  });
+
+  it("etapa suica sem rodadas declaradas é erro explícito na abertura (8.4-4)", async () => {
+    const banco = await criarBancoDeTeste();
+    const pack = gerarPackDesenvolvimento(1);
+    pack.formato = 2;
+    pack.competicoes[0]!.etapas = [
+      {
+        id: "regular",
+        nome: "Fase suica",
+        tipo: "suico",
+        sequencia: 1,
+        partidasPorConfronto: 1,
+        mandoInvertido: false,
+        quantidadeParticipantes: 20,
+        pontosVitoria: 3,
+        pontosEmpate: 1,
+        pontosDerrota: 0,
+      },
+    ];
+    await importarPackNoBanco(banco, pack);
+    const repositorios = criarRepositoriosDaTemporada(async () => banco);
+
+    await expect(iniciarTemporada(repositorios, 2027, 1)).rejects.toThrow(
+      /declarar quantas rodadas/,
+    );
+  });
+
   it("recusa iniciar a mesma temporada duas vezes, sem criar nada novo", async () => {
     const repositorios = await prepararBanco();
     const [primeira] = await iniciarTemporada(repositorios, 2027, 1);

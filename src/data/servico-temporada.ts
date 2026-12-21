@@ -7,6 +7,7 @@ import {
 import { quantidadeDeRodadas } from "../core/competicoes/eliminatorias";
 import { gerarRodadasDeGrupos, sortearGrupos } from "../core/competicoes/grupos";
 import { gerarRodadas, type Rodada } from "../core/competicoes/round-robin";
+import { parearRodadaSuica } from "../core/competicoes/suico";
 import { embaralhar } from "../core/embaralhar";
 import type { Competicao } from "../core/modelos/competicao";
 import type { Temporada } from "../core/modelos/temporada";
@@ -79,6 +80,7 @@ interface EtapaDoPack {
   pontosVitoria: number;
   pontosEmpate: number;
   pontosDerrota: number;
+  rodadas?: number;
   grupos?: { id: string; nome: string }[];
 }
 
@@ -310,15 +312,63 @@ export function configuracaoDePlayoffs(
   };
 }
 
+export interface ConfiguracaoDoSuico {
+  etapa: EtapaDoPack;
+  /** Rodadas pareadas progressivamente (a abertura agenda só a primeira). */
+  rodadas: number;
+}
+
 /**
- * Total de rodadas declaradas (regular + fases dos playoffs) quando a
- * competição tem playoffs; null nos demais formatos (aí vale a conta por
- * partidas persistidas dos caminhos existentes).
+ * Etapa suíça declarada na primeira etapa (8.4-4), ou null quando a
+ * competição não é suíça. Exige clubes pares inscritos = participantes
+ * declarados, jogo único e rodadas sem repetir adversário — tudo erro
+ * explícito, nunca degradação para round-robin.
+ */
+export function configuracaoDoSuico(
+  competicao: Competicao,
+  quantidadeDeClubes: number,
+): ConfiguracaoDoSuico | null {
+  const etapa = etapasDoPack(competicao)[0];
+  if (etapa?.tipo !== "suico") return null;
+  if (quantidadeDeClubes % 2 !== 0) {
+    throw new Error(
+      `O sistema suíço de ${competicao.nome} precisa de número par de clubes (recebeu ${quantidadeDeClubes}).`,
+    );
+  }
+  if (etapa.quantidadeParticipantes !== quantidadeDeClubes) {
+    throw new Error(
+      `A etapa suíça de ${competicao.nome} declara ${etapa.quantidadeParticipantes} participantes, mas a competição tem ${quantidadeDeClubes} clubes.`,
+    );
+  }
+  if (etapa.partidasPorConfronto !== 1) {
+    throw new Error(
+      `O sistema suíço de ${competicao.nome} é em jogo único por rodada (recebeu ${etapa.partidasPorConfronto} partidas por confronto).`,
+    );
+  }
+  if (!etapa.rodadas || etapa.rodadas < 1) {
+    throw new Error(
+      `A etapa suíça de ${competicao.nome} precisa declarar quantas rodadas tem (campo rodadas).`,
+    );
+  }
+  if (etapa.rodadas > quantidadeDeClubes - 1) {
+    throw new Error(
+      `O sistema suíço de ${competicao.nome} tem no máximo ${quantidadeDeClubes - 1} rodadas sem repetir adversário (declara ${etapa.rodadas}).`,
+    );
+  }
+  return { etapa, rodadas: etapa.rodadas };
+}
+
+/**
+ * Total de rodadas declaradas (regular + fases dos playoffs; rodadas do
+ * suíço) quando a competição as declara; null nos demais formatos (aí vale a
+ * conta por partidas persistidas dos caminhos existentes).
  */
 export function totalRodadasDeclaradas(
   competicao: Competicao,
   quantidadeDeClubes: number,
 ): number | null {
+  const suico = configuracaoDoSuico(competicao, quantidadeDeClubes);
+  if (suico) return suico.rodadas;
   const config = configuracaoDePlayoffs(competicao, quantidadeDeClubes);
   return config ? config.rodadasRegular + config.totalDeFases : null;
 }
@@ -345,6 +395,19 @@ function planoDeRodadas(
   const etapas = etapasDoPack(competicao);
   const etapaRegular = etapas[0] ?? null;
   if (etapaRegular?.tipo !== "grupo") {
+    // Suíço (8.4-4): pareamento depende dos resultados — a abertura agenda só
+    // a rodada 1 (ordem embaralhada pela seed); as demais são geradas
+    // progressivamente (servico-suico-liga). Calendário tem todas as rodadas.
+    const suico = configuracaoDoSuico(competicao, clubes.length);
+    if (suico) {
+      const ordemSuica = embaralhar(clubes, new Aleatorio(seed + competicao.id));
+      return {
+        rodadas: [parearRodadaSuica(ordemSuica, new Set())],
+        gruposSorteados: null,
+        etapaRegular,
+        rodadasTotais: suico.rodadas,
+      };
+    }
     // Playoffs (8.4-2): o calendário reserva as rodadas eliminatórias, mas a
     // chave só é gerada quando a fase regular acaba (servico-playoffs-liga) —
     // os participantes dependem da classificação final.
