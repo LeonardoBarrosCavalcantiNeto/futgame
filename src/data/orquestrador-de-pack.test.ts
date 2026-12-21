@@ -3,11 +3,33 @@ import { gerarPackDesenvolvimento } from "../core/pack/gerar-pack";
 import type { Pack } from "../core/pack/schema-pack";
 import { criarBancoDeTeste } from "./banco-de-teste";
 import type { Banco } from "./banco";
+import type { ArquivosDoCatalogo } from "../core/competicoes/catalogo-dados";
 import {
   ErroDeImportacao,
   importarPackOrquestrado,
+  validarArquivosDoCatalogo,
   validarPackOrquestrado,
 } from "./orquestrador-de-pack";
+
+function arquivosMinimos(): ArquivosDoCatalogo {
+  return {
+    confederacoes: "id,nome\nconmebol,CONMEBOL\n",
+    paises: "id,nome,confederacao_id\nbrasil,Brasil,conmebol\n",
+    formatos:
+      "id,nome,categoria,mecanismos,parametros,status,justificativa_status\nliga-turno-returno,Turno e returno,liga,round_robin,participantes;turnos,implementado,\n",
+    competicoes:
+      "id,nome,nome_curto,tipo,formato_id,pais_id,confederacao_id,organizador_id,genero,profissional,ativa,verificacao\nbr-a,Série A,A,liga,liga-turno-returno,brasil,conmebol,cbf,masculino,1,1,verificado\n",
+    etapas:
+      "id,competicao_id,nome,tipo,sequencia,partidas_por_confronto,mando_invertido,quantidade_participantes,pontos_vitoria,pontos_empate,pontos_derrota\nbr-a-regular,br-a,Regular,liga,1,2,1,20,3,1,0\n",
+    grupos: "id,etapa_id,nome\n",
+    desempates: "etapa_id,prioridade,criterio,escopo,direcao\nbr-a-regular,1,pontos,geral,desc\n",
+    acesso:
+      "competicao_id,promovidos_diretos,rebaixados_diretos,participantes_playoff_acesso,participantes_playoff_permanencia,verificacao,observacao\nbr-a,0,4,0,0,verificado,\n",
+    classificacoes:
+      "id,origem_competicao_id,origem_evento,destino_competicao_id,destino_etapa_id,quantidade_vagas,tipo_entrada,prioridade,verificacao\n",
+    premios: "competicao_id,etapa_id,evento,valor,moeda,condicoes,verificacao\n",
+  };
+}
 
 /** Pack de desenvolvimento com manifesto e códigos externos estáveis. */
 function packComManifesto(): Pack {
@@ -115,6 +137,65 @@ describe("orquestrador de pack (8.5-1)", () => {
     expect(relatorio.manifesto).toBeNull();
     expect(relatorio.checksum).toMatch(/^[a-f0-9]{64}$/);
     expect(await contar(banco, "packs_aplicados")).toBe(0);
+  });
+
+  it("com catálogo CSV válido: aplica pack e catálogo e resume os dois no relatório", async () => {
+    const banco = await criarBancoDeTeste();
+    const relatorio = await importarPackOrquestrado(banco, packComManifesto(), {
+      arquivosDoCatalogo: arquivosMinimos(),
+    });
+
+    expect(relatorio.catalogo).toMatchObject({
+      confederacoes: 1,
+      paises: 1,
+      competicoes: 1,
+      etapas: 1,
+    });
+    // A competição Série A do pack recebeu formato/etapas do catálogo (mescla).
+    const competicao = await banco.select<{ formato_id: string; etapas_json: string }[]>(
+      "SELECT formato_id, etapas_json FROM competicoes WHERE nome = 'Série A'",
+    );
+    expect(competicao[0]?.formato_id).toBe("liga-turno-returno");
+    expect(JSON.parse(competicao[0]!.etapas_json) as { id: string }[]).toEqual([
+      expect.objectContaining({ id: "br-a-regular" }),
+    ]);
+    expect(await contar(banco, "paises")).toBe(1);
+    expect(await contar(banco, "clubes")).toBe(40);
+  });
+
+  it("catálogo CSV inválido recusa no estágio arquivos com arquivo/linha e pack não é aplicado", async () => {
+    const banco = await criarBancoDeTeste();
+    const arquivos = arquivosMinimos();
+    arquivos.paises =
+      "id,nome,confederacao_id\nbrasil,Brasil,conmebol\nargentina,Argentina,conmebol-inexistente\n";
+
+    const erro = await importarPackOrquestrado(banco, packComManifesto(), {
+      arquivosDoCatalogo: arquivos,
+    }).catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(ErroDeImportacao);
+    const falha = erro as ErroDeImportacao;
+    expect(falha.estagio).toBe("arquivos");
+    expect(falha.detalhes[0]).toMatchObject({ arquivo: "countries.csv", linha: 3 });
+    expect(falha.detalhes[0]?.mensagem).toMatch(/argentina/);
+    // Validação completa antes da aplicação: nem o pack entrou.
+    expect(await contar(banco, "clubes")).toBe(0);
+    expect(await contar(banco, "competicoes")).toBe(0);
+    expect(await contar(banco, "paises")).toBe(0);
+  });
+
+  it("validação pura do catálogo embrulha o erro no estágio arquivos", () => {
+    const arquivos = arquivosMinimos();
+    arquivos.etapas =
+      "id,competicao_id,nome,tipo,sequencia,partidas_por_confronto,mando_invertido,quantidade_participantes,pontos_vitoria,pontos_empate,pontos_derrota\nx,competicao-fantasma,Regular,liga,1,2,1,20,3,1,0\n";
+    expect(() => validarArquivosDoCatalogo(arquivos)).toThrow(ErroDeImportacao);
+    try {
+      validarArquivosDoCatalogo(arquivos);
+    } catch (e) {
+      expect((e as ErroDeImportacao).detalhes[0]).toMatchObject({
+        arquivo: "competition_stages.csv",
+        linha: 2,
+      });
+    }
   });
 
   it("validação pura separa estágios sem banco", async () => {

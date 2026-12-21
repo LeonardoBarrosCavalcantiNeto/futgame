@@ -1,23 +1,38 @@
+import {
+  montarCatalogoDeDados,
+  type ArquivosDoCatalogo,
+  type CatalogoMontado,
+} from "../core/competicoes/catalogo-dados";
 import { normalizarSlug } from "../core/pack/codigo-externo";
 import { manifestoPackSchema } from "../core/pack/manifesto-pack";
 import { packSchema, type Pack } from "../core/pack/schema-pack";
 import type { Banco } from "./banco";
+import { importarCatalogoNoBanco } from "./importador-catalogo";
 import { importarPackNoBanco, type ResumoImportacao } from "./importador-pack";
 
 /**
  * Orquestrador único de importação de packs (8.5): manifesto → estrutura →
- * checksum → aplicação → relatório. Cada recusa sai como `ErroDeImportacao`
+ * checksum → arquivos (catálogo CSV, 8.5-2) → aplicação → relatório. Cada recusa sai como `ErroDeImportacao`
  * com arquivo/campo/motivo, e nenhuma validação escreve no banco — pack
  * inválido não deixa dado parcial (a fronteira transacional continua sendo
  * o slot limpo na criação de carreira, como o restante do fluxo).
  */
 
-export type EstagioDeImportacao = "manifesto" | "estrutura" | "aplicacao";
+export type EstagioDeImportacao = "manifesto" | "estrutura" | "arquivos" | "aplicacao";
 
 export interface DetalheDoErroDeImportacao {
   arquivo: string;
+  linha?: number;
   campo?: string;
   mensagem: string;
+}
+
+export interface ResumoDoCatalogo {
+  confederacoes: number;
+  paises: number;
+  competicoes: number;
+  etapas: number;
+  grupos: number;
 }
 
 export class ErroDeImportacao extends Error {
@@ -41,6 +56,60 @@ export interface RelatorioDeImportacao extends ResumoImportacao {
   estadios: number;
   paises: number;
   confederacoes: number;
+  /** Resumo do estágio de arquivos (catálogo CSV), ou null sem catálogo. */
+  catalogo: ResumoDoCatalogo | null;
+}
+
+const ARQUIVO_PARA_CHAVE: Record<string, keyof ArquivosDoCatalogo> = {
+  "confederations.csv": "confederacoes",
+  "countries.csv": "paises",
+  "competition_formats.csv": "formatos",
+  "competitions.csv": "competicoes",
+  "competition_stages.csv": "etapas",
+  "competition_groups.csv": "grupos",
+  "tie_break_rules.csv": "desempates",
+  "promotion_relegation_rules.csv": "acesso",
+  "qualification_rules.csv": "classificacoes",
+  "prize_rules.csv": "premios",
+};
+
+/** Linha (1-based, com cabeçalho) onde o id citado aparece no CSV, se houver. */
+function linhaDoId(texto: string, id: string): number | undefined {
+  const linhas = texto.split(/\r?\n/);
+  for (let indice = 1; indice < linhas.length; indice++) {
+    const campos = (linhas[indice] ?? "").split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
+    if (campos.includes(id)) return indice + 1;
+  }
+  return undefined;
+}
+
+/** Erro do catálogo (`Catálogo (arquivo): motivo`) virando detalhe do relatório. */
+function detalheDoCatalogo(erro: unknown, arquivos: ArquivosDoCatalogo): DetalheDoErroDeImportacao {
+  const mensagem = erro instanceof Error ? erro.message : String(erro);
+  const casamento = /^Catálogo \(([^)]+)\): (.*)$/s.exec(mensagem);
+  if (!casamento) return { arquivo: "catalogo", mensagem };
+  const arquivo = casamento[1]!;
+  const motivo = casamento[2]!;
+  const chave = ARQUIVO_PARA_CHAVE[arquivo];
+  const idCitada = /"([^"]+)"/.exec(motivo)?.[1];
+  return {
+    arquivo,
+    linha: chave && idCitada ? linhaDoId(arquivos[chave], idCitada) : undefined,
+    mensagem: motivo,
+  };
+}
+
+/**
+ * Estágio de arquivos (8.5-2): monta e valida referencialmente o catálogo
+ * CSV completo antes de qualquer escrita; erro aponta arquivo (e linha do
+ * id citado, quando localizável).
+ */
+export function validarArquivosDoCatalogo(arquivos: ArquivosDoCatalogo): CatalogoMontado {
+  try {
+    return montarCatalogoDeDados(arquivos);
+  } catch (e) {
+    throw new ErroDeImportacao("arquivos", [detalheDoCatalogo(e, arquivos)]);
+  }
 }
 
 function detalhesDe(
@@ -118,15 +187,21 @@ export async function validarPackOrquestrado(
 }
 
 /**
- * Pipeline completo: valida tudo antes de aplicar; a aplicação reaproveita
- * `importarPackNoBanco` (recusa prévia por nome/código e registro do
- * manifesto em `packs_aplicados`) embrulhada em `ErroDeImportacao`.
+ * Pipeline completo: valida pack e catálogo antes de aplicar qualquer um;
+ * a aplicação reaproveita `importarPackNoBanco` (recusa prévia por
+ * nome/código e registro do manifesto em `packs_aplicados`) e, havendo
+ * catálogo CSV, `importarCatalogoNoBanco` (mescla por nome de competição),
+ * embrulhadas em `ErroDeImportacao`.
  */
 export async function importarPackOrquestrado(
   banco: Banco,
   packBruto: unknown,
+  opcoes?: { arquivosDoCatalogo?: ArquivosDoCatalogo },
 ): Promise<RelatorioDeImportacao> {
   const { pack, checksum } = await validarPackOrquestrado(packBruto);
+  const catalogo = opcoes?.arquivosDoCatalogo
+    ? validarArquivosDoCatalogo(opcoes.arquivosDoCatalogo)
+    : null;
 
   let resumo: ResumoImportacao;
   try {
@@ -135,6 +210,17 @@ export async function importarPackOrquestrado(
     throw new ErroDeImportacao("aplicacao", [
       { arquivo: "pack.json", mensagem: e instanceof Error ? e.message : String(e) },
     ]);
+  }
+
+  let resumoCatalogo: ResumoDoCatalogo | null = null;
+  if (catalogo) {
+    try {
+      resumoCatalogo = await importarCatalogoNoBanco(banco, catalogo);
+    } catch (e) {
+      throw new ErroDeImportacao("arquivos", [
+        { arquivo: "catalogo", mensagem: e instanceof Error ? e.message : String(e) },
+      ]);
+    }
   }
 
   const estadios = new Set<string>();
@@ -150,5 +236,6 @@ export async function importarPackOrquestrado(
     estadios: estadios.size,
     paises: pack.paises?.length ?? 0,
     confederacoes: pack.confederacoes?.length ?? 0,
+    catalogo: resumoCatalogo,
   };
 }
