@@ -26,15 +26,13 @@ describe("histórico de divisões derivado das participações (8.2B)", () => {
     expect(virada.anoNovo).toBe(2028);
     expect(virada.movimentacoes).toHaveLength(16);
 
-    // Regressão do acesso/rebaixamento no atalho: 4 sobem e 4 descem em cada
-    // fronteira — A→B, B→A, B→C e C→B — os totais por divisão se mantêm 20.
-    const porDivisao = await banco.select<{ competicao_id: number; total: number }[]>(
-      `SELECT competicao_id, COUNT(*) AS total FROM clubes
-       WHERE competicao_id IS NOT NULL
-       GROUP BY competicao_id ORDER BY competicao_id`,
-    );
-    const niveis = porDivisao.map((linha) => linha.total);
-    expect(niveis.sort((a, b) => a - b)).toEqual([20, 20, 20]);
+    // Regressão do acesso/rebaixamento nas PARTICIPAÇÕES (8.2B-2): 4 sobem e
+    // 4 descem em cada fronteira — os totais por divisão se mantêm 20.
+    for (const entrada of virada.temporadas) {
+      expect(
+        await repositorios.participacoes.listarIdsDosClubes(entrada.temporada.id),
+      ).toHaveLength(20);
+    }
 
     // Um clube que desceu da Série A (origem Série A, destino Série B):
     const rebaixado = virada.movimentacoes.find(
@@ -63,12 +61,27 @@ describe("histórico de divisões derivado das participações (8.2B)", () => {
     );
     expect(anterior?.competicaoNome).toBe("Série A");
 
-    // Atalho legado atualizado pela virada: competicao_id do clube = Série B.
+    // Atalho legado CONGELADO (8.2B-2): com participações reais, a virada não
+    // faz UPDATE em `competicao_id` — o clube "continua" na Série A no atalho,
+    // e a divisão real vem da participação da temporada (Série B, acima).
     const atalho = await banco.select<{ competicao_id: number }[]>(
       "SELECT competicao_id FROM clubes WHERE id = $1",
       [rebaixado],
     );
-    expect(atalho[0]?.competicao_id).toBe(temporadaB2028.competicao.id);
+    expect(atalho[0]?.competicao_id).toBe(serieA2027.competicao.id);
+
+    // A participação ANTIGA (Série A 2027) é histórico: continua lá. A NOVA
+    // (2028) é que separa os clubes: rebaixado só na Série B de 2028.
+    const temporadaA2028 = virada.temporadas.find((t) => t.competicao.nome === "Série A")!;
+    expect(
+      await repositorios.participacoes.listarIdsDosClubes(temporadaB2028.temporada.id),
+    ).toContain(rebaixado);
+    expect(
+      await repositorios.participacoes.listarIdsDosClubes(temporadaA2028.temporada.id),
+    ).not.toContain(rebaixado);
+    expect(await repositorios.participacoes.listarIdsDosClubes(serieA2027.temporada.id)).toContain(
+      rebaixado,
+    );
   });
 
   it("clube sem participação na temporada aparece sem divisão (não some)", async () => {

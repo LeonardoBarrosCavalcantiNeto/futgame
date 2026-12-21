@@ -1,6 +1,6 @@
 import { criarCalendarioDaTemporada } from "../core/calendario/calendario-temporada";
 import { movimentacoesDasTemporadas, type MovimentacaoDeClube } from "./acesso-rebaixamento";
-import { classificacaoDaTemporada } from "./classificacao-da-temporada";
+import { classificacaoDaTemporada, clubeIdsDaTemporada } from "./classificacao-da-temporada";
 import type { Banco } from "./banco";
 import { atualizarDesenvolvimentoDaTemporada } from "./desenvolvimento";
 import type { RepositoriosDaTemporada, TemporadaIniciada } from "./servico-temporada";
@@ -14,21 +14,6 @@ import { abrirCopaDoAno } from "./servico-copa";
 import { premiacaoDeLiga } from "../core/financas/receitas";
 import { lancarPremiacao } from "./servico-financas";
 
-/**
- * Ids dos clubes da temporada: pela participação real (8.3) quando existir;
- * senão, o atalho legado `clubes.competicao_id` (packs formato 1).
- */
-async function clubeIdsDaTemporada(
-  repositorios: RepositoriosDaTemporada,
-  competicaoId: number,
-  temporadaId: number,
-): Promise<number[]> {
-  const porParticipacao = await repositorios.participacoes.listarIdsDosClubes(temporadaId);
-  return porParticipacao.length > 0
-    ? porParticipacao
-    : repositorios.competicoes.listarIdsDosClubes(competicaoId);
-}
-
 export interface ResultadoDaVirada {
   /** Ano da temporada que acabou. */
   anoAnterior: number;
@@ -41,8 +26,9 @@ export interface ResultadoDaVirada {
 }
 
 /**
- * Virada de temporada: com a classificação final de cada liga, move os clubes que
- * sobem/descem (UPDATE em clubes.competicao_id), abre as temporadas do ano seguinte
+ * Virada de temporada: com a classificação final de cada liga, movimenta os clubes que
+ * sobem/descem (participações da temporada nova, via `iniciarTemporada`; UPDATE no
+ * atalho só no fallback formato 1), abre as temporadas do ano seguinte
  * e devolve a data de 1/jan do ano novo para o save. Quem chama grava a data no save
  * (salvarJogo) e troca as temporadas da carreira.
  */
@@ -76,7 +62,8 @@ export async function virarTemporada(
       const persistidas = await repositorios.partidas.listarDaTemporada(entrada.temporada.id);
       const rodadasPersistidas = persistidas.reduce((maior, p) => Math.max(maior, p.rodada), 0);
       const clubes = await clubeIdsDaTemporada(
-        repositorios,
+        repositorios.competicoes,
+        repositorios.participacoes,
         entrada.competicao.id,
         entrada.temporada.id,
       );
@@ -104,7 +91,12 @@ export async function virarTemporada(
   for (const { competicao, temporada } of porNivel) {
     // Com playoffs (8.4-2) o acesso/premiação lê a tabela da fase regular —
     // resultados eliminatórios não entram na classificação.
-    const clubes = await clubeIdsDaTemporada(repositorios, competicao.id, temporada.id);
+    const clubes = await clubeIdsDaTemporada(
+      repositorios.competicoes,
+      repositorios.participacoes,
+      competicao.id,
+      temporada.id,
+    );
     const playoffs = configuracaoDePlayoffs(competicao, clubes.length);
     const classificacao = await classificacaoDaTemporada(
       repositorios.competicoes,
@@ -112,6 +104,7 @@ export async function virarTemporada(
       competicao.id,
       temporada.id,
       playoffs?.rodadasRegular,
+      repositorios.participacoes,
     );
     classificacoes.push({ competicao, classificacao });
   }
@@ -144,9 +137,22 @@ export async function virarTemporada(
   }
 
   // Evolução/declínio pelo ano que acabou (minutagem dos eventos da temporada).
+  // Os clubes por liga da temporada nova nascem aqui, das movimentações sobre
+  // os elencos atuais (8.2B-2): com participações reais, a fonte é a
+  // participação — o atalho `competicao_id` nem é tocado; packs formato 1
+  // (sem participações) seguem no UPDATE legado até o backfill (8.2B-3).
   const clubeIds: number[] = [];
+  const porCompeticao = new Map<number, number[]>();
+  const viaParticipacoes = new Map<number, boolean>();
   for (const { competicao, temporada } of temporadasAtuais) {
-    clubeIds.push(...(await clubeIdsDaTemporada(repositorios, competicao.id, temporada.id)));
+    const porParticipacao = await repositorios.participacoes.listarIdsDosClubes(temporada.id);
+    viaParticipacoes.set(competicao.id, porParticipacao.length > 0);
+    const ids =
+      porParticipacao.length > 0
+        ? porParticipacao
+        : await repositorios.competicoes.listarIdsDosClubes(competicao.id);
+    porCompeticao.set(competicao.id, [...ids]);
+    clubeIds.push(...ids);
   }
   for (const { temporada } of temporadasAtuais) {
     await atualizarDesenvolvimentoDaTemporada(
@@ -158,13 +164,24 @@ export async function virarTemporada(
     );
   }
   for (const movimentacao of movimentacoes) {
-    await banco.execute("UPDATE clubes SET competicao_id = $1 WHERE id = $2", [
-      movimentacao.destinoId,
-      movimentacao.clubeId,
-    ]);
+    const origem = porCompeticao.get(movimentacao.origemId);
+    if (origem) {
+      const indice = origem.indexOf(movimentacao.clubeId);
+      if (indice >= 0) origem.splice(indice, 1);
+    }
+    porCompeticao.get(movimentacao.destinoId)?.push(movimentacao.clubeId);
+    // Fallback legado: só onde a participação não é a fonte (formato 1).
+    if (!viaParticipacoes.get(movimentacao.origemId)) {
+      await banco.execute("UPDATE clubes SET competicao_id = $1 WHERE id = $2", [
+        movimentacao.destinoId,
+        movimentacao.clubeId,
+      ]);
+    }
   }
 
-  const temporadas = await iniciarTemporada(repositorios, anoNovo, seed);
+  const temporadas = await iniciarTemporada(repositorios, anoNovo, seed, {
+    clubesPorCompeticao: porCompeticao,
+  });
   await abrirCopaDoAno(repositorios, anoNovo, seed);
 
   return { anoAnterior, anoNovo, movimentacoes, temporadas };

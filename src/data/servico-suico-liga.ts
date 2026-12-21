@@ -6,6 +6,7 @@ import {
   parearRodadaSuica,
 } from "../core/competicoes/suico";
 import type { Competicao } from "../core/modelos/competicao";
+import { clubeIdsDaTemporada } from "./classificacao-da-temporada";
 import { configuracaoDoSuico, type RepositoriosDaTemporada } from "./servico-temporada";
 
 /**
@@ -22,7 +23,12 @@ export async function gerarRodadaSeguinteDoSuico(
   temporadaId: number,
   calendario: CalendarioTemporada,
 ): Promise<number | null> {
-  const clubes = await repositorios.competicoes.listarIdsDosClubes(competicao.id);
+  const clubes = await clubeIdsDaTemporada(
+    repositorios.competicoes,
+    repositorios.participacoes,
+    competicao.id,
+    temporadaId,
+  );
   const config = configuracaoDoSuico(competicao, clubes.length);
   if (!config) return null;
 

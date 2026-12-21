@@ -10,6 +10,7 @@ import {
 import { vencedorDoConfronto } from "../core/copa/mata-mata";
 import type { Competicao } from "../core/modelos/competicao";
 import type { NovaPartida } from "../core/modelos/partida";
+import { clubeIdsDaTemporada } from "./classificacao-da-temporada";
 import { configuracaoDePlayoffs, type RepositoriosDaTemporada } from "./servico-temporada";
 
 /**
@@ -37,7 +38,12 @@ export async function gerarRodadaSeguinteDosPlayoffs(
   temporadaId: number,
   calendario: CalendarioTemporada,
 ): Promise<number | null> {
-  const clubes = await repositorios.competicoes.listarIdsDosClubes(competicao.id);
+  const clubes = await clubeIdsDaTemporada(
+    repositorios.competicoes,
+    repositorios.participacoes,
+    competicao.id,
+    temporadaId,
+  );
   const config = configuracaoDePlayoffs(competicao, clubes.length);
   if (!config) return null;
 

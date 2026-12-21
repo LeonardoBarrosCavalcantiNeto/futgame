@@ -1,4 +1,5 @@
 import type { Banco } from "./banco";
+import { clubeIdsDaTemporada } from "./classificacao-da-temporada";
 import { criarParticipacaoRepositorio } from "./repositorios/participacao-repositorio";
 import type { RepositoriosDaTemporada } from "./servico-temporada";
 import { agendarPrimeiraFaseDaCopa } from "./servico-copa-generica";
@@ -48,8 +49,26 @@ export async function abrirCopaDoAno(
   const serieB = ligas.find((l) => (l.nivel ?? 99) > 1);
   if (!serieA || !serieB) return null;
 
-  const clubesA = await repositorios.competicoes.listarIdsDosClubes(serieA.id);
-  const clubesB = await repositorios.competicoes.listarIdsDosClubes(serieB.id);
+  // Participações da temporada do ano abrem a copa (8.2B-2); sem temporada
+  // de liga do ano ainda (ordem de abertura), vale o elenco do pack.
+  const temporadaA = await repositorios.temporadas.buscar(serieA.id, ano);
+  const temporadaB = await repositorios.temporadas.buscar(serieB.id, ano);
+  const clubesA = temporadaA
+    ? await clubeIdsDaTemporada(
+        repositorios.competicoes,
+        repositorios.participacoes,
+        serieA.id,
+        temporadaA.id,
+      )
+    : await repositorios.competicoes.listarIdsDosClubes(serieA.id);
+  const clubesB = temporadaB
+    ? await clubeIdsDaTemporada(
+        repositorios.competicoes,
+        repositorios.participacoes,
+        serieB.id,
+        temporadaB.id,
+      )
+    : await repositorios.competicoes.listarIdsDosClubes(serieB.id);
   const participantesOrdenados = ordemDeEntradaDaCopa([clubesA, clubesB]);
   void seed;
 

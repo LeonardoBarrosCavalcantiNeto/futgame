@@ -464,6 +464,7 @@ export async function iniciarTemporada(
   repositorios: RepositoriosDaTemporada,
   ano: number,
   seed: number,
+  opcoes?: { clubesPorCompeticao?: ReadonlyMap<number, readonly number[]> },
 ): Promise<TemporadaIniciada[]> {
   const { competicoes, temporadas, partidas } = repositorios;
 
@@ -478,7 +479,12 @@ export async function iniciarTemporada(
 
   const iniciadas: TemporadaIniciada[] = [];
   for (const competicao of ligas) {
-    const clubes = await competicoes.listarIdsDosClubes(competicao.id);
+    // Virada (8.2B-2) passa os clubes por competição já movimentados — as
+    // participações novas nascem deles, sem UPDATE no atalho; sem override
+    // (criação de carreira), vale o elenco importado do pack.
+    const clubes =
+      opcoes?.clubesPorCompeticao?.get(competicao.id) ??
+      (await competicoes.listarIdsDosClubes(competicao.id));
     const plano = planoDeRodadas(competicao, clubes, seed);
     // Com playoffs o calendário é maior que as rodadas regulares já agendadas:
     // as eliminatórias são geradas progressivamente (servico-playoffs-liga).

@@ -18,6 +18,7 @@ import { datasDaCopa } from "../core/copa/chaveamento";
 import { mesesEncerradosEntre } from "../core/financas/receitas";
 import { lancarFechamentoMensalDosMesesEncerrados } from "./servico-financas";
 import { expirarContratosVencidos } from "./servico-mercado";
+import { clubeIdsDaTemporada } from "./classificacao-da-temporada";
 import { gerarRodadaSeguinteDosPlayoffs } from "./servico-playoffs-liga";
 import { gerarRodadaSeguinteDoSuico } from "./servico-suico-liga";
 import {
@@ -56,7 +57,14 @@ export async function carregarTemporadas(
     if (!temporada) throw new Error(`A temporada ${ano} de ${competicao.nome} não foi iniciada.`);
     const persistidas = await partidas.listarDaTemporada(temporada.id);
     const rodadasPersistidas = persistidas.reduce((maior, p) => Math.max(maior, p.rodada), 0);
-    const quantidadeDeClubes = (await competicoes.listarIdsDosClubes(competicao.id)).length;
+    const quantidadeDeClubes = (
+      await clubeIdsDaTemporada(
+        competicoes,
+        repositorios.participacoes,
+        competicao.id,
+        temporada.id,
+      )
+    ).length;
     // Playoffs (8.4-2): as rodadas eliminatórias ainda não existem como
     // partidas no meio da fase regular, mas as datas já são do calendário.
     const declaradas = totalRodadasDeclaradas(competicao, quantidadeDeClubes);
@@ -204,7 +212,14 @@ export async function avancar(
       );
       const clubesPorNivel: number[][] = [];
       for (const t of ligasOrdenadas) {
-        clubesPorNivel.push(await repositorios.competicoes.listarIdsDosClubes(t.competicao.id));
+        clubesPorNivel.push(
+          await clubeIdsDaTemporada(
+            repositorios.competicoes,
+            repositorios.participacoes,
+            t.competicao.id,
+            t.temporada.id,
+          ),
+        );
       }
       const participantesOrdenados = ordemDeEntradaDaCopa(clubesPorNivel);
       const config = configuracaoDaCopaDoAno(ano, participantesOrdenados.length);
@@ -300,10 +315,14 @@ export async function avancar(
   const mesesEncerrados = mesesEncerradosEntre(dataAtual, evento.data);
   if (mesesEncerrados.length > 0) {
     const clubeIds = new Set<number>();
-    for (const { competicao } of temporadas) {
-      for (const id of await repositorios.competicoes.listarIdsDosClubes(competicao.id)) {
-        clubeIds.add(id);
-      }
+    for (const { competicao, temporada } of temporadas) {
+      const ids = await clubeIdsDaTemporada(
+        repositorios.competicoes,
+        repositorios.participacoes,
+        competicao.id,
+        temporada.id,
+      );
+      for (const id of ids) clubeIds.add(id);
     }
     await lancarFechamentoMensalDosMesesEncerrados(
       await repositorios.obterBanco(),

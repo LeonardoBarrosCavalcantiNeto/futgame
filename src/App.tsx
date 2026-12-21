@@ -3,7 +3,7 @@ import { proximoEvento } from "./core/calendario/calendario-temporada";
 import type { Jogador } from "./core/modelos/jogador";
 import type { Partida } from "./core/modelos/partida";
 import { validarPack } from "./core/pack/validar-pack";
-import { classificacaoDaTemporada } from "./data/classificacao-da-temporada";
+import { classificacaoDaTemporada, clubeIdsDaTemporada } from "./data/classificacao-da-temporada";
 import { configuracaoDePlayoffs } from "./data/servico-temporada";
 import { lesionadosDoClube, suspensosDoClube } from "./data/suspensoes";
 import { fadigaDoElenco } from "./data/fadiga";
@@ -184,6 +184,8 @@ function App() {
         repositoriosDoJogo.partidas,
         temporadaDoClube.competicao.id,
         temporadaDoClube.temporada.id,
+        undefined,
+        repositoriosDoJogo.participacoes,
       );
       setResumoClassificacao(
         tabela.slice(0, 8).map((linha) => ({
@@ -349,12 +351,15 @@ function App() {
         // Eliminatória pós-liga (8.4-2/8.4-3): a tabela é a da fase regular e
         // a chave são só as rodadas eliminatórias geradas (rodada >
         // rodadasRegular) — vale para playoffs de liga e mata-mata pós-grupos.
+        const clubesDaLiga = await clubeIdsDaTemporada(
+          repositoriosDoJogo.competicoes,
+          repositoriosDoJogo.participacoes,
+          competicao.id,
+          temporada.id,
+        );
         const playoffsConfig =
           secao === "playoffs" || secao === "grupos"
-            ? configuracaoDePlayoffs(
-                competicao,
-                (await repositoriosDoJogo.competicoes.listarIdsDosClubes(competicao.id)).length,
-              )
+            ? configuracaoDePlayoffs(competicao, clubesDaLiga.length)
             : null;
         const classificacao = await classificacaoDaTemporada(
           repositoriosDoJogo.competicoes,
@@ -362,6 +367,7 @@ function App() {
           competicao.id,
           temporada.id,
           playoffsConfig?.rodadasRegular,
+          repositoriosDoJogo.participacoes,
         );
         // Grupos persistidos na abertura (8.4), lidos do banco — nunca
         // reconstituídos por seed. Saves anteriores à abertura por formato
@@ -370,10 +376,8 @@ function App() {
           secao === "grupos"
             ? await repositoriosDoJogo.participacoes.listarGrupos(temporada.id)
             : [];
-        const clubesDaLiga =
-          secao === "grupos" && gruposPersistidos.length === 0
-            ? await repositoriosDoJogo.competicoes.listarIdsDosClubes(competicao.id)
-            : [];
+        const clubesDaLigaParaGrupos =
+          secao === "grupos" && gruposPersistidos.length === 0 ? clubesDaLiga : [];
         montadas.push({
           nome: competicao.nome,
           classificacao: competicao.tipo === "COPA" ? [] : classificacao,
@@ -385,7 +389,7 @@ function App() {
                   partidas,
                   gruposPersistidos.length > 0
                     ? gruposPersistidos.map((grupo) => ({ nome: grupo.nome, clubes: grupo.clubes }))
-                    : sortearGrupos(clubesDaLiga, 4, temporada.id).map((clubes, i) => ({
+                    : sortearGrupos(clubesDaLigaParaGrupos, 4, temporada.id).map((clubes, i) => ({
                         nome: `Grupo ${String.fromCharCode(65 + i)}`,
                         clubes,
                       })),

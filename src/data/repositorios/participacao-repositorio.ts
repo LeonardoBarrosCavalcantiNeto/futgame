@@ -78,15 +78,26 @@ export function criarParticipacaoRepositorio(obterBanco: () => Promise<Banco>) {
     /**
      * Ids dos clubes participantes da temporada (8.3). Vazio quando a
      * temporada não tem participações (packs formato 1, legado) — quem chama
-     * cai no atalho `clubes.competicao_id`.
+     * cai no atalho `clubes.competicao_id`. Com participações, devolve os
+     * clubes da etapa de LIGA (a fase regular); quando não há etapa de liga
+     * na temporada (só copa, ex.: reabertura de copa isolada), devolve os da
+     * única etapa que houver para não perder os participantes.
      */
     async listarIdsDosClubes(temporadaId: number, banco?: Banco): Promise<number[]> {
       const db = banco ?? (await obterBanco());
-      const linhas = await db.select<{ id: number }[]>(
-        "SELECT clube_id AS id FROM participacoes WHERE temporada_id = $1 ORDER BY clube_id",
+      const linhas = await db.select<{ id: number; tipoEtapa: string }[]>(
+        `SELECT p.clube_id AS id, e.tipo AS tipoEtapa
+         FROM participacoes p
+         JOIN etapas e ON e.id = p.etapa_id
+         WHERE p.temporada_id = $1
+         ORDER BY CASE e.tipo WHEN 'liga' THEN 0 ELSE 1 END, p.clube_id`,
         [temporadaId],
       );
-      return linhas.map((linha) => linha.id);
+      if (linhas.length === 0) return [];
+      const temLiga = linhas.some((linha) => linha.tipoEtapa === "liga");
+      const selecionadas = temLiga ? linhas.filter((linha) => linha.tipoEtapa === "liga") : linhas;
+      const ids = new Set(selecionadas.map((linha) => linha.id));
+      return [...ids].sort((a, b) => a - b);
     },
 
     /**
