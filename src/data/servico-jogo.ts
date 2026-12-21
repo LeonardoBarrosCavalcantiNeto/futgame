@@ -1,5 +1,5 @@
 import { ativarSlot, getDb, getSlotAtivo } from "./db";
-import { importarPack } from "./importador-pack";
+import { importarPackOrquestrado } from "./orquestrador-de-pack";
 import { saveRepositorio, VERSAO_SCHEMA } from "./repositorios/save-repositorio";
 import type { Pack } from "../core/pack/schema-pack";
 import type { Save } from "../core/modelos/save";
@@ -33,7 +33,9 @@ export async function novoJogo(
   }
 
   try {
-    await importarPack(pack);
+    // Criação de carreira passa pelo orquestrador (8.5): manifesto,
+    // estrutura e checksum validados antes de qualquer escrita.
+    await importarPackOrquestrado(await getDb(), pack);
     const db = await getDb();
     const clubes = await db.select<{ id: number }[]>("SELECT id FROM clubes WHERE nome = $1", [
       nomeClube,
