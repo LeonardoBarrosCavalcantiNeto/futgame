@@ -226,6 +226,42 @@ async function registrarParticipacoes(
   }
 }
 
+/**
+ * Backfill de participações de liga para saves antigos formato 2 (8.2B-3):
+ * criados antes da 8.3-1, têm etapas materializadas mas zero participações —
+ * tudo neles cai no atalho `clubes.competicao_id`. Ao abrir/recarregar a
+ * temporada, os clubes do atalho entram na primeira etapa (a fase regular),
+ * pelo mesmo `registrar` idempotente da abertura — reabrir não duplica e, com
+ * participações, vira no-op. Formato 1 (temporada sem etapas) segue no
+ * fallback do atalho — participação nunca é forçada lá. O grupo fica null:
+ * save antigo não tem atribuição persistida (a tela tem fallback legado) e a
+ * seed da abertura original não é reconstrutível. Temporadas passadas do save
+ * antigo ficam sem participação — a divisão delas não é reconstrutível pelo
+ * atalho (a virada antiga o sobrescrevia); histórico pré-backfill = null.
+ */
+export async function repararParticipacoesDeLiga(
+  repositorios: RepositoriosDaTemporada,
+  competicao: Competicao,
+  temporada: Temporada,
+): Promise<void> {
+  const banco = await repositorios.obterBanco();
+  const etapas = await banco.select<{ id: string }[]>(
+    "SELECT id FROM etapas WHERE temporada_id = $1 ORDER BY sequencia LIMIT 1",
+    [temporada.id],
+  );
+  const regular = etapas[0];
+  if (!regular) return; // Formato 1 (sem etapas): fallback do atalho segue.
+  const existentes = await banco.select<{ total: number }[]>(
+    "SELECT COUNT(*) AS total FROM participacoes WHERE temporada_id = $1",
+    [temporada.id],
+  );
+  if ((existentes[0]?.total ?? 0) > 0) return; // Já tem participações: nada a fazer.
+  const clubes = await repositorios.competicoes.listarIdsDosClubes(competicao.id);
+  for (const clubeId of clubes) {
+    await repositorios.participacoes.registrar(clubeId, temporada.id, regular.id);
+  }
+}
+
 export interface ConfiguracaoDePlayoffs {
   etapa: EtapaDoPack;
   /** Como a fase regular classifica: tabela única (liga) ou por grupos (8.4-3). */

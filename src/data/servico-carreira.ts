@@ -1,5 +1,7 @@
+import type { Competicao } from "../core/modelos/competicao";
 import type { Partida } from "../core/modelos/partida";
 import type { Save } from "../core/modelos/save";
+import type { Temporada } from "../core/modelos/temporada";
 import type { Pack } from "../core/pack/schema-pack";
 import { escalacaoDeIds, validarEscalacao } from "../engine/escalacao-de";
 import { escalacaoDaCPU } from "../engine/ia-tatica";
@@ -28,6 +30,7 @@ import { gravarResultadoDaPartida, type EscalacaoDoClube } from "./servico-rodad
 import {
   criarRepositoriosDaTemporada,
   iniciarTemporada,
+  repararParticipacoesDeLiga,
   type RepositoriosDaTemporada,
   type TemporadaIniciada,
 } from "./servico-temporada";
@@ -151,14 +154,20 @@ export async function abrirTemporadas(
   const ano = anoDaData(dataJogo);
   const ligas = (await repositorios.competicoes.listar()).filter((c) => c.tipo === "LIGA");
 
-  let existentes = 0;
+  const existentes: { competicao: Competicao; temporada: Temporada }[] = [];
   for (const liga of ligas) {
-    if (await repositorios.temporadas.buscar(liga.id, ano)) existentes += 1;
+    const temporada = await repositorios.temporadas.buscar(liga.id, ano);
+    if (temporada) existentes.push({ competicao: liga, temporada });
   }
-  if (existentes === 0) {
+  if (existentes.length === 0) {
     const iniciadas = await iniciarTemporada(repositorios, ano, seed);
     await abrirCopaDoAno(repositorios, ano, seed);
     return iniciadas;
+  }
+  // Backfill de saves antigos formato 2 (8.2B-3): temporada com etapas e zero
+  // participações ganha as de liga pelo atalho — idempotente; formato 1 segue.
+  for (const { competicao, temporada } of existentes) {
+    await repararParticipacoesDeLiga(repositorios, competicao, temporada);
   }
   await abrirCopaDoAno(repositorios, ano, seed);
   return carregarTemporadas(repositorios, ano);
