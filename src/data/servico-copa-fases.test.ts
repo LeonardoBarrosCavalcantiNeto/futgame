@@ -217,3 +217,58 @@ describe("copa suíça pelo avanço (8.4-6)", () => {
     expect(new Set(pares).size).toBe(pares.length);
   });
 });
+
+describe("etapa eliminatória após a fase única é erro explícito (revisão 8.4-9)", () => {
+  it("abrir copa suíça ou fase de liga com segunda etapa declarada recusa, sem ignorar em silêncio", async () => {
+    const { banco, repositorios } = await preparar();
+    const duasEtapas = (primeira: Record<string, unknown>) =>
+      JSON.stringify([
+        {
+          id: "fase",
+          nome: "Fase",
+          sequencia: 1,
+          partidasPorConfronto: 1,
+          mandoInvertido: false,
+          quantidadeParticipantes: 8,
+          pontosVitoria: 3,
+          pontosEmpate: 1,
+          pontosDerrota: 0,
+          rodadas: 3,
+          ...primeira,
+        },
+        {
+          id: "playoffs",
+          nome: "Playoffs",
+          tipo: "playoff",
+          sequencia: 2,
+          partidasPorConfronto: 1,
+          mandoInvertido: false,
+          quantidadeParticipantes: 4,
+          pontosVitoria: 3,
+          pontosEmpate: 1,
+          pontosDerrota: 0,
+        },
+      ]);
+    await banco.execute(
+      `INSERT INTO competicoes (nome, tipo, nivel, formato_id, etapas_json)
+       VALUES ('Copa Suíça Híbrida', 'COPA', NULL, 'copa-suico', $1)`,
+      [duasEtapas({ tipo: "suico" })],
+    );
+    await banco.execute(
+      `INSERT INTO competicoes (nome, tipo, nivel, formato_id, etapas_json)
+       VALUES ('Copa Fase Híbrida', 'COPA', NULL, 'copa-fase-de-liga', $1)`,
+      [duasEtapas({ tipo: "liga" })],
+    );
+    const todas = await repositorios.competicoes.listar();
+    const suica = todas.find((c) => c.nome === "Copa Suíça Híbrida")!;
+    const faseLiga = todas.find((c) => c.nome === "Copa Fase Híbrida")!;
+    const clubes = [1, 2, 3, 4, 5, 6, 7, 8];
+
+    await expect(abrirCopaSuica(repositorios, suica, 2027, clubes, 42)).rejects.toThrow(
+      /ainda não está ligada/,
+    );
+    await expect(abrirCopaFaseDeLiga(repositorios, faseLiga, 2027, clubes, 42)).rejects.toThrow(
+      /ainda não está ligada/,
+    );
+  });
+});

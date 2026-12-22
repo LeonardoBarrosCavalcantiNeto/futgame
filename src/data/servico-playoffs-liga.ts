@@ -5,6 +5,7 @@ import { classificacaoDoGrupo, melhoresColocadosPorPosicao } from "../core/compe
 import {
   montarFaseSeguinte,
   montarPrimeiraFase,
+  type ConfrontoEliminatorio,
   type FaseEliminatoria,
 } from "../core/competicoes/eliminatorias";
 import { montarPlayIn } from "../core/competicoes/playoffs";
@@ -78,54 +79,29 @@ export async function gerarRodadaSeguinteDosPlayoffs(
   );
   // Play-in (8.4-7): rodada extra em jogo único antes da chave; vence e
   // entra como última semente, na ordem dos confrontos.
-  let rodadaBase = config.rodadasRegular;
-  let participantes = ordenados;
-  if (config.quantidadePlayIn > 0) {
-    const rodadaPlayIn = config.rodadasRegular + 1;
-    const confrontosPlayIn = montarPlayIn(ordenados, config.diretos, config.quantidadePlayIn);
-    const daRodadaPlayIn = partidas.filter((p) => p.rodada === rodadaPlayIn);
-    if (daRodadaPlayIn.length === 0) {
-      const data = calendario.datasDasRodadas[rodadaPlayIn - 1];
-      if (!data) {
-        throw new Error(
-          `Falta a data da rodada ${rodadaPlayIn} do play-in de ${competicao.nome} no calendário.`,
-        );
-      }
-      await repositorios.partidas.inserirCalendario(
-        temporadaId,
-        confrontosPlayIn.map((confronto) => ({
-          rodada: rodadaPlayIn,
-          data,
-          mandanteId: confronto.casaId,
-          visitanteId: confronto.foraId!,
-        })),
+  const resolucaoPlayIn = resolverPlayIn(config, ordenados, partidas);
+  if (resolucaoPlayIn.tipo === "ausente") {
+    const { confrontos, rodadaPlayIn } = resolucaoPlayIn;
+    const data = calendario.datasDasRodadas[rodadaPlayIn - 1];
+    if (!data) {
+      throw new Error(
+        `Falta a data da rodada ${rodadaPlayIn} do play-in de ${competicao.nome} no calendário.`,
       );
-      return rodadaPlayIn;
     }
-    if (daRodadaPlayIn.some((p) => p.status !== "FINALIZADA")) return null;
-    const vencedoresPlayIn = confrontosPlayIn.map((confronto) => {
-      const jogos = daRodadaPlayIn
-        .filter(
-          (p) =>
-            (p.mandanteId === confronto.casaId && p.visitanteId === confronto.foraId) ||
-            (p.mandanteId === confronto.foraId && p.visitanteId === confronto.casaId),
-        )
-        .map((p) => ({
-          mandanteId: p.mandanteId,
-          visitanteId: p.visitanteId,
-          golsMandante: p.golsMandante ?? 0,
-          golsVisitante: p.golsVisitante ?? 0,
-        }));
-      return vencedorDoConfronto(
-        jogos,
-        50,
-        50,
-        new Aleatorio(confronto.casaId * 31 + confronto.foraId!),
-      );
-    });
-    participantes = [...ordenados.slice(0, config.diretos), ...vencedoresPlayIn];
-    rodadaBase += config.rodadasDoPlayIn;
+    await repositorios.partidas.inserirCalendario(
+      temporadaId,
+      confrontos.map((confronto) => ({
+        rodada: rodadaPlayIn,
+        data,
+        mandanteId: confronto.casaId,
+        visitanteId: confronto.foraId!,
+      })),
+    );
+    return rodadaPlayIn;
   }
+  if (resolucaoPlayIn.tipo === "incompleto") return null;
+  const rodadaBase = resolucaoPlayIn.rodadaBase;
+  const participantes = resolucaoPlayIn.participantes;
 
   const formato = config.partidasPorConfronto === 2 ? "ida-volta" : "jogo-unico";
   let fase: FaseEliminatoria = montarPrimeiraFase(participantes, formato).fase;
@@ -157,38 +133,15 @@ export async function gerarRodadaSeguinteDosPlayoffs(
     }
 
     if (indice >= config.totalDeFases - 1) return null;
+    const rodadasDaFase = Array.from(
+      { length: config.partidasPorConfronto },
+      (_, perna) => rodadaBase + indice * config.partidasPorConfronto + perna + 1,
+    );
     const vencedores = fase.confrontos.map((confronto) => {
       if (confronto.bye) return confronto.casaId;
-      // Agregar as pernas na ordem (ida antes da volta) — a decisão usa o
-      // mandante do primeiro jogo como referência do confronto.
-      const jogos: {
-        mandanteId: number;
-        visitanteId: number;
-        golsMandante: number;
-        golsVisitante: number;
-      }[] = [];
-      for (let perna = 0; perna < config.partidasPorConfronto; perna++) {
-        const rodada = rodadaBase + indice * config.partidasPorConfronto + perna + 1;
-        for (const p of partidas.filter((partida) => partida.rodada === rodada)) {
-          if (
-            (p.mandanteId === confronto.casaId && p.visitanteId === confronto.foraId) ||
-            (p.mandanteId === confronto.foraId && p.visitanteId === confronto.casaId)
-          ) {
-            jogos.push({
-              mandanteId: p.mandanteId,
-              visitanteId: p.visitanteId,
-              golsMandante: p.golsMandante ?? 0,
-              golsVisitante: p.golsVisitante ?? 0,
-            });
-          }
-        }
-      }
-      return vencedorDoConfronto(
-        jogos,
-        50,
-        50,
-        new Aleatorio(confronto.casaId * 31 + confronto.foraId!),
-      );
+      // Pernas já confirmadas finalizadas no laço acima: vencedorPelasPernas
+      // (mesma decisão do ranking final) nunca devolve null aqui.
+      return vencedorPelasPernas(partidas, rodadasDaFase, confronto.casaId, confronto.foraId!)!;
     });
     const proxima = montarFaseSeguinte(vencedores, formato, indice, config.totalDeFases);
     if (!proxima) return null;
@@ -237,6 +190,49 @@ async function ordenadosDaFaseRegular(
   return classificacao
     .slice(0, config.diretos + config.quantidadePlayIn)
     .map((linha) => linha.clubeId);
+}
+
+type ResolucaoDoPlayIn =
+  | { tipo: "ok"; participantes: number[]; rodadaBase: number }
+  | { tipo: "ausente"; confrontos: ConfrontoEliminatorio[]; rodadaPlayIn: number }
+  | { tipo: "incompleto" };
+
+/**
+ * Resolve o play-in (8.4-7) para quem vai gerar a chave e para quem lê o
+ * ranking final: sem play-in, a chave é a ordem direta; com play-in já
+ * jogado, diretos + vencedores (últimas sementes, na ordem dos confrontos)
+ * e a base de rodadas deslocada; sem partidas ainda, "ausente" (a geração
+ * agenda); com partidas sem fechar, "incompleto".
+ */
+function resolverPlayIn(
+  config: ConfiguracaoDePlayoffs,
+  ordenados: readonly number[],
+  partidas: readonly Partida[],
+): ResolucaoDoPlayIn {
+  if (config.quantidadePlayIn === 0) {
+    return { tipo: "ok", participantes: [...ordenados], rodadaBase: config.rodadasRegular };
+  }
+  const rodadaPlayIn = config.rodadasRegular + 1;
+  const confrontos = montarPlayIn(ordenados, config.diretos, config.quantidadePlayIn);
+  if (!partidas.some((p) => p.rodada === rodadaPlayIn)) {
+    return { tipo: "ausente", confrontos, rodadaPlayIn };
+  }
+  const vencedores: number[] = [];
+  for (const confronto of confrontos) {
+    const vencedor = vencedorPelasPernas(
+      partidas,
+      [rodadaPlayIn],
+      confronto.casaId,
+      confronto.foraId!,
+    );
+    if (vencedor === null) return { tipo: "incompleto" };
+    vencedores.push(vencedor);
+  }
+  return {
+    tipo: "ok",
+    participantes: [...ordenados.slice(0, config.diretos), ...vencedores],
+    rodadaBase: config.rodadasRegular + config.rodadasDoPlayIn,
+  };
 }
 
 /** Vencedor de um confronto pelas pernas gravadas (mesma decisão da geração). */
@@ -308,25 +304,10 @@ export async function ordenacaoFinalComChave(
     temporadaId,
   );
 
-  let rodadaBase = config.rodadasRegular;
-  let participantes = ordenados;
-  if (config.quantidadePlayIn > 0) {
-    const rodadaPlayIn = config.rodadasRegular + 1;
-    const confrontosPlayIn = montarPlayIn(ordenados, config.diretos, config.quantidadePlayIn);
-    const vencedoresPlayIn: number[] = [];
-    for (const confronto of confrontosPlayIn) {
-      const vencedor = vencedorPelasPernas(
-        partidas,
-        [rodadaPlayIn],
-        confronto.casaId,
-        confronto.foraId!,
-      );
-      if (vencedor === null) return null;
-      vencedoresPlayIn.push(vencedor);
-    }
-    participantes = [...ordenados.slice(0, config.diretos), ...vencedoresPlayIn];
-    rodadaBase += config.rodadasDoPlayIn;
-  }
+  const resolucaoPlayIn = resolverPlayIn(config, ordenados, partidas);
+  if (resolucaoPlayIn.tipo !== "ok") return null;
+  const rodadaBase = resolucaoPlayIn.rodadaBase;
+  const participantes = resolucaoPlayIn.participantes;
 
   const formato = config.partidasPorConfronto === 2 ? "ida-volta" : "jogo-unico";
   let fase: FaseEliminatoria = montarPrimeiraFase(participantes, formato).fase;

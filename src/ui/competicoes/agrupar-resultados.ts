@@ -66,6 +66,8 @@ export function montarGruposParaMostrar(
  * (mesma convenção da chave da copa).
  * Com play-in (8.4-7) as primeiras `rodadasDoPlayIn` rodadas são a fase
  * "Play-in" (jogo único) e as pernas da chave contam a partir daí.
+ * Pressupõe rodadas contíguas a partir do play-in/chave — a invariante da
+ * geração progressiva, que só agenda a rodada seguinte após fechar a atual.
  */
 export function montarPlayoffsParaMostrar(
   partidas: readonly Partida[],
@@ -84,6 +86,7 @@ export function montarPlayoffsParaMostrar(
 
   const porFase = new Map<number, Map<string, ConfrontoParaMostrar>>();
   const agregado = new Map<string, { a: number; b: number }>();
+  const mandanteDoConfronto = new Map<string, number>();
   for (const partida of ordenadas) {
     const ordinal = indiceDaRodada.get(partida.rodada)!;
     const indiceFase =
@@ -100,6 +103,7 @@ export function montarPlayoffsParaMostrar(
         jogos: [],
       };
       porConfronto.set(chave, confronto);
+      mandanteDoConfronto.set(chaveAgregado, partida.mandanteId);
     }
     const placar =
       partida.golsMandante !== null && partida.golsVisitante !== null
@@ -113,7 +117,7 @@ export function montarPlayoffsParaMostrar(
     });
     if (partida.golsMandante !== null && partida.golsVisitante !== null) {
       const soma = agregado.get(chaveAgregado) ?? { a: 0, b: 0 };
-      if (nomeClube(partida.mandanteId) === confronto.mandante) {
+      if (partida.mandanteId === mandanteDoConfronto.get(chaveAgregado)) {
         soma.a += partida.golsMandante;
         soma.b += partida.golsVisitante;
       } else {
@@ -132,19 +136,10 @@ export function montarPlayoffsParaMostrar(
       if (indiceFase === -1) {
         return { nome: "Play-in", confrontos: [...confrontos.values()] };
       }
-      const restantes = totalDeFases - indiceFase;
-      const primeiraRodada = rodadasOrdenadas[rodadasDoPlayIn + indiceFase * pernasPorFase];
-      const nome =
-        restantes === 1
-          ? "Final"
-          : restantes === 2
-            ? "Semifinais"
-            : restantes === 3
-              ? "Quartas de final"
-              : restantes === 4
-                ? "Oitavas de final"
-                : `Rodada ${primeiraRodada}`;
-      return { nome, confrontos: [...confrontos.values()] };
+      return {
+        nome: nomeDaFaseGenerica(indiceFase, totalDeFases),
+        confrontos: [...confrontos.values()],
+      };
     });
 }
 

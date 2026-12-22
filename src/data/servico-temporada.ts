@@ -416,8 +416,14 @@ export function configuracaoDoSuico(
   competicao: Competicao,
   quantidadeDeClubes: number,
 ): ConfiguracaoDoSuico | null {
-  const etapa = etapasDoPack(competicao)[0];
+  const etapas = etapasDoPack(competicao);
+  const etapa = etapas[0];
   if (etapa?.tipo !== "suico") return null;
+  if (etapas.length > 1) {
+    throw new Error(
+      `A competição ${competicao.nome} declara a etapa "${etapas[1]!.nome}" após a fase suíça, mas eliminatória após a fase única ainda não está ligada.`,
+    );
+  }
   if (quantidadeDeClubes % 2 !== 0) {
     throw new Error(
       `O sistema suíço de ${competicao.nome} precisa de número par de clubes (recebeu ${quantidadeDeClubes}).`,
@@ -463,8 +469,14 @@ export function configuracaoDaFaseDeLiga(
   competicao: Competicao,
   quantidadeDeClubes: number,
 ): ConfiguracaoDaFaseDeLiga | null {
-  const etapa = etapasDoPack(competicao)[0];
+  const etapas = etapasDoPack(competicao);
+  const etapa = etapas[0];
   if (etapa?.tipo !== "liga") return null;
+  if (etapas.length > 1) {
+    throw new Error(
+      `A competição ${competicao.nome} declara a etapa "${etapas[1]!.nome}" após a fase de liga, mas eliminatória após a fase única ainda não está ligada.`,
+    );
+  }
   if (etapa.quantidadeParticipantes !== quantidadeDeClubes) {
     throw new Error(
       `A fase de liga de ${competicao.nome} declara ${etapa.quantidadeParticipantes} participantes, mas a competição tem ${quantidadeDeClubes} clubes.`,

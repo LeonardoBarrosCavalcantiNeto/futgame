@@ -205,8 +205,8 @@ export async function jogarRodadasVencidasDaCopaDeFase(
   if (clubes.length === 0) return;
   const configSuica = configuracaoDoSuico(competicao, clubes.length);
   const configFase = configSuica ? null : configuracaoDaFaseDeLiga(competicao, clubes.length);
-  if (!configSuica && !configFase) return;
-  const totalRodadas = configSuica ? configSuica.rodadas : configFase!.rodadas;
+  const totalRodadas = configSuica?.rodadas ?? configFase?.rodadas;
+  if (totalRodadas === undefined) return;
   const calendario = calendarioDaCopa(temporada.ano, totalRodadas);
 
   for (let rodada = 1; rodada <= totalRodadas; rodada++) {
