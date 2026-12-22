@@ -39,6 +39,7 @@ export const TABELAS_PARA_LIMPAR = [
   "eventos_partida",
   "regras_premiacao",
   "regras_desempate",
+  "titulos",
   "participacoes",
   "grupos",
   "etapas",

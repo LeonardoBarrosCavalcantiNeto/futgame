@@ -69,6 +69,7 @@ function elencoDoClube(clubeId: number): Jogador[] {
 }
 
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
+import { criarTituloRepositorio } from "./repositorios/titulo-repositorio";
 
 const CONFIG: ConfiguracaoDeCopa = {
   formatosPorFase: ["ida-volta", "ida-volta", "jogo-unico"],
@@ -144,12 +145,20 @@ async function preparar() {
   const escalacaoDoClube: EscalacaoDoClube = async (clubeId) =>
     escalacaoDaCPU(await jogadorRepositorio.listarPorClube(clubeId, banco), clubeId, 65).escalacao;
 
-  return { banco, obterBanco, repositorios, temporadaId: temporada.id, escalacaoDoClube };
+  return {
+    banco,
+    obterBanco,
+    repositorios,
+    competicaoId: comp.lastInsertId as number,
+    temporadaId: temporada.id,
+    escalacaoDoClube,
+  };
 }
 
 describe("copa genérica", () => {
   it("5 clubes: byes automáticos, fases seguintes agendam e sai um campeão", async () => {
-    const { obterBanco, repositorios, temporadaId, escalacaoDoClube } = await preparar();
+    const { obterBanco, repositorios, competicaoId, temporadaId, escalacaoDoClube } =
+      await preparar();
     const participantes = [1, 2, 3, 4, 5];
 
     const { fase, totalDeFases } = await agendarPrimeiraFaseDaCopa(
@@ -228,5 +237,11 @@ describe("copa genérica", () => {
     });
     expect(participantes).toContain(fim.campeao);
     expect(fim.campeao).not.toBeNull();
+
+    // Título registrado na final (8.2B-4): campeão da copa 2027.
+    const titulos = criarTituloRepositorio(obterBanco);
+    expect(await titulos.listarDoClube(fim.campeao!)).toEqual([
+      expect.objectContaining({ competicaoId, temporadaId, ano: 2027 }),
+    ]);
   });
 });

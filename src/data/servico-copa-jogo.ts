@@ -17,6 +17,7 @@ import type { RepositoriosDaTemporada } from "./servico-temporada";
 import { resultadoParaGravar } from "../engine/eventos-para-gravar";
 import { premiacaoDaCopa } from "../core/financas/receitas";
 import { lancarFinancasDaPartida, lancarPremiacao } from "./servico-financas";
+import { criarTituloRepositorio } from "./repositorios/titulo-repositorio";
 import { escalacaoDaCPU } from "../engine/ia-tatica";
 
 /**
@@ -142,6 +143,16 @@ export async function jogarFaseDaCopa(
           premiacaoDaCopa(false),
           `Premiação de vice-campeão da Copa ${ano}`,
         );
+      }
+      // Título da copa registrado na final (8.2B-4), também no caminho legado
+      // (saves da chave antiga) — idempotente por PK.
+      const temporada = await banco.select<{ competicao_id: number }[]>(
+        "SELECT competicao_id FROM temporadas WHERE id = $1",
+        [temporadaId],
+      );
+      const competicaoId = temporada[0]?.competicao_id;
+      if (competicaoId !== undefined) {
+        await criarTituloRepositorio(obterBanco).registrar(campeao, competicaoId, temporadaId);
       }
     }
     return { vencedores, campeao };

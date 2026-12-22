@@ -13,6 +13,7 @@ import {
 import { abrirCopaDoAno } from "./servico-copa";
 import { premiacaoDeLiga } from "../core/financas/receitas";
 import { lancarPremiacao } from "./servico-financas";
+import { criarTituloRepositorio } from "./repositorios/titulo-repositorio";
 
 export interface ResultadoDaVirada {
   /** Ano da temporada que acabou. */
@@ -86,6 +87,7 @@ export async function virarTemporada(
   );
   const classificacoes: {
     competicao: TemporadaIniciada["competicao"];
+    temporada: TemporadaIniciada["temporada"];
     classificacao: Awaited<ReturnType<typeof classificacaoDaTemporada>>;
   }[] = [];
   for (const { competicao, temporada } of porNivel) {
@@ -106,7 +108,7 @@ export async function virarTemporada(
       playoffs?.rodadasRegular,
       repositorios.participacoes,
     );
-    classificacoes.push({ competicao, classificacao });
+    classificacoes.push({ competicao, temporada, classificacao });
   }
 
   // Acesso/rebaixamento lendo as regras congeladas por temporada (8.3), com
@@ -119,13 +121,23 @@ export async function virarTemporada(
 
   const banco = await obterBanco();
 
-  // Premiação dos dois primeiros de cada liga (campeão cheio, vice metade).
-  // Antes de iniciarTemporada: se a virada for retomada pelo caminho jaViradas,
-  // o prêmio já foi pago — e a guarda por descrição impede duplicidade.
-  for (const { competicao, classificacao } of classificacoes) {
-    for (const linha of classificacao.slice(0, 2)) {
+  // Premiação por posição (8.2B-4): todos os clubes recebem pela faixa da
+  // posição final (1º cheio, 2º metade, faixas com decaimento leve) — e o
+  // campeão de cada liga ganha o título registrado, da mesma classificação
+  // que a premiação lê. Antes de iniciarTemporada: se a virada for retomada
+  // pelo caminho jaViradas, o prêmio e o título já foram gravados — as
+  // guardas (descrição do lançamento e PK do título) impedem duplicidade.
+  const titulos = criarTituloRepositorio(obterBanco);
+  for (const { competicao, temporada, classificacao } of classificacoes) {
+    for (const linha of classificacao) {
       const valor = premiacaoDeLiga(competicao.nivel ?? 99, linha.posicao);
-      const titulo = linha.posicao === 1 ? "campeão" : "vice-campeão";
+      if (valor <= 0) continue;
+      const titulo =
+        linha.posicao === 1
+          ? "campeão"
+          : linha.posicao === 2
+            ? "vice-campeão"
+            : `${linha.posicao}º lugar`;
       await lancarPremiacao(
         banco,
         linha.clubeId,
@@ -133,6 +145,10 @@ export async function virarTemporada(
         valor,
         `Premiação de ${titulo} da ${competicao.nome} ${anoAnterior}`,
       );
+    }
+    const campeao = classificacao[0];
+    if (campeao) {
+      await titulos.registrar(campeao.clubeId, competicao.id, temporada.id);
     }
   }
 

@@ -73,11 +73,37 @@ export function premiacaoAcumuladaPorFases(
   return total;
 }
 
+/**
+ * Faixas de premiação de liga (8.2B-4, decisão do Leonardo, 21/12/2026):
+ * todos os clubes recebem prêmio conforme a posição — cada faixa tem um
+ * valor inicial (fração da base do nível) e decai levemente DENTRO da faixa
+ * (−10% por posição, `DECAIMENTO_NA_FAIXA`). Entre faixas há um degrau.
+ * Valores provisórios: a calibração fina segue o passo 10 do Marco 4 e a
+ * materialização por regras da temporada é 8.5/8.8.
+ */
+const FAIXAS_PREMIACAO: readonly { primeira: number; ultima: number; fracao: number }[] = [
+  { primeira: 1, ultima: 1, fracao: 1 },
+  { primeira: 2, ultima: 2, fracao: 0.5 },
+  { primeira: 3, ultima: 6, fracao: 0.4 },
+  { primeira: 7, ultima: 12, fracao: 0.25 },
+  { primeira: 13, ultima: 20, fracao: 0.125 },
+  { primeira: 21, ultima: 40, fracao: 0.05 },
+];
+
+/** Decaimento por posição dentro de cada faixa (−10% por posição). */
+const DECAIMENTO_NA_FAIXA = 0.9;
+
+/** Premiação de liga por nível da competição e posição final (1º/2º; resto = 0). */
+/**
+ * Prêmio por posição final na tabela, pelas faixas acima; posição fora de
+ * todas as faixas rende 0.
+ */
 export function premiacaoDeLiga(nivel: number, posicao: number): number {
   const base = nivel <= 1 ? PREMIO_CAMPEAO_SERIE_A : PREMIO_CAMPEAO_SERIE_B;
-  if (posicao === 1) return base;
-  if (posicao === 2) return Math.round(base / 2);
-  return 0;
+  const faixa = FAIXAS_PREMIACAO.find((f) => posicao >= f.primeira && posicao <= f.ultima);
+  if (!faixa) return 0;
+  const bruto = base * faixa.fracao * DECAIMENTO_NA_FAIXA ** (posicao - faixa.primeira);
+  return Math.round(bruto / 1000) * 1000;
 }
 
 /** Premiação da Copa: campeão cheio, vice metade. */
