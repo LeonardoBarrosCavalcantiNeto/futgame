@@ -17,7 +17,8 @@ export function secaoDaCompeticao(
     return "grupos";
   }
   if (formato.includes("playoff") && formato.startsWith("hibrido")) return "playoffs";
-  if (formato === "copa-suico" || formato === "sistema-suico") return "suico";
+  if (formato === "copa-suico" || formato === "copa-fase-de-liga" || formato === "sistema-suico")
+    return "suico";
   if (tipo === "COPA") return "chave";
   return "tabela";
 }

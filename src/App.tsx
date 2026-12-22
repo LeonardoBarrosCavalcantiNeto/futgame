@@ -380,7 +380,7 @@ function App() {
           secao === "grupos" && gruposPersistidos.length === 0 ? clubesDaLiga : [];
         montadas.push({
           nome: competicao.nome,
-          classificacao: competicao.tipo === "COPA" ? [] : classificacao,
+          classificacao: competicao.tipo === "COPA" && secao !== "suico" ? [] : classificacao,
           rodadas: agruparResultados(partidas, nomesDosClubes),
           secao,
           grupos:

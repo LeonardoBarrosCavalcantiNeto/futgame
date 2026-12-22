@@ -410,6 +410,44 @@ export function configuracaoDoSuico(
   return { etapa, rodadas: etapa.rodadas };
 }
 
+export interface ConfiguracaoDaFaseDeLiga {
+  etapa: EtapaDoPack;
+  /** Rodadas da fase de liga única (calendário parcial de adversários). */
+  rodadas: number;
+}
+
+/**
+ * Fase de liga única declarada na primeira etapa (8.4-6): etapa `liga` com
+ * `rodadas` declaradas — cada clube enfrenta só uma parte dos adversários
+ * (confrontos sorteados na abertura), numa tabela comum. Exige participantes
+ * declarados = clubes inscritos e rodadas sem repetir adversário — tudo erro
+ * explícito, nunca degradação para todos-contra-todos.
+ */
+export function configuracaoDaFaseDeLiga(
+  competicao: Competicao,
+  quantidadeDeClubes: number,
+): ConfiguracaoDaFaseDeLiga | null {
+  const etapa = etapasDoPack(competicao)[0];
+  if (etapa?.tipo !== "liga") return null;
+  if (etapa.quantidadeParticipantes !== quantidadeDeClubes) {
+    throw new Error(
+      `A fase de liga de ${competicao.nome} declara ${etapa.quantidadeParticipantes} participantes, mas a competição tem ${quantidadeDeClubes} clubes.`,
+    );
+  }
+  if (!etapa.rodadas || etapa.rodadas < 1) {
+    throw new Error(
+      `A fase de liga de ${competicao.nome} precisa declarar quantas rodadas tem (campo rodadas).`,
+    );
+  }
+  const maxRodadas = quantidadeDeClubes % 2 === 0 ? quantidadeDeClubes - 1 : quantidadeDeClubes;
+  if (etapa.rodadas > maxRodadas) {
+    throw new Error(
+      `A fase de liga de ${competicao.nome} tem no máximo ${maxRodadas} rodadas sem repetir adversário (declara ${etapa.rodadas}).`,
+    );
+  }
+  return { etapa, rodadas: etapa.rodadas };
+}
+
 /**
  * Total de rodadas declaradas (regular + fases dos playoffs; rodadas do
  * suíço) quando a competição as declara; null nos demais formatos (aí vale a

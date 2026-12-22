@@ -69,7 +69,8 @@ const etapaSchema = z.strictObject({
   sequencia: z.number().int().min(1),
   partidasPorConfronto: z.union([z.literal(1), z.literal(2)]),
   // Rodadas da etapa (suíço 8.4-4: pareamento progressivo não cabe em tabela
-  // fixa); opcional — demais etapas derivam das rodadas do mecanismo.
+  // fixa; fase de liga de copa 8.4-6: calendário parcial declarado);
+  // opcional — demais etapas derivam das rodadas do mecanismo.
   rodadas: z.number().int().min(1).optional(),
   mandoInvertido: z.boolean(),
   quantidadeParticipantes: z.number().int().min(2),

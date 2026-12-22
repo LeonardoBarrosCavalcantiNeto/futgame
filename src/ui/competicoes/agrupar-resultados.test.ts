@@ -95,6 +95,7 @@ describe("seções multi-formato (task 7.8)", () => {
     expect(secaoDaCompeticao("LIGA", "hibrido-liga-playoffs")).toBe("playoffs");
     expect(secaoDaCompeticao("COPA", "copa-grupos-mata-mata")).toBe("grupos");
     expect(secaoDaCompeticao("COPA", "copa-suico")).toBe("suico");
+    expect(secaoDaCompeticao("COPA", "copa-fase-de-liga")).toBe("suico");
     expect(secaoDaCompeticao("COPA", "copa-entrada-escalonada")).toBe("chave");
     expect(secaoDaCompeticao("LIGA", null)).toBe("tabela");
   });

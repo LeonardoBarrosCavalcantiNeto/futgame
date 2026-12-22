@@ -19,6 +19,7 @@ import { mesesEncerradosEntre } from "../core/financas/receitas";
 import { lancarFechamentoMensalDosMesesEncerrados } from "./servico-financas";
 import { expirarContratosVencidos } from "./servico-mercado";
 import { clubeIdsDaTemporada } from "./classificacao-da-temporada";
+import { jogarRodadasVencidasDaCopaDeFase } from "./servico-copa-fases";
 import { gerarRodadaSeguinteDosPlayoffs } from "./servico-playoffs-liga";
 import { gerarRodadaSeguinteDoSuico } from "./servico-suico-liga";
 import {
@@ -206,6 +207,20 @@ export async function avancar(
     if (pendentes.length === 0 && !cruzouDataReal && !faseAnteriorFechada) continue;
     if (pendentes.length === 0 && !faseAnteriorFechada) continue;
     void cruzouDataReal;
+    // Copa de fase única (8.4-6): suíça e fase de liga não são mata-mata —
+    // as rodadas vencidas são jogadas/gereadas rodada a rodada, sem usar a
+    // chave genérica nem o legado.
+    if (copa.formatoId === "copa-suico" || copa.formatoId === "copa-fase-de-liga") {
+      await jogarRodadasVencidasDaCopaDeFase(
+        repositorios,
+        copa,
+        temporadaCopa,
+        evento.data,
+        clubeId,
+        escalacaoDoClube,
+      );
+      continue;
+    }
     if (await ehCopaGenerica(repositorios, temporadaCopa.id)) {
       const ligasOrdenadas = [...temporadas].sort(
         (a, b) => (a.competicao.nivel ?? 99) - (b.competicao.nivel ?? 99),
