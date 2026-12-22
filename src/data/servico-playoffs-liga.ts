@@ -11,8 +11,13 @@ import { montarPlayIn } from "../core/competicoes/playoffs";
 import { vencedorDoConfronto } from "../core/copa/mata-mata";
 import type { Competicao } from "../core/modelos/competicao";
 import type { NovaPartida } from "../core/modelos/partida";
+import type { Partida } from "../core/modelos/partida";
 import { clubeIdsDaTemporada } from "./classificacao-da-temporada";
-import { configuracaoDePlayoffs, type RepositoriosDaTemporada } from "./servico-temporada";
+import {
+  configuracaoDePlayoffs,
+  type ConfiguracaoDePlayoffs,
+  type RepositoriosDaTemporada,
+} from "./servico-temporada";
 
 /**
  * Geração progressiva dos playoffs de liga (8.4-2), do mata-mata pós-grupos
@@ -63,35 +68,14 @@ export async function gerarRodadaSeguinteDosPlayoffs(
   const regulares = partidas.filter((p) => p.rodada <= config.rodadasRegular);
   if (regulares.length === 0 || regulares.some((p) => p.status !== "FINALIZADA")) return null;
 
-  const resultadosRegulares = regulares.map((p) => ({
-    casa: p.mandanteId,
-    fora: p.visitanteId,
-    golsCasa: p.golsMandante ?? 0,
-    golsFora: p.golsVisitante ?? 0,
-  }));
-  let ordenados: number[];
-  if (config.faseRegular === "grupo") {
-    // Classificados por grupo a partir dos grupos persistidos na abertura
-    // (8.4-1) — nunca do sorteio refeito por seed.
-    const grupos = await repositorios.participacoes.listarGrupos(temporadaId);
-    if (grupos.length === 0) {
-      throw new Error(
-        `A temporada ${temporadaId} de ${competicao.nome} tem mata-mata declarado, mas nenhum grupo persistido nas participações.`,
-      );
-    }
-    const tabelas = grupos.map((grupo) => classificacaoDoGrupo(grupo.clubes, resultadosRegulares));
-    ordenados = Array.from({ length: config.classificadosPorGrupo }, (_, indice) =>
-      melhoresColocadosPorPosicao(tabelas, indice + 1, grupos.length),
-    )
-      .flat()
-      .map((linha) => linha.clubeId);
-  } else {
-    const classificacao = calcularClassificacao(clubes, resultadosRegulares);
-    ordenados = classificacao
-      .slice(0, config.diretos + config.quantidadePlayIn)
-      .map((linha) => linha.clubeId);
-  }
-
+  const ordenados = await ordenadosDaFaseRegular(
+    repositorios,
+    competicao,
+    config,
+    clubes,
+    regulares,
+    temporadaId,
+  );
   // Play-in (8.4-7): rodada extra em jogo único antes da chave; vence e
   // entra como última semente, na ordem dos confrontos.
   let rodadaBase = config.rodadasRegular;
@@ -211,4 +195,190 @@ export async function gerarRodadaSeguinteDosPlayoffs(
     fase = proxima;
   }
   return null;
+}
+
+/**
+ * Ordem de mérito ao fim da fase regular (compartilhada pela geração da
+ * chave e pelo ranking final com chave): na liga, o topo da tabela até
+ * diretos+play-in; nos grupos, os classificados persistidos por posição e
+ * mérito entre grupos.
+ */
+async function ordenadosDaFaseRegular(
+  repositorios: RepositoriosDaTemporada,
+  competicao: Competicao,
+  config: ConfiguracaoDePlayoffs,
+  clubes: readonly number[],
+  regulares: readonly Partida[],
+  temporadaId: number,
+): Promise<number[]> {
+  const resultadosRegulares = regulares.map((p) => ({
+    casa: p.mandanteId,
+    fora: p.visitanteId,
+    golsCasa: p.golsMandante ?? 0,
+    golsFora: p.golsVisitante ?? 0,
+  }));
+  if (config.faseRegular === "grupo") {
+    // Classificados por grupo a partir dos grupos persistidos na abertura
+    // (8.4-1) — nunca do sorteio refeito por seed.
+    const grupos = await repositorios.participacoes.listarGrupos(temporadaId);
+    if (grupos.length === 0) {
+      throw new Error(
+        `A temporada ${temporadaId} de ${competicao.nome} tem mata-mata declarado, mas nenhum grupo persistido nas participações.`,
+      );
+    }
+    const tabelas = grupos.map((grupo) => classificacaoDoGrupo(grupo.clubes, resultadosRegulares));
+    return Array.from({ length: config.classificadosPorGrupo }, (_, indice) =>
+      melhoresColocadosPorPosicao(tabelas, indice + 1, grupos.length),
+    )
+      .flat()
+      .map((linha) => linha.clubeId);
+  }
+  const classificacao = calcularClassificacao(clubes, resultadosRegulares);
+  return classificacao
+    .slice(0, config.diretos + config.quantidadePlayIn)
+    .map((linha) => linha.clubeId);
+}
+
+/** Vencedor de um confronto pelas pernas gravadas (mesma decisão da geração). */
+function vencedorPelasPernas(
+  partidas: readonly Partida[],
+  rodadas: readonly number[],
+  casaId: number,
+  foraId: number,
+): number | null {
+  const jogos: {
+    mandanteId: number;
+    visitanteId: number;
+    golsMandante: number;
+    golsVisitante: number;
+  }[] = [];
+  for (const rodada of rodadas) {
+    for (const p of partidas.filter((partida) => partida.rodada === rodada)) {
+      if (
+        (p.mandanteId === casaId && p.visitanteId === foraId) ||
+        (p.mandanteId === foraId && p.visitanteId === casaId)
+      ) {
+        if (p.status !== "FINALIZADA") return null;
+        jogos.push({
+          mandanteId: p.mandanteId,
+          visitanteId: p.visitanteId,
+          golsMandante: p.golsMandante ?? 0,
+          golsVisitante: p.golsVisitante ?? 0,
+        });
+      }
+    }
+  }
+  if (jogos.length === 0) return null;
+  return vencedorDoConfronto(jogos, 50, 50, new Aleatorio(casaId * 31 + foraId));
+}
+
+/**
+ * Ranking final com a chave (8.4-8): 1º o campeão da eliminatória, 2º o
+ * vice da final, depois os perdedores por fase da última para a primeira
+ * (desempate entre eliminados na mesma fase pela ordem da tabela regular),
+ * e o restante pela tabela regular. Reconstrói o play-in e a chave a partir
+ * das partidas gravadas, com as mesmas decisões da geração. Devolve null
+ * quando não há eliminatória declarada ou a chave está incompleta — quem
+ * chama cai no ranking da tabela regular (fallback defensivo).
+ */
+export async function ordenacaoFinalComChave(
+  repositorios: RepositoriosDaTemporada,
+  competicao: Competicao,
+  temporadaId: number,
+  classificacaoRegular: readonly { clubeId: number }[],
+): Promise<number[] | null> {
+  const clubes = await clubeIdsDaTemporada(
+    repositorios.competicoes,
+    repositorios.participacoes,
+    competicao.id,
+    temporadaId,
+  );
+  const config = configuracaoDePlayoffs(competicao, clubes.length);
+  if (!config) return null;
+
+  const partidas = await repositorios.partidas.listarDaTemporada(temporadaId);
+  const regulares = partidas.filter((p) => p.rodada <= config.rodadasRegular);
+  if (regulares.length === 0 || regulares.some((p) => p.status !== "FINALIZADA")) return null;
+  const ordenados = await ordenadosDaFaseRegular(
+    repositorios,
+    competicao,
+    config,
+    clubes,
+    regulares,
+    temporadaId,
+  );
+
+  let rodadaBase = config.rodadasRegular;
+  let participantes = ordenados;
+  if (config.quantidadePlayIn > 0) {
+    const rodadaPlayIn = config.rodadasRegular + 1;
+    const confrontosPlayIn = montarPlayIn(ordenados, config.diretos, config.quantidadePlayIn);
+    const vencedoresPlayIn: number[] = [];
+    for (const confronto of confrontosPlayIn) {
+      const vencedor = vencedorPelasPernas(
+        partidas,
+        [rodadaPlayIn],
+        confronto.casaId,
+        confronto.foraId!,
+      );
+      if (vencedor === null) return null;
+      vencedoresPlayIn.push(vencedor);
+    }
+    participantes = [...ordenados.slice(0, config.diretos), ...vencedoresPlayIn];
+    rodadaBase += config.rodadasDoPlayIn;
+  }
+
+  const formato = config.partidasPorConfronto === 2 ? "ida-volta" : "jogo-unico";
+  let fase: FaseEliminatoria = montarPrimeiraFase(participantes, formato).fase;
+  const perdedoresPorFase: number[][] = [];
+  let campeao: number | null = null;
+  for (let indice = 0; indice < config.totalDeFases; indice++) {
+    const rodadasDaFase = Array.from(
+      { length: config.partidasPorConfronto },
+      (_, perna) => rodadaBase + indice * config.partidasPorConfronto + perna + 1,
+    );
+    const vencedores: number[] = [];
+    const perdedores: number[] = [];
+    for (const confronto of fase.confrontos) {
+      if (confronto.bye) {
+        vencedores.push(confronto.casaId);
+        continue;
+      }
+      const vencedor = vencedorPelasPernas(
+        partidas,
+        rodadasDaFase,
+        confronto.casaId,
+        confronto.foraId!,
+      );
+      if (vencedor === null) return null;
+      vencedores.push(vencedor);
+      perdedores.push(vencedor === confronto.casaId ? confronto.foraId! : confronto.casaId);
+    }
+    perdedoresPorFase.push(perdedores);
+    if (indice >= config.totalDeFases - 1) {
+      campeao = vencedores[0] ?? null;
+      break;
+    }
+    const proxima = montarFaseSeguinte(vencedores, formato, indice, config.totalDeFases);
+    if (!proxima) return null;
+    fase = proxima;
+  }
+  if (campeao === null) return null;
+
+  const posicaoRegular = new Map(
+    classificacaoRegular.map((linha, indice) => [linha.clubeId, indice]),
+  );
+  const perdedoresOrdenados = [...perdedoresPorFase]
+    .reverse()
+    .flatMap((perdedores) =>
+      [...perdedores].sort(
+        (a, b) => (posicaoRegular.get(a) ?? 999) - (posicaoRegular.get(b) ?? 999),
+      ),
+    );
+  const topo = [campeao, ...perdedoresOrdenados];
+  const jaNoTopo = new Set(topo);
+  return [
+    ...topo,
+    ...classificacaoRegular.map((linha) => linha.clubeId).filter((id) => !jaNoTopo.has(id)),
+  ];
 }

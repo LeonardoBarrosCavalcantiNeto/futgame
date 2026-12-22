@@ -11,6 +11,9 @@ import { classificacaoDaTemporada } from "./classificacao-da-temporada";
 import { importarPackNoBanco } from "./importador-pack";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
 import { avancar } from "./servico-avanco";
+import { ordenacaoFinalComChave } from "./servico-playoffs-liga";
+import { criarTituloRepositorio } from "./repositorios/titulo-repositorio";
+import { virarTemporada } from "./servico-virada";
 import { gravarResultadoDaPartida, type EscalacaoDoClube } from "./servico-rodada";
 import { classificacaoDoGrupo } from "../core/competicoes/grupos";
 import {
@@ -407,5 +410,88 @@ describe("playoffs de liga pelo avanço (8.4-2)", () => {
     );
     expect(partidas.filter((p) => p.rodada > 17)).toHaveLength(0);
     expect(partidas.every((p) => p.status === "FINALIZADA")).toBe(true);
+  });
+
+  it("ranking final com chave: campeão, vice e perdedores por fase sobre a tabela regular (8.4-8)", async () => {
+    const { repositorios, escalacaoDoClube, temporadas, clubeDoTreinador } =
+      await prepararLiga(MOLDE);
+    await avancarAteOFim(repositorios, escalacaoDoClube, temporadas, clubeDoTreinador);
+
+    const temporadaId = temporadas[0]!.temporada.id;
+    const partidas = await repositorios.partidas.listarDaTemporada(temporadaId);
+    const tabelaRegular = await classificacaoDaTemporada(
+      repositorios.competicoes,
+      repositorios.partidas,
+      temporadas[0]!.competicao.id,
+      temporadaId,
+      14,
+    );
+    const ordenacao = await ordenacaoFinalComChave(
+      repositorios,
+      temporadas[0]!.competicao,
+      temporadaId,
+      tabelaRegular,
+    );
+    expect(ordenacao).not.toBeNull();
+
+    // Campeão e vice saem da final (rodada 16); perdedores das semis fecham o top 4.
+    const final = partidas.find((p) => p.rodada === 16)!;
+    const campeao = vencedor(final);
+    const vice = campeao === final.mandanteId ? final.visitanteId : final.mandanteId;
+    const semis = partidas.filter((p) => p.rodada === 15);
+    const perdedoresSemis = semis
+      .map((p) => {
+        const v = vencedor(p);
+        return v === p.mandanteId ? p.visitanteId : p.mandanteId;
+      })
+      .sort(
+        (a, b) =>
+          tabelaRegular.findIndex((l) => l.clubeId === a) -
+          tabelaRegular.findIndex((l) => l.clubeId === b),
+      );
+    expect(ordenacao!.slice(0, 4)).toEqual([campeao, vice, ...perdedoresSemis]);
+    // O resto segue a tabela regular, sem repetir ninguém.
+    const resto = tabelaRegular
+      .map((l) => l.clubeId)
+      .filter((id) => !ordenacao!.slice(0, 4).includes(id));
+    expect(ordenacao!.slice(4)).toEqual(resto);
+    expect(new Set(ordenacao!).size).toBe(8);
+  });
+
+  it("virada dá título e prêmio de campeão ao vencedor da chave, com acesso pela tabela (8.4-8)", async () => {
+    const { repositorios, escalacaoDoClube, temporadas, clubeDoTreinador } =
+      await prepararLiga(MOLDE);
+    await avancarAteOFim(repositorios, escalacaoDoClube, temporadas, clubeDoTreinador);
+
+    const temporadaId = temporadas[0]!.temporada.id;
+    const partidas = await repositorios.partidas.listarDaTemporada(temporadaId);
+    const campeaoChave = vencedor(partidas.find((p) => p.rodada === 16)!);
+
+    const virada = await virarTemporada(
+      repositorios,
+      repositorios.obterBanco,
+      temporadas,
+      "2027-12-31",
+      42,
+    );
+    // Acesso segue a tabela regular: molde sem sobem/descem declara 0.
+    expect(virada.movimentacoes).toHaveLength(0);
+
+    const titulos = criarTituloRepositorio(repositorios.obterBanco);
+    expect(await titulos.listarDoClube(campeaoChave)).toEqual([
+      expect.objectContaining({ competicaoNome: "Liga Playoffs", ano: 2027 }),
+    ]);
+
+    const banco = await repositorios.obterBanco();
+    const premios = await banco.select<{ clube_id: number; valor: number; descricao: string }[]>(
+      "SELECT clube_id, valor, descricao FROM financas WHERE categoria = 'PREMIACAO'",
+    );
+    const premioCampeao = premios.find(
+      (l) => l.descricao === "Premiação de campeão da Liga Playoffs 2027",
+    );
+    expect(premioCampeao).toMatchObject({ clube_id: campeaoChave, valor: 2000000 });
+    // Todos os 8 clubes premiados pela faixa da posição no ranking final
+    // (os prêmios por partida da temporada têm outra descrição).
+    expect(premios.filter((l) => l.descricao.endsWith("da Liga Playoffs 2027"))).toHaveLength(8);
   });
 });

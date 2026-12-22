@@ -13,6 +13,7 @@ import {
 import { abrirCopaDoAno } from "./servico-copa";
 import { premiacaoDeLiga } from "../core/financas/receitas";
 import { lancarPremiacao } from "./servico-financas";
+import { ordenacaoFinalComChave } from "./servico-playoffs-liga";
 import { criarTituloRepositorio } from "./repositorios/titulo-repositorio";
 
 export interface ResultadoDaVirada {
@@ -89,10 +90,13 @@ export async function virarTemporada(
     competicao: TemporadaIniciada["competicao"];
     temporada: TemporadaIniciada["temporada"];
     classificacao: Awaited<ReturnType<typeof classificacaoDaTemporada>>;
+    classificacaoFinal: Awaited<ReturnType<typeof classificacaoDaTemporada>>;
   }[] = [];
   for (const { competicao, temporada } of porNivel) {
-    // Com playoffs (8.4-2) o acesso/premiação lê a tabela da fase regular —
-    // resultados eliminatórios não entram na classificação.
+    // Com playoffs (8.4-2) o ACESSO lê a tabela da fase regular — resultados
+    // eliminatórios não entram nela. O título e a premiação, porém, leem o
+    // ranking final COM a chave (8.4-8): campeão/vice/perdedores por fase
+    // sobre a tabela regular; chave incompleta cai na tabela (fallback).
     const clubes = await clubeIdsDaTemporada(
       repositorios.competicoes,
       repositorios.participacoes,
@@ -108,7 +112,23 @@ export async function virarTemporada(
       playoffs?.rodadasRegular,
       repositorios.participacoes,
     );
-    classificacoes.push({ competicao, temporada, classificacao });
+    let classificacaoFinal = classificacao;
+    if (playoffs) {
+      const ordenacao = await ordenacaoFinalComChave(
+        repositorios,
+        competicao,
+        temporada.id,
+        classificacao,
+      );
+      if (ordenacao) {
+        const porClube = new Map(classificacao.map((linha) => [linha.clubeId, linha]));
+        classificacaoFinal = ordenacao.flatMap((clubeId, indice) => {
+          const linha = porClube.get(clubeId);
+          return linha ? [{ ...linha, posicao: indice + 1 }] : [];
+        });
+      }
+    }
+    classificacoes.push({ competicao, temporada, classificacao, classificacaoFinal });
   }
 
   // Acesso/rebaixamento lendo as regras congeladas por temporada (8.3), com
@@ -123,13 +143,15 @@ export async function virarTemporada(
 
   // Premiação por posição (8.2B-4): todos os clubes recebem pela faixa da
   // posição final (1º cheio, 2º metade, faixas com decaimento leve) — e o
-  // campeão de cada liga ganha o título registrado, da mesma classificação
-  // que a premiação lê. Antes de iniciarTemporada: se a virada for retomada
-  // pelo caminho jaViradas, o prêmio e o título já foram gravados — as
-  // guardas (descrição do lançamento e PK do título) impedem duplicidade.
+  // campeão de cada liga ganha o título registrado. Com chave eliminatória,
+  // posição final e campeão são os do ranking com a chave (8.4-8); sem
+  // chave (ou incompleta), valem a tabela regular, como antes. Antes de
+  // iniciarTemporada: se a virada for retomada pelo caminho jaViradas, o
+  // prêmio e o título já foram gravados — as guardas (descrição do
+  // lançamento e PK do título) impedem duplicidade.
   const titulos = criarTituloRepositorio(obterBanco);
-  for (const { competicao, temporada, classificacao } of classificacoes) {
-    for (const linha of classificacao) {
+  for (const { competicao, temporada, classificacaoFinal } of classificacoes) {
+    for (const linha of classificacaoFinal) {
       const valor = premiacaoDeLiga(competicao.nivel ?? 99, linha.posicao);
       if (valor <= 0) continue;
       const titulo =
@@ -146,7 +168,7 @@ export async function virarTemporada(
         `Premiação de ${titulo} da ${competicao.nome} ${anoAnterior}`,
       );
     }
-    const campeao = classificacao[0];
+    const campeao = classificacaoFinal[0];
     if (campeao) {
       await titulos.registrar(campeao.clubeId, competicao.id, temporada.id);
     }
