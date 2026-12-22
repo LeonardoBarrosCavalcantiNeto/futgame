@@ -251,40 +251,45 @@ describe("iniciarTemporada", () => {
     expect(iniciada.calendario.datasDasRodadas[22]).toBeDefined();
   });
 
-  it("playoffs com ida e volta são erro explícito na abertura (8.4-2)", async () => {
+  it("playoffs em ida e volta abrem reservando o dobro de rodadas eliminatórias (8.4-5)", async () => {
+    const moldeIdaVolta: MoldePais = {
+      id: "ligaplayoffsiv",
+      nomeDoPack: "Liga Playoffs IV",
+      divisoes: [
+        {
+          nome: "Liga Playoffs IV",
+          clubes: 12,
+          formato: "playoffs",
+          reputacaoTopo: 80,
+          reputacaoBase: 60,
+          sobem: 0,
+          descem: 0,
+          classificadosPlayoffs: 4,
+          playoffsIdaVolta: true,
+        },
+      ],
+      clubesPorDivisao: [
+        Array.from({ length: 12 }, (_, i) => [
+          `Clube V ${i + 1}`,
+          `V${i + 1}`.padStart(3, "0").slice(0, 4),
+          "#cc3366",
+          "#ffffff",
+        ]) as DadosClube[],
+      ],
+    };
     const banco = await criarBancoDeTeste();
-    const pack = gerarPackDesenvolvimento(1);
-    pack.formato = 2;
-    pack.competicoes[0]!.etapas = [
-      {
-        id: "regular",
-        nome: "Fase regular",
-        tipo: "liga",
-        sequencia: 1,
-        partidasPorConfronto: 2,
-        mandoInvertido: true,
-        quantidadeParticipantes: 20,
-        pontosVitoria: 3,
-        pontosEmpate: 1,
-        pontosDerrota: 0,
-      },
-      {
-        id: "playoffs",
-        nome: "Playoffs",
-        tipo: "playoff",
-        sequencia: 2,
-        partidasPorConfronto: 2,
-        mandoInvertido: false,
-        quantidadeParticipantes: 4,
-        pontosVitoria: 3,
-        pontosEmpate: 1,
-        pontosDerrota: 0,
-      },
-    ];
-    await importarPackNoBanco(banco, pack);
+    await importarPackNoBanco(banco, gerarPackDePais(moldeIdaVolta, 5));
     const repositorios = criarRepositoriosDaTemporada(async () => banco);
 
-    await expect(iniciarTemporada(repositorios, 2027, 1)).rejects.toThrow(/jogo único/);
+    const [iniciada] = await iniciarTemporada(repositorios, 2027, 42);
+    if (!iniciada) throw new Error("Temporada não criada.");
+
+    // Regular: 22 rodadas + 2 fases × 2 pernas = 26 no calendário; a abertura
+    // agenda só a regular (132 jogos), como no jogo único.
+    expect(iniciada.calendario.datasDasRodadas).toHaveLength(26);
+    const partidas = await repositorios.partidas.listarDaTemporada(iniciada.temporada.id);
+    expect(partidas).toHaveLength(132);
+    expect(partidas.every((p) => p.rodada <= 22)).toBe(true);
   });
 
   it("liga suica agenda só a rodada 1 na abertura e reserva as demais no calendário (8.4-4)", async () => {

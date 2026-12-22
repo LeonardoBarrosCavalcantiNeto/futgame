@@ -58,57 +58,84 @@ export function montarGruposParaMostrar(
 
 /**
  * Chave de playoffs a partir das partidas por rodada eliminatória:
- * a última rodada é a final; as anteriores derivam o nome pelo total.
+ * a última fase é a final; as anteriores derivam o nome pelo total.
+ * Com ida e volta (8.4-5) cada confronto ocupa `partidasPorConfronto`
+ * rodadas consecutivas (uma perna por rodada) — as pernas são agrupadas
+ * numa fase só, com o placar agregado do lado do mandante do primeiro jogo
+ * (mesma convenção da chave da copa).
  */
 export function montarPlayoffsParaMostrar(
   partidas: readonly Partida[],
   nomesDosClubes: ReadonlyMap<number, string>,
+  partidasPorConfronto: number = 1,
 ): FaseParaMostrar[] {
-  const porRodada = new Map<number, Partida[]>();
-  for (const partida of partidas) {
-    porRodada.set(partida.rodada, [...(porRodada.get(partida.rodada) ?? []), partida]);
-  }
-  const rodadasOrdenadas = [...porRodada.keys()].sort((a, b) => a - b);
-  // Reaproveita a montagem da chave de copa (agregado por confronto).
   const nomeClube = (id: number) => nomesDosClubes.get(id) ?? `Clube ${id}`;
-  return rodadasOrdenadas.map((rodada, indice) => {
-    const restantes = rodadasOrdenadas.length - indice;
-    const nome =
-      restantes === 1
-        ? "Final"
-        : restantes === 2
-          ? "Semifinais"
-          : restantes === 3
-            ? "Quartas de final"
-            : restantes === 4
-              ? "Oitavas de final"
-              : `Rodada ${rodada}`;
-    const confrontos = new Map<string, ConfrontoParaMostrar>();
-    for (const partida of porRodada.get(rodada) ?? []) {
-      const chave = [partida.mandanteId, partida.visitanteId].sort((a, b) => a - b).join("-");
-      let confronto = confrontos.get(chave);
-      if (!confronto) {
-        confronto = {
-          mandante: nomeClube(partida.mandanteId),
-          visitante: nomeClube(partida.visitanteId),
-          agregado: null,
-          jogos: [],
-        };
-        confrontos.set(chave, confronto);
-      }
-      const placar =
-        partida.golsMandante !== null && partida.golsVisitante !== null
-          ? `${partida.golsMandante} x ${partida.golsVisitante}`
-          : "—";
-      confronto.jogos.push({
+  const ordenadas = [...partidas].sort((a, b) => a.rodada - b.rodada || a.id - b.id);
+  const rodadasOrdenadas = [...new Set(ordenadas.map((p) => p.rodada))].sort((a, b) => a - b);
+  const indiceDaRodada = new Map(rodadasOrdenadas.map((rodada, indice) => [rodada, indice]));
+  const totalDeFases = Math.ceil(rodadasOrdenadas.length / Math.max(1, partidasPorConfronto));
+
+  const porFase = new Map<number, Map<string, ConfrontoParaMostrar>>();
+  const agregado = new Map<string, { a: number; b: number }>();
+  for (const partida of ordenadas) {
+    const indiceFase = Math.floor(
+      indiceDaRodada.get(partida.rodada)! / Math.max(1, partidasPorConfronto),
+    );
+    const chave = [partida.mandanteId, partida.visitanteId].sort((a, b) => a - b).join("-");
+    const chaveAgregado = `${indiceFase}:${chave}`;
+    const porConfronto = porFase.get(indiceFase) ?? new Map<string, ConfrontoParaMostrar>();
+    let confronto = porConfronto.get(chave);
+    if (!confronto) {
+      confronto = {
         mandante: nomeClube(partida.mandanteId),
         visitante: nomeClube(partida.visitanteId),
-        placar,
-        data: partida.data,
-      });
+        agregado: null,
+        jogos: [],
+      };
+      porConfronto.set(chave, confronto);
     }
-    return { nome, confrontos: [...confrontos.values()] };
-  });
+    const placar =
+      partida.golsMandante !== null && partida.golsVisitante !== null
+        ? `${partida.golsMandante} x ${partida.golsVisitante}`
+        : "—";
+    confronto.jogos.push({
+      mandante: nomeClube(partida.mandanteId),
+      visitante: nomeClube(partida.visitanteId),
+      placar,
+      data: partida.data,
+    });
+    if (partida.golsMandante !== null && partida.golsVisitante !== null) {
+      const soma = agregado.get(chaveAgregado) ?? { a: 0, b: 0 };
+      if (nomeClube(partida.mandanteId) === confronto.mandante) {
+        soma.a += partida.golsMandante;
+        soma.b += partida.golsVisitante;
+      } else {
+        soma.a += partida.golsVisitante;
+        soma.b += partida.golsMandante;
+      }
+      agregado.set(chaveAgregado, soma);
+      confronto.agregado = `${soma.a} x ${soma.b}`;
+    }
+    porFase.set(indiceFase, porConfronto);
+  }
+
+  return [...porFase.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([indiceFase, confrontos]) => {
+      const restantes = totalDeFases - indiceFase;
+      const primeiraRodada = rodadasOrdenadas[indiceFase * Math.max(1, partidasPorConfronto)];
+      const nome =
+        restantes === 1
+          ? "Final"
+          : restantes === 2
+            ? "Semifinais"
+            : restantes === 3
+              ? "Quartas de final"
+              : restantes === 4
+                ? "Oitavas de final"
+                : `Rodada ${primeiraRodada}`;
+      return { nome, confrontos: [...confrontos.values()] };
+    });
 }
 
 export interface JogoDaRodada {

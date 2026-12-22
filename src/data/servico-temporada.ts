@@ -272,6 +272,14 @@ export interface ConfiguracaoDePlayoffs {
   participantes: number;
   /** Fases eliminatórias até a final (com byes, se não for potência de dois). */
   totalDeFases: number;
+  /**
+   * Pernas por confronto na eliminatória (8.4-5): 1 = jogo único em todas as
+   * fases; 2 = ida e volta em todas (final inclusa) — cada perna ocupa uma
+   * rodada própria do calendário, com mando invertido na volta.
+   */
+  partidasPorConfronto: number;
+  /** Rodadas eliminatórias no calendário: totalDeFases × pernas. */
+  rodadasEliminatorias: number;
   /** Só na fase de grupos: grupos declarados e classificados por grupo. */
   quantidadeGrupos: number;
   classificadosPorGrupo: number;
@@ -281,8 +289,10 @@ export interface ConfiguracaoDePlayoffs {
  * Etapa eliminatória pós-liga declarada no pack (playoffs de liga em 8.4-2;
  * mata-mata pós-grupos em 8.4-3), ou null quando a competição não tem
  * eliminatória. Fase regular de liga classifica pelo topo da tabela; a de
- * grupos, pelos primeiros de cada grupo. Jogo único é o suporte atual —
- * ida/volta é erro explícito, nunca degradação silenciosa.
+ * grupos, pelos primeiros de cada grupo. As pernas da eliminatória são
+ * uniformes pela etapa (8.4-5): 1 = jogo único, 2 = ida e volta em todas as
+ * fases (final inclusa), cada perna em rodada própria; qualquer outro valor
+ * é erro explícito, nunca degradação silenciosa.
  */
 export function configuracaoDePlayoffs(
   competicao: Competicao,
@@ -291,9 +301,9 @@ export function configuracaoDePlayoffs(
   const etapas = etapasDoPack(competicao);
   const etapa = etapas.find((e) => e.tipo === "playoff" || e.tipo === "mata-mata");
   if (!etapa) return null;
-  if (etapa.partidasPorConfronto !== 1) {
+  if (![1, 2].includes(etapa.partidasPorConfronto)) {
     throw new Error(
-      `Os playoffs de ${competicao.nome} precisam ser em jogo único nesta etapa (recebeu ${etapa.partidasPorConfronto} partidas por confronto).`,
+      `Os playoffs de ${competicao.nome} precisam de 1 ou 2 partidas por confronto (recebeu ${etapa.partidasPorConfronto}).`,
     );
   }
   if (etapa.quantidadeParticipantes < 2 || etapa.quantidadeParticipantes > quantidadeDeClubes) {
@@ -324,12 +334,15 @@ export function configuracaoDePlayoffs(
     // Rodadas sincronizadas: manda o maior grupo (distribuição difere em ≤1).
     const maiorGrupo = Math.ceil(quantidadeDeClubes / quantidadeGrupos);
     const turno = maiorGrupo % 2 === 0 ? maiorGrupo - 1 : maiorGrupo;
+    const totalDeFases = quantidadeDeRodadas(etapa.quantidadeParticipantes);
     return {
       etapa,
       faseRegular: "grupo",
       rodadasRegular: turno * regular.partidasPorConfronto,
       participantes: etapa.quantidadeParticipantes,
-      totalDeFases: quantidadeDeRodadas(etapa.quantidadeParticipantes),
+      totalDeFases,
+      partidasPorConfronto: etapa.partidasPorConfronto,
+      rodadasEliminatorias: totalDeFases * etapa.partidasPorConfronto,
       quantidadeGrupos,
       classificadosPorGrupo,
     };
@@ -337,12 +350,15 @@ export function configuracaoDePlayoffs(
   const turnos =
     regular?.tipo === "liga" ? regular.partidasPorConfronto : turnosDoFormato(competicao.formatoId);
   const turno = quantidadeDeClubes % 2 === 0 ? quantidadeDeClubes - 1 : quantidadeDeClubes;
+  const totalDeFases = quantidadeDeRodadas(etapa.quantidadeParticipantes);
   return {
     etapa,
     faseRegular: "liga",
     rodadasRegular: turno * turnos,
     participantes: etapa.quantidadeParticipantes,
-    totalDeFases: quantidadeDeRodadas(etapa.quantidadeParticipantes),
+    totalDeFases,
+    partidasPorConfronto: etapa.partidasPorConfronto,
+    rodadasEliminatorias: totalDeFases * etapa.partidasPorConfronto,
     quantidadeGrupos: 0,
     classificadosPorGrupo: 0,
   };
@@ -406,7 +422,7 @@ export function totalRodadasDeclaradas(
   const suico = configuracaoDoSuico(competicao, quantidadeDeClubes);
   if (suico) return suico.rodadas;
   const config = configuracaoDePlayoffs(competicao, quantidadeDeClubes);
-  return config ? config.rodadasRegular + config.totalDeFases : null;
+  return config ? config.rodadasRegular + config.rodadasEliminatorias : null;
 }
 
 /**
@@ -458,7 +474,9 @@ function planoDeRodadas(
       rodadas,
       gruposSorteados: null,
       etapaRegular,
-      rodadasTotais: playoffs ? playoffs.rodadasRegular + playoffs.totalDeFases : rodadas.length,
+      rodadasTotais: playoffs
+        ? playoffs.rodadasRegular + playoffs.rodadasEliminatorias
+        : rodadas.length,
     };
   }
 
@@ -487,7 +505,9 @@ function planoDeRodadas(
     rodadas,
     gruposSorteados,
     etapaRegular,
-    rodadasTotais: eliminatoria ? rodadas.length + eliminatoria.totalDeFases : rodadas.length,
+    rodadasTotais: eliminatoria
+      ? rodadas.length + eliminatoria.rodadasEliminatorias
+      : rodadas.length,
   };
 }
 

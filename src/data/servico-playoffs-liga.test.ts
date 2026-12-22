@@ -119,6 +119,40 @@ async function avancarAteOFim(
   throw new Error("A temporada não terminou dentro do limite de passos do teste.");
 }
 
+/** Vencedor de um confronto pelo agregado das pernas (mesmos critérios da geração). */
+function vencedorAgregado(
+  ida: {
+    mandanteId: number;
+    visitanteId: number;
+    golsMandante: number | null;
+    golsVisitante: number | null;
+  },
+  volta?: {
+    mandanteId: number;
+    visitanteId: number;
+    golsMandante: number | null;
+    golsVisitante: number | null;
+  },
+): number {
+  const jogos = [
+    {
+      mandanteId: ida.mandanteId,
+      visitanteId: ida.visitanteId,
+      golsMandante: ida.golsMandante ?? 0,
+      golsVisitante: ida.golsVisitante ?? 0,
+    },
+  ];
+  if (volta) {
+    jogos.push({
+      mandanteId: volta.mandanteId,
+      visitanteId: volta.visitanteId,
+      golsMandante: volta.golsMandante ?? 0,
+      golsVisitante: volta.golsVisitante ?? 0,
+    });
+  }
+  return vencedorDoConfronto(jogos, 50, 50, new Aleatorio(ida.mandanteId * 31 + ida.visitanteId));
+}
+
 describe("playoffs de liga pelo avanço (8.4-2)", () => {
   it("gera semifinal e final quando a fase regular acaba, e fecha o campeão da chave", async () => {
     const { repositorios, escalacaoDoClube, temporadas, clubeDoTreinador } =
@@ -232,6 +266,79 @@ describe("playoffs de liga pelo avanço (8.4-2)", () => {
       new Set(semis.map(vencedor)),
     );
     expect(partidas.filter((p) => p.rodada > 9)).toHaveLength(0);
+    expect(partidas.every((p) => p.status === "FINALIZADA")).toBe(true);
+  });
+
+  it("playoffs em ida e volta: perna por rodada, mando invertido e campeão pelo agregado (8.4-5)", async () => {
+    const moldeIdaVolta: MoldePais = {
+      id: "ligaplayoffsiv",
+      nomeDoPack: "Liga Playoffs IV",
+      divisoes: [
+        {
+          nome: "Liga Playoffs IV",
+          clubes: 8,
+          formato: "playoffs",
+          reputacaoTopo: 80,
+          reputacaoBase: 60,
+          sobem: 0,
+          descem: 0,
+          classificadosPlayoffs: 4,
+          playoffsIdaVolta: true,
+        },
+      ],
+      clubesPorDivisao: [
+        Array.from({ length: 8 }, (_, i) => [
+          `Clube V ${i + 1}`,
+          `V${i + 1}`.padStart(3, "0").slice(0, 4),
+          "#cc3366",
+          "#ffffff",
+        ]) as DadosClube[],
+      ],
+    };
+    const { repositorios, escalacaoDoClube, temporadas, clubeDoTreinador } =
+      await prepararLiga(moldeIdaVolta);
+    await avancarAteOFim(repositorios, escalacaoDoClube, temporadas, clubeDoTreinador);
+
+    const temporadaId = temporadas[0]!.temporada.id;
+    const partidas = await repositorios.partidas.listarDaTemporada(temporadaId);
+    // 8 clubes, turno e returno: 14 rodadas regulares (56 jogos).
+    expect(partidas.filter((p) => p.rodada <= 14)).toHaveLength(56);
+
+    // Semifinais em ida (15) e volta (16) com MANDO INVERTIDO, mesmos clubes.
+    const semisIda = partidas.filter((p) => p.rodada === 15);
+    const semisVolta = partidas.filter((p) => p.rodada === 16);
+    expect(semisIda).toHaveLength(2);
+    expect(semisVolta).toHaveLength(2);
+    for (const ida of semisIda) {
+      const volta = semisVolta.find(
+        (p) =>
+          (p.mandanteId === ida.visitanteId && p.visitanteId === ida.mandanteId) ||
+          (p.mandanteId === ida.mandanteId && p.visitanteId === ida.visitanteId),
+      );
+      expect(volta).toBeDefined();
+      expect(volta!.mandanteId).toBe(ida.visitanteId);
+      expect(volta!.visitanteId).toBe(ida.mandanteId);
+    }
+
+    // Final em ida (17) e volta (18), entre os vencedores agregados das semis.
+    const finalIda = partidas.filter((p) => p.rodada === 17);
+    const finalVolta = partidas.filter((p) => p.rodada === 18);
+    expect(finalIda).toHaveLength(1);
+    expect(finalVolta).toHaveLength(1);
+    expect(finalVolta[0]!.mandanteId).toBe(finalIda[0]!.visitanteId);
+    expect(finalVolta[0]!.visitanteId).toBe(finalIda[0]!.mandanteId);
+    const vencedoresSemis = semisIda.map((ida) =>
+      vencedorAgregado(
+        ida,
+        semisVolta.find((p) => p.mandanteId === ida.visitanteId || p.mandanteId === ida.mandanteId),
+      ),
+    );
+    expect(new Set([finalIda[0]!.mandanteId, finalIda[0]!.visitanteId])).toEqual(
+      new Set(vencedoresSemis),
+    );
+
+    // Nada além da volta da final; tudo finalizado.
+    expect(partidas.filter((p) => p.rodada > 18)).toHaveLength(0);
     expect(partidas.every((p) => p.status === "FINALIZADA")).toBe(true);
   });
 });

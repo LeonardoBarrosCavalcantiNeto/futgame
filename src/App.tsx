@@ -403,6 +403,7 @@ function App() {
                     ? partidas.filter((p) => p.rodada > playoffsConfig.rodadasRegular)
                     : partidas,
                   nomesDosClubes,
+                  playoffsConfig?.partidasPorConfronto ?? 1,
                 )
               : undefined,
           copa:

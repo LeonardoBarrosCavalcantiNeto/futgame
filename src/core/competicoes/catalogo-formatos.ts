@@ -67,7 +67,7 @@ const MOTOR_73 = "Motor do mecanismo na task 7.3 (ainda não implementado).";
 const MOTOR_GRUPOS =
   "Sorteio, rodadas e classificação por grupos prontos em core (grupos.ts); grupos de LIGA e grupos+mata-mata em jogo único abrem na abertura por formato (8.4), mas os formatos de copa com grupos e ida/volta na fase seguinte ainda não estão ligados.";
 const MOTOR_PLAYOFFS =
-  "Play-in, chave de playoffs e playoff de vagas prontos em core (playoffs.ts); a liga única + playoffs em jogo único abre e gera a chave progressivamente (8.4-2), mas play-in, ida/volta e os demais formatos de playoff/híbridos ainda não estão ligados.";
+  "Play-in, chave de playoffs e playoff de vagas prontos em core (playoffs.ts); a liga única + playoffs em jogo único ou ida e volta abre e gera a chave progressivamente (8.4-2/8.4-5), mas play-in e os demais formatos de playoff/híbridos ainda não estão ligados.";
 const MOTOR_SUICO =
   "Pareamento suíço por rodada e classificação comum prontos em core (suico.ts); o suíço de LIGA abre com geração progressiva por resultados (8.4-4), mas a copa suíça e a fase de liga de copa ainda não estão ligadas.";
 const MOTOR_ESPECIAIS =

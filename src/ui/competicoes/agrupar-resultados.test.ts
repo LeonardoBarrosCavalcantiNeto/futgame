@@ -138,4 +138,77 @@ describe("seções multi-formato (task 7.8)", () => {
     expect(fases[0]?.confrontos).toHaveLength(2);
     expect(fases[1]?.confrontos[0]?.mandante).toBe("Alpha");
   });
+
+  it("com ida e volta, agrupa as duas pernas numa fase só, com agregado (8.4-5)", () => {
+    const partidas: Partida[] = [
+      // Semifinal ida (rodada 1), volta (2, mando invertido).
+      partida({
+        id: 1,
+        rodada: 1,
+        mandanteId: 1,
+        visitanteId: 4,
+        golsMandante: 2,
+        golsVisitante: 0,
+      }),
+      partida({
+        id: 2,
+        rodada: 1,
+        mandanteId: 2,
+        visitanteId: 3,
+        golsMandante: 1,
+        golsVisitante: 1,
+      }),
+      partida({
+        id: 3,
+        rodada: 2,
+        mandanteId: 4,
+        visitanteId: 1,
+        golsMandante: 1,
+        golsVisitante: 0,
+        data: "2027-04-11",
+      }),
+      partida({
+        id: 4,
+        rodada: 2,
+        mandanteId: 3,
+        visitanteId: 2,
+        golsMandante: 0,
+        golsVisitante: 0,
+        data: "2027-04-11",
+      }),
+      // Final ida (3) e volta (4).
+      partida({
+        id: 5,
+        rodada: 3,
+        mandanteId: 1,
+        visitanteId: 2,
+        golsMandante: 1,
+        golsVisitante: 0,
+        data: "2027-04-18",
+      }),
+      partida({
+        id: 6,
+        rodada: 4,
+        mandanteId: 2,
+        visitanteId: 1,
+        golsMandante: 0,
+        golsVisitante: 2,
+        data: "2027-04-25",
+      }),
+    ];
+    const fases = montarPlayoffsParaMostrar(partidas, nomes, 2);
+    expect(fases.map((f) => f.nome)).toEqual(["Semifinais", "Final"]);
+    const semis = fases[0]!.confrontos;
+    expect(semis).toHaveLength(2);
+    expect(semis[0]).toMatchObject({ mandante: "Alpha", visitante: "Delta", agregado: "2 x 1" });
+    expect(semis[0]!.jogos).toHaveLength(2);
+    expect(semis[0]!.jogos[1]).toMatchObject({
+      mandante: "Delta",
+      visitante: "Alpha",
+      placar: "1 x 0",
+    });
+    expect(semis[1]).toMatchObject({ mandante: "Beta", visitante: "Gama", agregado: "1 x 1" });
+    expect(fases[1]!.confrontos[0]).toMatchObject({ agregado: "3 x 0" });
+    expect(fases[1]!.confrontos[0]!.jogos).toHaveLength(2);
+  });
 });

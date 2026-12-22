@@ -28,6 +28,8 @@ export interface MoldeDivisao {
   classificadosPorGrupo?: number;
   /** playoffs: classificados para a fase eliminatória. */
   classificadosPlayoffs?: number;
+  /** playoffs: eliminatória em ida e volta (padrão: jogo único). */
+  playoffsIdaVolta?: boolean;
   /** suico: rodadas pareadas progressivamente (clubes precisa ser par). */
   rodadasSuicas?: number;
 }
@@ -269,7 +271,8 @@ export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
             ]
           : []),
         // Playoffs (8.4-2): etapa eliminatória declarada após a fase regular.
-        // Jogo único nesta etapa — ida e volta nos playoffs fica para depois.
+        // Uniforme pela etapa (8.4-5): jogo único ou ida e volta em TODAS as
+        // fases, conforme o molde.
         ...(divisao.formato === "playoffs"
           ? [
               {
@@ -277,7 +280,7 @@ export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
                 nome: "Playoffs",
                 tipo: "playoff" as const,
                 sequencia: 2,
-                partidasPorConfronto: 1 as const,
+                partidasPorConfronto: (divisao.playoffsIdaVolta ? 2 : 1) as 1 | 2,
                 mandoInvertido: false,
                 quantidadeParticipantes: divisao.classificadosPlayoffs ?? 0,
                 pontosVitoria: 3,
