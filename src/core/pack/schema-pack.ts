@@ -72,6 +72,10 @@ const etapaSchema = z.strictObject({
   // fixa; fase de liga de copa 8.4-6: calendário parcial declarado);
   // opcional — demais etapas derivam das rodadas do mecanismo.
   rodadas: z.number().int().min(1).optional(),
+  // Play-in (8.4-7): nas eliminatórias de liga, quantos dos primeiros
+  // colocados vão DIRETO à chave; os demais disputam o play-in em jogo
+  // único. Opcional — ausente, todos vão direto (comportamento atual).
+  diretos: z.number().int().min(0).optional(),
   mandoInvertido: z.boolean(),
   quantidadeParticipantes: z.number().int().min(2),
   pontosVitoria: z.number().int().min(0),

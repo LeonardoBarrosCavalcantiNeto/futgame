@@ -7,6 +7,7 @@ import {
   montarPrimeiraFase,
   type FaseEliminatoria,
 } from "../core/competicoes/eliminatorias";
+import { montarPlayIn } from "../core/competicoes/playoffs";
 import { vencedorDoConfronto } from "../core/copa/mata-mata";
 import type { Competicao } from "../core/modelos/competicao";
 import type { NovaPartida } from "../core/modelos/partida";
@@ -31,6 +32,12 @@ import { configuracaoDePlayoffs, type RepositoriosDaTemporada } from "./servico-
  * dentro do grupo (vencedores primeiro) e mérito entre grupos na mesma
  * posição (`melhoresColocadosPorPosicao`) — o pareamento semeado faz o
  * resto; evitar confronto do mesmo grupo não é garantido nesta etapa.
+ *
+ * Play-in (8.4-7, só liga única): com `diretos` declarados, os primeiros vão
+ * direto e os próximos disputam uma rodada extra em jogo único (mando da
+ * melhor semente) ANTES da chave; os vencedores entram como últimas sementes
+ * na ordem dos confrontos. A rodada do play-in ocupa a primeira rodada
+ * eliminatória do calendário e desloca a chave (que mantém suas pernas).
  *
  * Empate (no jogo único ou no agregado da ida-volta) decide-se nos pênaltis
  * (força 50×50, seed pelos dois clubes) — o vencedor não é persistido, então
@@ -62,7 +69,7 @@ export async function gerarRodadaSeguinteDosPlayoffs(
     golsCasa: p.golsMandante ?? 0,
     golsFora: p.golsVisitante ?? 0,
   }));
-  let participantes: number[];
+  let ordenados: number[];
   if (config.faseRegular === "grupo") {
     // Classificados por grupo a partir dos grupos persistidos na abertura
     // (8.4-1) — nunca do sorteio refeito por seed.
@@ -73,14 +80,67 @@ export async function gerarRodadaSeguinteDosPlayoffs(
       );
     }
     const tabelas = grupos.map((grupo) => classificacaoDoGrupo(grupo.clubes, resultadosRegulares));
-    participantes = Array.from({ length: config.classificadosPorGrupo }, (_, indice) =>
+    ordenados = Array.from({ length: config.classificadosPorGrupo }, (_, indice) =>
       melhoresColocadosPorPosicao(tabelas, indice + 1, grupos.length),
     )
       .flat()
       .map((linha) => linha.clubeId);
   } else {
     const classificacao = calcularClassificacao(clubes, resultadosRegulares);
-    participantes = classificacao.slice(0, config.participantes).map((linha) => linha.clubeId);
+    ordenados = classificacao
+      .slice(0, config.diretos + config.quantidadePlayIn)
+      .map((linha) => linha.clubeId);
+  }
+
+  // Play-in (8.4-7): rodada extra em jogo único antes da chave; vence e
+  // entra como última semente, na ordem dos confrontos.
+  let rodadaBase = config.rodadasRegular;
+  let participantes = ordenados;
+  if (config.quantidadePlayIn > 0) {
+    const rodadaPlayIn = config.rodadasRegular + 1;
+    const confrontosPlayIn = montarPlayIn(ordenados, config.diretos, config.quantidadePlayIn);
+    const daRodadaPlayIn = partidas.filter((p) => p.rodada === rodadaPlayIn);
+    if (daRodadaPlayIn.length === 0) {
+      const data = calendario.datasDasRodadas[rodadaPlayIn - 1];
+      if (!data) {
+        throw new Error(
+          `Falta a data da rodada ${rodadaPlayIn} do play-in de ${competicao.nome} no calendário.`,
+        );
+      }
+      await repositorios.partidas.inserirCalendario(
+        temporadaId,
+        confrontosPlayIn.map((confronto) => ({
+          rodada: rodadaPlayIn,
+          data,
+          mandanteId: confronto.casaId,
+          visitanteId: confronto.foraId!,
+        })),
+      );
+      return rodadaPlayIn;
+    }
+    if (daRodadaPlayIn.some((p) => p.status !== "FINALIZADA")) return null;
+    const vencedoresPlayIn = confrontosPlayIn.map((confronto) => {
+      const jogos = daRodadaPlayIn
+        .filter(
+          (p) =>
+            (p.mandanteId === confronto.casaId && p.visitanteId === confronto.foraId) ||
+            (p.mandanteId === confronto.foraId && p.visitanteId === confronto.casaId),
+        )
+        .map((p) => ({
+          mandanteId: p.mandanteId,
+          visitanteId: p.visitanteId,
+          golsMandante: p.golsMandante ?? 0,
+          golsVisitante: p.golsVisitante ?? 0,
+        }));
+      return vencedorDoConfronto(
+        jogos,
+        50,
+        50,
+        new Aleatorio(confronto.casaId * 31 + confronto.foraId!),
+      );
+    });
+    participantes = [...ordenados.slice(0, config.diretos), ...vencedoresPlayIn];
+    rodadaBase += config.rodadasDoPlayIn;
   }
 
   const formato = config.partidasPorConfronto === 2 ? "ida-volta" : "jogo-unico";
@@ -89,7 +149,7 @@ export async function gerarRodadaSeguinteDosPlayoffs(
     // Pernas da fase em rodadas próprias: gera a primeira perna ainda não
     // agendada; perna agendada e não finalizada segura o avanço.
     for (let perna = 0; perna < config.partidasPorConfronto; perna++) {
-      const rodada = config.rodadasRegular + indice * config.partidasPorConfronto + perna + 1;
+      const rodada = rodadaBase + indice * config.partidasPorConfronto + perna + 1;
       const daRodada = partidas.filter((p) => p.rodada === rodada);
       if (daRodada.length === 0) {
         const data = calendario.datasDasRodadas[rodada - 1];
@@ -124,7 +184,7 @@ export async function gerarRodadaSeguinteDosPlayoffs(
         golsVisitante: number;
       }[] = [];
       for (let perna = 0; perna < config.partidasPorConfronto; perna++) {
-        const rodada = config.rodadasRegular + indice * config.partidasPorConfronto + perna + 1;
+        const rodada = rodadaBase + indice * config.partidasPorConfronto + perna + 1;
         for (const p of partidas.filter((partida) => partida.rodada === rodada)) {
           if (
             (p.mandanteId === confronto.casaId && p.visitanteId === confronto.foraId) ||

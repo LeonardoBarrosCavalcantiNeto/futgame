@@ -404,6 +404,7 @@ function App() {
                     : partidas,
                   nomesDosClubes,
                   playoffsConfig?.partidasPorConfronto ?? 1,
+                  playoffsConfig?.rodadasDoPlayIn ?? 0,
                 )
               : undefined,
           copa:

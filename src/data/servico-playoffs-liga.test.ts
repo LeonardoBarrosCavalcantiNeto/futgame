@@ -341,4 +341,71 @@ describe("playoffs de liga pelo avanço (8.4-2)", () => {
     expect(partidas.filter((p) => p.rodada > 18)).toHaveLength(0);
     expect(partidas.every((p) => p.status === "FINALIZADA")).toBe(true);
   });
+
+  it("play-in: 2 diretos + 4 do play-in decidem 2 vagas na chave de 4 (8.4-7)", async () => {
+    const moldePlayIn: MoldePais = {
+      id: "ligaplayin",
+      nomeDoPack: "Liga Play-in",
+      divisoes: [
+        {
+          nome: "Liga Play-in",
+          clubes: 8,
+          formato: "playoffs",
+          reputacaoTopo: 80,
+          reputacaoBase: 60,
+          sobem: 0,
+          descem: 0,
+          classificadosPlayoffs: 4,
+          playoffsDiretos: 2,
+        },
+      ],
+      clubesPorDivisao: [
+        Array.from({ length: 8 }, (_, i) => [
+          `Clube I ${i + 1}`,
+          `I${i + 1}`.padStart(3, "0").slice(0, 4),
+          "#cc8133",
+          "#ffffff",
+        ]) as DadosClube[],
+      ],
+    };
+    const { repositorios, escalacaoDoClube, temporadas, clubeDoTreinador } =
+      await prepararLiga(moldePlayIn);
+    await avancarAteOFim(repositorios, escalacaoDoClube, temporadas, clubeDoTreinador);
+
+    const temporadaId = temporadas[0]!.temporada.id;
+    const partidas = await repositorios.partidas.listarDaTemporada(temporadaId);
+    expect(partidas.filter((p) => p.rodada <= 14)).toHaveLength(56);
+
+    const tabelaRegular = await classificacaoDaTemporada(
+      repositorios.competicoes,
+      repositorios.partidas,
+      temporadas[0]!.competicao.id,
+      temporadaId,
+      14,
+    );
+    const ordem = tabelaRegular.map((linha) => linha.clubeId);
+    // Play-in (rodada 15, jogo único): posições 3–6 pareadas melhor×pior, mando da melhor.
+    const playin = partidas.filter((p) => p.rodada === 15);
+    expect(playin).toHaveLength(2);
+    expect(new Set(playin.flatMap((p) => [p.mandanteId, p.visitanteId]))).toEqual(
+      new Set(ordem.slice(2, 6)),
+    );
+    expect(new Set(playin.map((p) => p.mandanteId))).toEqual(new Set([ordem[2], ordem[3]]));
+    // Chave (16–17): diretos [1º, 2º] + vencedores do play-in como sementes 3–4.
+    const vencedoresPlayIn = playin.map(vencedor);
+    const participantesChave = [...ordem.slice(0, 2), ...vencedoresPlayIn];
+    const semis = partidas.filter((p) => p.rodada === 16);
+    expect(semis).toHaveLength(2);
+    expect(new Set(semis.flatMap((p) => [p.mandanteId, p.visitanteId]))).toEqual(
+      new Set(participantesChave),
+    );
+    const final = partidas.filter((p) => p.rodada === 17);
+    expect(final).toHaveLength(1);
+    expect(final[0]?.status).toBe("FINALIZADA");
+    expect(new Set([final[0]!.mandanteId, final[0]!.visitanteId])).toEqual(
+      new Set(semis.map(vencedor)),
+    );
+    expect(partidas.filter((p) => p.rodada > 17)).toHaveLength(0);
+    expect(partidas.every((p) => p.status === "FINALIZADA")).toBe(true);
+  });
 });

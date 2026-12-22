@@ -212,4 +212,46 @@ describe("seções multi-formato (task 7.8)", () => {
     expect(fases[1]!.confrontos[0]).toMatchObject({ agregado: "3 x 0" });
     expect(fases[1]!.confrontos[0]!.jogos).toHaveLength(2);
   });
+
+  it("com play-in, a rodada extra é a fase Play-in e a chave vem depois (8.4-7)", () => {
+    const partidas: Partida[] = [
+      partida({
+        id: 1,
+        rodada: 1,
+        mandanteId: 3,
+        visitanteId: 6,
+        golsMandante: 2,
+        golsVisitante: 0,
+      }),
+      partida({
+        id: 2,
+        rodada: 1,
+        mandanteId: 4,
+        visitanteId: 5,
+        golsMandante: 1,
+        golsVisitante: 0,
+      }),
+      partida({ id: 3, rodada: 2, mandanteId: 1, visitanteId: 4, data: "2027-04-11" }),
+      partida({ id: 4, rodada: 2, mandanteId: 2, visitanteId: 3, data: "2027-04-11" }),
+      partida({ id: 5, rodada: 3, mandanteId: 1, visitanteId: 2, data: "2027-04-18" }),
+    ];
+    const fases = montarPlayoffsParaMostrar(partidas, nomes, 1, 1);
+    expect(fases.map((f) => f.nome)).toEqual(["Play-in", "Semifinais", "Final"]);
+    expect(fases[0]?.confrontos).toHaveLength(2);
+    expect(fases[0]?.confrontos[0]).toMatchObject({ mandante: "Gama", visitante: "Zeta" });
+  });
+
+  it("com play-in e chave em ida e volta, as pernas não se misturam ao play-in (8.4-7)", () => {
+    const partidas: Partida[] = [
+      partida({ id: 1, rodada: 1, mandanteId: 1, visitanteId: 4 }),
+      partida({ id: 2, rodada: 2, mandanteId: 2, visitanteId: 3, data: "2027-04-11" }),
+      partida({ id: 3, rodada: 3, mandanteId: 3, visitanteId: 2, data: "2027-04-18" }),
+      partida({ id: 4, rodada: 4, mandanteId: 1, visitanteId: 2, data: "2027-04-25" }),
+    ];
+    const fases = montarPlayoffsParaMostrar(partidas, nomes, 2, 1);
+    expect(fases.map((f) => f.nome)).toEqual(["Play-in", "Semifinais", "Final"]);
+    // Semifinal completa nas rodadas 2–3: um confronto com as 2 pernas.
+    expect(fases[1]?.confrontos).toHaveLength(1);
+    expect(fases[1]?.confrontos[0]?.jogos).toHaveLength(2);
+  });
 });

@@ -30,6 +30,8 @@ export interface MoldeDivisao {
   classificadosPlayoffs?: number;
   /** playoffs: eliminatória em ida e volta (padrão: jogo único). */
   playoffsIdaVolta?: boolean;
+  /** playoffs: primeiros colocados que vão direto à chave; os demais disputam o play-in (padrão: todos diretos). */
+  playoffsDiretos?: number;
   /** suico: rodadas pareadas progressivamente (clubes precisa ser par). */
   rodadasSuicas?: number;
 }
@@ -114,6 +116,15 @@ export function validarMoldePais(molde: MoldePais): void {
         erro(
           `${rotulo}: classificados para os playoffs precisam estar entre 2 e o total de clubes.`,
         );
+      }
+      const diretos = divisao.playoffsDiretos;
+      if (
+        diretos !== undefined &&
+        (diretos < 0 ||
+          diretos > classificados ||
+          diretos + 2 * (classificados - diretos) > divisao.clubes)
+      ) {
+        erro(`${rotulo}: diretos do play-in inválidos para os classificados e clubes declarados.`);
       }
     }
     if (divisao.formato === "suico") {
@@ -283,6 +294,9 @@ export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
                 partidasPorConfronto: (divisao.playoffsIdaVolta ? 2 : 1) as 1 | 2,
                 mandoInvertido: false,
                 quantidadeParticipantes: divisao.classificadosPlayoffs ?? 0,
+                ...(divisao.playoffsDiretos !== undefined
+                  ? { diretos: divisao.playoffsDiretos }
+                  : {}),
                 pontosVitoria: 3,
                 pontosEmpate: 1,
                 pontosDerrota: 0,

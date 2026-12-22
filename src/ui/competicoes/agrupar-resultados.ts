@@ -64,24 +64,30 @@ export function montarGruposParaMostrar(
  * rodadas consecutivas (uma perna por rodada) — as pernas são agrupadas
  * numa fase só, com o placar agregado do lado do mandante do primeiro jogo
  * (mesma convenção da chave da copa).
+ * Com play-in (8.4-7) as primeiras `rodadasDoPlayIn` rodadas são a fase
+ * "Play-in" (jogo único) e as pernas da chave contam a partir daí.
  */
 export function montarPlayoffsParaMostrar(
   partidas: readonly Partida[],
   nomesDosClubes: ReadonlyMap<number, string>,
   partidasPorConfronto: number = 1,
+  rodadasDoPlayIn: number = 0,
 ): FaseParaMostrar[] {
   const nomeClube = (id: number) => nomesDosClubes.get(id) ?? `Clube ${id}`;
   const ordenadas = [...partidas].sort((a, b) => a.rodada - b.rodada || a.id - b.id);
   const rodadasOrdenadas = [...new Set(ordenadas.map((p) => p.rodada))].sort((a, b) => a - b);
   const indiceDaRodada = new Map(rodadasOrdenadas.map((rodada, indice) => [rodada, indice]));
-  const totalDeFases = Math.ceil(rodadasOrdenadas.length / Math.max(1, partidasPorConfronto));
+  const pernasPorFase = Math.max(1, partidasPorConfronto);
+  const totalDeFases = Math.ceil(
+    Math.max(0, rodadasOrdenadas.length - rodadasDoPlayIn) / pernasPorFase,
+  );
 
   const porFase = new Map<number, Map<string, ConfrontoParaMostrar>>();
   const agregado = new Map<string, { a: number; b: number }>();
   for (const partida of ordenadas) {
-    const indiceFase = Math.floor(
-      indiceDaRodada.get(partida.rodada)! / Math.max(1, partidasPorConfronto),
-    );
+    const ordinal = indiceDaRodada.get(partida.rodada)!;
+    const indiceFase =
+      ordinal < rodadasDoPlayIn ? -1 : Math.floor((ordinal - rodadasDoPlayIn) / pernasPorFase);
     const chave = [partida.mandanteId, partida.visitanteId].sort((a, b) => a - b).join("-");
     const chaveAgregado = `${indiceFase}:${chave}`;
     const porConfronto = porFase.get(indiceFase) ?? new Map<string, ConfrontoParaMostrar>();
@@ -123,8 +129,11 @@ export function montarPlayoffsParaMostrar(
   return [...porFase.entries()]
     .sort(([a], [b]) => a - b)
     .map(([indiceFase, confrontos]) => {
+      if (indiceFase === -1) {
+        return { nome: "Play-in", confrontos: [...confrontos.values()] };
+      }
       const restantes = totalDeFases - indiceFase;
-      const primeiraRodada = rodadasOrdenadas[indiceFase * Math.max(1, partidasPorConfronto)];
+      const primeiraRodada = rodadasOrdenadas[rodadasDoPlayIn + indiceFase * pernasPorFase];
       const nome =
         restantes === 1
           ? "Final"

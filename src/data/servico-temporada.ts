@@ -81,6 +81,7 @@ interface EtapaDoPack {
   pontosEmpate: number;
   pontosDerrota: number;
   rodadas?: number;
+  diretos?: number;
   grupos?: { id: string; nome: string }[];
 }
 
@@ -280,6 +281,17 @@ export interface ConfiguracaoDePlayoffs {
   partidasPorConfronto: number;
   /** Rodadas eliminatórias no calendário: totalDeFases × pernas. */
   rodadasEliminatorias: number;
+  /**
+   * Play-in (8.4-7): primeiros colocados que vão direto à chave. Os demais
+   * classificados disputam o play-in em jogo único (rodada própria antes da
+   * chave, mando da melhor semente), cujos vencedores entram como últimas
+   * sementes. Sem declaração, todos vão direto (`diretos = participantes`).
+   */
+  diretos: number;
+  /** Clubes no play-in: o dobro das vagas restantes (0 sem play-in). */
+  quantidadePlayIn: number;
+  /** Rodadas do play-in no calendário (0 ou 1 — sempre jogo único). */
+  rodadasDoPlayIn: number;
   /** Só na fase de grupos: grupos declarados e classificados por grupo. */
   quantidadeGrupos: number;
   classificadosPorGrupo: number;
@@ -311,8 +323,26 @@ export function configuracaoDePlayoffs(
       `Os playoffs de ${competicao.nome} precisam de 2 a ${quantidadeDeClubes} participantes (a etapa declara ${etapa.quantidadeParticipantes}).`,
     );
   }
+  const diretos = etapa.diretos ?? etapa.quantidadeParticipantes;
+  if (diretos < 0 || diretos > etapa.quantidadeParticipantes) {
+    throw new Error(
+      `Os diretos dos playoffs de ${competicao.nome} precisam estar entre 0 e ${etapa.quantidadeParticipantes} (recebeu ${diretos}).`,
+    );
+  }
+  const quantidadePlayIn = 2 * (etapa.quantidadeParticipantes - diretos);
+  if (diretos + quantidadePlayIn > quantidadeDeClubes) {
+    throw new Error(
+      `Diretos + play-in de ${competicao.nome} ultrapassam a classificação (${diretos} + ${quantidadePlayIn} > ${quantidadeDeClubes} clubes).`,
+    );
+  }
+  const rodadasDoPlayIn = quantidadePlayIn > 0 ? 1 : 0;
   const regular = etapas[0];
   if (regular?.tipo === "grupo") {
+    if (quantidadePlayIn > 0) {
+      throw new Error(
+        `O play-in após a fase de grupos de ${competicao.nome} ainda não está ligado (diretos do play-in só na liga única).`,
+      );
+    }
     const quantidadeGrupos = regular.grupos?.length ?? 0;
     if (quantidadeGrupos < 2) {
       throw new Error(
@@ -343,6 +373,9 @@ export function configuracaoDePlayoffs(
       totalDeFases,
       partidasPorConfronto: etapa.partidasPorConfronto,
       rodadasEliminatorias: totalDeFases * etapa.partidasPorConfronto,
+      diretos,
+      quantidadePlayIn,
+      rodadasDoPlayIn,
       quantidadeGrupos,
       classificadosPorGrupo,
     };
@@ -358,7 +391,10 @@ export function configuracaoDePlayoffs(
     participantes: etapa.quantidadeParticipantes,
     totalDeFases,
     partidasPorConfronto: etapa.partidasPorConfronto,
-    rodadasEliminatorias: totalDeFases * etapa.partidasPorConfronto,
+    rodadasEliminatorias: totalDeFases * etapa.partidasPorConfronto + rodadasDoPlayIn,
+    diretos,
+    quantidadePlayIn,
+    rodadasDoPlayIn,
     quantidadeGrupos: 0,
     classificadosPorGrupo: 0,
   };
