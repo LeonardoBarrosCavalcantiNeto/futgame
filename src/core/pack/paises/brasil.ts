@@ -239,8 +239,9 @@ export const MOLDE_BRASIL: MoldePais = {
     {
       nome: "Série C",
       clubes: 28,
-      formato: "grupos",
+      formato: "grupos-duas-fases",
       grupos: 2,
+      classificadosPorGrupo: 4,
       reputacaoTopo: 74,
       reputacaoBase: 54,
       sobem: 4,

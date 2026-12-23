@@ -100,7 +100,10 @@ function etapasDoPack(competicao: Competicao): EtapaDoPack[] {
  * Identidade (id do pack + nome) do grupo de índice `i` de uma etapa: a
  * declaração do pack quando existe; senão, Grupo A/B/... gerado.
  */
-function identidadeDoGrupo(etapa: EtapaDoPack, indice: number): { idPack: string; nome: string } {
+export function identidadeDoGrupo(
+  etapa: EtapaDoPack,
+  indice: number,
+): { idPack: string; nome: string } {
   const declarado = etapa.grupos?.[indice];
   if (declarado) return { idPack: declarado.id, nome: declarado.nome };
   return {
@@ -496,6 +499,85 @@ export function configuracaoDaFaseDeLiga(
   return { etapa, rodadas: etapa.rodadas };
 }
 
+export interface ConfiguracaoDaSegundaFaseDeGrupos {
+  etapa1: EtapaDoPack;
+  etapa2: EtapaDoPack;
+  /** Rodadas da primeira fase de grupos (sincronizadas pelo maior grupo). */
+  rodadas1: number;
+  /** Rodadas da segunda fase de grupos. */
+  rodadas2: number;
+  /** Melhores de cada grupo da fase 1 que disputam a segunda fase. */
+  classificadosPorGrupo: number;
+  quantidadeDeGrupos: number;
+}
+
+/**
+ * Duas fases de grupos declaradas (8.8-2, modelo 2028 da Série C): a primeira
+ * etapa `grupo` classifica os melhores de cada grupo para uma segunda etapa
+ * também de grupos (quadrangulares), um grupo novo por grupo da primeira
+ * fase. Sem segunda etapa de grupos, devolve null (grupos puro ou
+ * grupos+mata-mata seguem seus caminhos). Combinação inválida é erro
+ * explícito — nunca degradação para tabela única.
+ */
+export function configuracaoDaSegundaFaseDeGrupos(
+  competicao: Competicao,
+  quantidadeDeClubes: number,
+): ConfiguracaoDaSegundaFaseDeGrupos | null {
+  const etapas = etapasDoPack(competicao);
+  const etapa1 = etapas[0];
+  const etapa2 = etapas[1];
+  if (etapa1?.tipo !== "grupo" || etapa2?.tipo !== "grupo") return null;
+  const quantidadeDeGrupos = etapa1.grupos?.length ?? 0;
+  if (quantidadeDeGrupos < 2) {
+    throw new Error(
+      `A competição ${competicao.nome} é de grupos, mas não declara grupos na etapa "${etapa1.nome}".`,
+    );
+  }
+  if (
+    ![1, 2].includes(etapa1.partidasPorConfronto) ||
+    ![1, 2].includes(etapa2.partidasPorConfronto)
+  ) {
+    throw new Error(
+      `As etapas de grupos de ${competicao.nome} precisam de 1 ou 2 partidas por confronto.`,
+    );
+  }
+  const grupos2 = etapa2.grupos?.length ?? 0;
+  if (grupos2 !== quantidadeDeGrupos) {
+    throw new Error(
+      `A segunda fase de ${competicao.nome} precisa de um grupo por grupo da primeira fase (${quantidadeDeGrupos} declarados na primeira, ${grupos2} na segunda).`,
+    );
+  }
+  const classificadosPorGrupo = etapa2.quantidadeParticipantes / quantidadeDeGrupos;
+  const menorGrupo = Math.floor(quantidadeDeClubes / quantidadeDeGrupos);
+  if (
+    !Number.isInteger(classificadosPorGrupo) ||
+    classificadosPorGrupo < 1 ||
+    classificadosPorGrupo > menorGrupo
+  ) {
+    throw new Error(
+      `Os classificados por grupo de ${competicao.nome} precisam dividir os ${etapa2.quantidadeParticipantes} participantes da segunda fase pelos ${quantidadeDeGrupos} grupos e caber no menor grupo (${menorGrupo}).`,
+    );
+  }
+  const rodadasDe = (clubesPorGrupo: number, partidasPorConfronto: number): number => {
+    const turno = clubesPorGrupo % 2 === 0 ? clubesPorGrupo - 1 : clubesPorGrupo;
+    return turno * partidasPorConfronto;
+  };
+  return {
+    etapa1,
+    etapa2,
+    rodadas1: rodadasDe(
+      Math.ceil(quantidadeDeClubes / quantidadeDeGrupos),
+      etapa1.partidasPorConfronto,
+    ),
+    rodadas2: rodadasDe(
+      Math.ceil(etapa2.quantidadeParticipantes / grupos2),
+      etapa2.partidasPorConfronto,
+    ),
+    classificadosPorGrupo,
+    quantidadeDeGrupos,
+  };
+}
+
 /**
  * Total de rodadas declaradas (regular + fases dos playoffs; rodadas do
  * suíço) quando a competição as declara; null nos demais formatos (aí vale a
@@ -507,6 +589,8 @@ export function totalRodadasDeclaradas(
 ): number | null {
   const suico = configuracaoDoSuico(competicao, quantidadeDeClubes);
   if (suico) return suico.rodadas;
+  const segundaFase = configuracaoDaSegundaFaseDeGrupos(competicao, quantidadeDeClubes);
+  if (segundaFase) return segundaFase.rodadas1 + segundaFase.rodadas2;
   const config = configuracaoDePlayoffs(competicao, quantidadeDeClubes);
   return config ? config.rodadasRegular + config.rodadasEliminatorias : null;
 }
@@ -577,9 +661,11 @@ function planoDeRodadas(
       `A etapa de grupos de ${competicao.nome} precisa de 1 ou 2 partidas por confronto (recebeu ${etapaRegular.partidasPorConfronto}).`,
     );
   }
-  // Mata-mata pós-grupos (8.4-3): valida a combinação já na abertura; o
-  // calendário reserva as fases, geradas depois da fase de grupos.
+  // Mata-mata pós-grupos (8.4-3) ou segunda fase de grupos (8.8-2): valida a
+  // combinação já na abertura; as rodadas seguintes são reservadas no
+  // calendário e geradas progressivamente depois da fase de grupos.
   const eliminatoria = configuracaoDePlayoffs(competicao, clubes.length);
+  const segundaFase = configuracaoDaSegundaFaseDeGrupos(competicao, clubes.length);
   const gruposSorteados = sortearGrupos(clubes, declarados.length, seed + competicao.id);
   if (gruposSorteados.some((grupo) => grupo.length < 2)) {
     throw new Error(
@@ -593,7 +679,9 @@ function planoDeRodadas(
     etapaRegular,
     rodadasTotais: eliminatoria
       ? rodadas.length + eliminatoria.rodadasEliminatorias
-      : rodadas.length,
+      : segundaFase
+        ? rodadas.length + segundaFase.rodadas2
+        : rodadas.length,
   };
 }
 

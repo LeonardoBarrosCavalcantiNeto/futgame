@@ -98,6 +98,28 @@
               "nome": "Grupo B"
             }
           ]
+        },
+        {
+          "id": "segunda-fase",
+          "nome": "Segunda fase",
+          "tipo": "grupo",
+          "sequencia": 2,
+          "partidasPorConfronto": 2,
+          "mandoInvertido": true,
+          "quantidadeParticipantes": 8,
+          "pontosVitoria": 3,
+          "pontosEmpate": 1,
+          "pontosDerrota": 0,
+          "grupos": [
+            {
+              "id": "c",
+              "nome": "Grupo C"
+            },
+            {
+              "id": "d",
+              "nome": "Grupo D"
+            }
+          ]
         }
       ]
     },

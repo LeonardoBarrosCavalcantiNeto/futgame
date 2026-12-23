@@ -6,7 +6,11 @@ import {
   clubeIdsDaTemporada,
 } from "../../data/classificacao-da-temporada";
 import { artilhariaDaTemporada, estatisticasDosJogadores } from "../../data/estatisticas-jogadores";
-import { configuracaoDePlayoffs, type RepositoriosDaTemporada } from "../../data/servico-temporada";
+import {
+  configuracaoDaSegundaFaseDeGrupos,
+  configuracaoDePlayoffs,
+  type RepositoriosDaTemporada,
+} from "../../data/servico-temporada";
 import {
   agruparResultados,
   montarChaveDaCopa,
@@ -65,8 +69,23 @@ export async function montarDetalheLiga(
   // Grupos persistidos na abertura (8.4), lidos do banco — nunca
   // reconstituídos por seed. Saves anteriores à abertura por formato
   // (sem grupos gravados) caem no sorteio legado como fallback.
+  const segundaFase =
+    secao === "grupos" ? configuracaoDaSegundaFaseDeGrupos(competicao, clubesDaLiga.length) : null;
   const gruposPersistidos =
-    secao === "grupos" ? await repositorios.participacoes.listarGrupos(temporada.id) : [];
+    secao === "grupos"
+      ? segundaFase
+        ? await repositorios.participacoes.listarGruposDaEtapa(
+            temporada.id,
+            `${segundaFase.etapa1.id}@${temporada.id}`,
+          )
+        : await repositorios.participacoes.listarGrupos(temporada.id)
+      : [];
+  const gruposSegundaFase = segundaFase
+    ? await repositorios.participacoes.listarGruposDaEtapa(
+        temporada.id,
+        `${segundaFase.etapa2.id}@${temporada.id}`,
+      )
+    : [];
   const clubesDaLigaParaGrupos =
     secao === "grupos" && gruposPersistidos.length === 0 ? clubesDaLiga : [];
   return {
@@ -76,16 +95,29 @@ export async function montarDetalheLiga(
     secao,
     grupos:
       secao === "grupos"
-        ? montarGruposParaMostrar(
-            partidas,
-            gruposPersistidos.length > 0
-              ? gruposPersistidos.map((grupo) => ({ nome: grupo.nome, clubes: grupo.clubes }))
-              : sortearGrupos(clubesDaLigaParaGrupos, 4, temporada.id).map((clubes, i) => ({
-                  nome: `Grupo ${String.fromCharCode(65 + i)}`,
-                  clubes,
-                })),
-            nomesDosClubes,
-          )
+        ? segundaFase
+          ? [
+              ...montarGruposParaMostrar(
+                partidas.filter((p) => p.rodada <= segundaFase.rodadas1),
+                gruposPersistidos.map((grupo) => ({ nome: grupo.nome, clubes: grupo.clubes })),
+                nomesDosClubes,
+              ),
+              ...montarGruposParaMostrar(
+                partidas.filter((p) => p.rodada > segundaFase.rodadas1),
+                gruposSegundaFase.map((grupo) => ({ nome: grupo.nome, clubes: grupo.clubes })),
+                nomesDosClubes,
+              ),
+            ]
+          : montarGruposParaMostrar(
+              partidas,
+              gruposPersistidos.length > 0
+                ? gruposPersistidos.map((grupo) => ({ nome: grupo.nome, clubes: grupo.clubes }))
+                : sortearGrupos(clubesDaLigaParaGrupos, 4, temporada.id).map((clubes, i) => ({
+                    nome: `Grupo ${String.fromCharCode(65 + i)}`,
+                    clubes,
+                  })),
+              nomesDosClubes,
+            )
         : undefined,
     playoffs:
       playoffsConfig !== null || secao === "playoffs"

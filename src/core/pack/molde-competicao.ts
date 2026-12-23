@@ -9,7 +9,13 @@ import type { Pack } from "./schema-pack";
  * o formato entra no schema quando o motor de calendário o suportar.
  */
 export type FormatoLiga =
-  "turno-returno" | "turno-unico" | "grupos" | "grupos-mata-mata" | "playoffs" | "suico";
+  | "turno-returno"
+  | "turno-unico"
+  | "grupos"
+  | "grupos-duas-fases"
+  | "grupos-mata-mata"
+  | "playoffs"
+  | "suico";
 
 export interface MoldeDivisao {
   nome: string;
@@ -24,7 +30,7 @@ export interface MoldeDivisao {
   descem: number;
   /** grupos-mata-mata: número de grupos da fase inicial. */
   grupos?: number;
-  /** grupos-mata-mata: classificados por grupo para o mata-mata. */
+  /** grupos-mata-mata/duas-fases: classificados por grupo para a fase seguinte. */
   classificadosPorGrupo?: number;
   /** grupos-mata-mata: mata-mata em ida e volta (padrão: jogo único). */
   mataMataIdaVolta?: boolean;
@@ -102,17 +108,21 @@ export function validarMoldePais(molde: MoldePais): void {
       );
     }
 
-    if (divisao.formato === "grupos-mata-mata" || divisao.formato === "grupos") {
+    if (
+      divisao.formato === "grupos-mata-mata" ||
+      divisao.formato === "grupos" ||
+      divisao.formato === "grupos-duas-fases"
+    ) {
       const grupos = divisao.grupos ?? 0;
       const classificados = divisao.classificadosPorGrupo ?? 0;
       if (grupos < 2 || divisao.clubes % grupos !== 0) {
         erro(`${rotulo}: número de grupos precisa dividir os clubes (≥ 2 grupos).`);
       }
       if (
-        divisao.formato === "grupos-mata-mata" &&
+        divisao.formato !== "grupos" &&
         (classificados < 1 || classificados * grupos > divisao.clubes)
       ) {
-        erro(`${rotulo}: classificados por grupo inválidos para o mata-mata.`);
+        erro(`${rotulo}: classificados por grupo inválidos para a fase seguinte.`);
       }
     }
     if (divisao.formato === "playoffs") {
@@ -154,7 +164,9 @@ export function validarMoldePais(molde: MoldePais): void {
 export function rodadasDaFaseRegular(divisao: MoldeDivisao): number {
   if (divisao.formato === "suico") return divisao.rodadasSuicas ?? 0;
   const n =
-    divisao.formato === "grupos-mata-mata" || divisao.formato === "grupos"
+    divisao.formato === "grupos-mata-mata" ||
+    divisao.formato === "grupos" ||
+    divisao.formato === "grupos-duas-fases"
       ? divisao.clubes / (divisao.grupos ?? 1)
       : divisao.clubes;
   const turno = n % 2 === 0 ? n - 1 : n;
@@ -163,7 +175,7 @@ export function rodadasDaFaseRegular(divisao: MoldeDivisao): number {
 
 /** Quantidade de clubes que avançam à fase eliminatória (0 nos pontos corridos). */
 export function vagasEliminatorias(divisao: MoldeDivisao): number {
-  if (divisao.formato === "grupos-mata-mata") {
+  if (divisao.formato === "grupos-mata-mata" || divisao.formato === "grupos-duas-fases") {
     return (divisao.classificadosPorGrupo ?? 0) * (divisao.grupos ?? 0);
   }
   if (divisao.formato === "playoffs") return divisao.classificadosPlayoffs ?? 0;
@@ -203,7 +215,7 @@ export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
       ? "liga-turno-unico"
       : divisao.formato === "grupos-mata-mata"
         ? "hibrido-grupos-mata-mata"
-        : divisao.formato === "grupos"
+        : divisao.formato === "grupos" || divisao.formato === "grupos-duas-fases"
           ? "liga-grupos-turno-returno"
           : divisao.formato === "playoffs"
             ? "hibrido-liga-playoffs"
@@ -244,7 +256,9 @@ export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
           id: "regular",
           nome: "Fase regular",
           tipo:
-            divisao.formato === "grupos-mata-mata" || divisao.formato === "grupos"
+            divisao.formato === "grupos-mata-mata" ||
+            divisao.formato === "grupos" ||
+            divisao.formato === "grupos-duas-fases"
               ? ("grupo" as const)
               : divisao.formato === "suico"
                 ? ("suico" as const)
@@ -261,7 +275,9 @@ export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
           pontosDerrota: 0,
           // Grupos declarados (8.4): a abertura sorteia os clubes nestes grupos
           // e persiste a atribuição nas participações — nunca round-robin global.
-          ...(divisao.formato === "grupos-mata-mata" || divisao.formato === "grupos"
+          ...(divisao.formato === "grupos-mata-mata" ||
+          divisao.formato === "grupos" ||
+          divisao.formato === "grupos-duas-fases"
             ? {
                 grupos: Array.from({ length: divisao.grupos ?? 0 }, (_, i) => ({
                   id: i < 26 ? String.fromCharCode(97 + i) : `grupo-${i + 1}`,
@@ -270,6 +286,30 @@ export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
               }
             : {}),
         },
+        // Segunda fase de grupos (8.8-2): os classificados de cada grupo da
+        // primeira fase formam um grupo novo (ids seguintes aos da primeira)
+        // — quadrangulares da Série C. Gerada progressivamente no avanço.
+        ...(divisao.formato === "grupos-duas-fases"
+          ? [
+              {
+                id: "segunda-fase",
+                nome: "Segunda fase",
+                tipo: "grupo" as const,
+                sequencia: 2,
+                partidasPorConfronto: 2 as const,
+                mandoInvertido: true,
+                quantidadeParticipantes:
+                  (divisao.classificadosPorGrupo ?? 0) * (divisao.grupos ?? 0),
+                pontosVitoria: 3,
+                pontosEmpate: 1,
+                pontosDerrota: 0,
+                grupos: Array.from({ length: divisao.grupos ?? 0 }, (_, i) => {
+                  const letra = String.fromCharCode(97 + (divisao.grupos ?? 0) + i);
+                  return { id: letra, nome: `Grupo ${letra.toUpperCase()}` };
+                }),
+              },
+            ]
+          : []),
         // Mata-mata pós-grupos (8.4-3): classificadosPorGrupo × grupos;
         // uniforme pela etapa — jogo único ou ida e volta conforme o molde.
         ...(divisao.formato === "grupos-mata-mata"

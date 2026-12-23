@@ -26,6 +26,7 @@ import { expirarContratosVencidos } from "./servico-mercado";
 import { clubeIdsDaTemporada } from "./classificacao-da-temporada";
 import { jogarRodadasVencidasDaCopaDeFase } from "./servico-copa-fases";
 import { gerarRodadaSeguinteDosPlayoffs } from "./servico-playoffs-liga";
+import { gerarSegundaFaseDeGrupos } from "./servico-segunda-fase";
 import { gerarRodadaSeguinteDoSuico } from "./servico-suico-liga";
 import {
   quantidadeDeRodadasDoFormato,
@@ -306,6 +307,7 @@ export async function avancar(
         entrada.calendario,
       );
       await gerarRodadaSeguinteDoSuico(repositorios, competicao, temporada.id, entrada.calendario);
+      await gerarSegundaFaseDeGrupos(repositorios, competicao, temporada.id, entrada.calendario);
       const resumos = await jogarRodada(
         repositorios,
         escalacaoCacheada,
@@ -320,6 +322,7 @@ export async function avancar(
         entrada.calendario,
       );
       await gerarRodadaSeguinteDoSuico(repositorios, competicao, temporada.id, entrada.calendario);
+      await gerarSegundaFaseDeGrupos(repositorios, competicao, temporada.id, entrada.calendario);
       rodadas.push({ competicao, resumos });
     }
     partidaDoTreinador =

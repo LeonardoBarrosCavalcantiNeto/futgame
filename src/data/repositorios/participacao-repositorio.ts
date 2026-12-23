@@ -32,6 +32,22 @@ export interface DivisaoHistorica {
  * abertura — `clubes.competicao_id` segue como atalho de leitura até a 8.2B.
  */
 export function criarParticipacaoRepositorio(obterBanco: () => Promise<Banco>) {
+  function agruparGrupos(
+    linhas: readonly { grupoId: string; nome: string; clubeId: number }[],
+  ): GrupoDaTemporada[] {
+    const grupos = new Map<string, GrupoDaTemporada>();
+    for (const linha of linhas) {
+      const grupo = grupos.get(linha.grupoId) ?? {
+        grupoId: linha.grupoId,
+        nome: linha.nome,
+        clubes: [],
+      };
+      grupo.clubes.push(linha.clubeId);
+      grupos.set(linha.grupoId, grupo);
+    }
+    return [...grupos.values()];
+  }
+
   return {
     /**
      * Registra a participação do clube. Idempotente por PK (clube, temporada,
@@ -115,17 +131,25 @@ export function criarParticipacaoRepositorio(obterBanco: () => Promise<Banco>) {
          ORDER BY g.nome, p.clube_id`,
         [temporadaId],
       );
-      const grupos = new Map<string, GrupoDaTemporada>();
-      for (const linha of linhas) {
-        const grupo = grupos.get(linha.grupoId) ?? {
-          grupoId: linha.grupoId,
-          nome: linha.nome,
-          clubes: [],
-        };
-        grupo.clubes.push(linha.clubeId);
-        grupos.set(linha.grupoId, grupo);
-      }
-      return [...grupos.values()];
+      return agruparGrupos(linhas);
+    },
+
+    /** Grupos persistidos de UMA etapa (segunda fase de grupos, 8.8-2). */
+    async listarGruposDaEtapa(
+      temporadaId: number,
+      etapaId: string,
+      banco?: Banco,
+    ): Promise<GrupoDaTemporada[]> {
+      const db = banco ?? (await obterBanco());
+      const linhas = await db.select<{ grupoId: string; nome: string; clubeId: number }[]>(
+        `SELECT g.id AS grupoId, g.nome, p.clube_id AS clubeId
+         FROM participacoes p
+         JOIN grupos g ON g.id = p.grupo_id
+         WHERE p.temporada_id = $1 AND p.etapa_id = $2 AND p.grupo_id IS NOT NULL
+         ORDER BY g.nome, p.clube_id`,
+        [temporadaId, etapaId],
+      );
+      return agruparGrupos(linhas);
     },
 
     /**

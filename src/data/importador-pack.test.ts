@@ -345,7 +345,10 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
       "SELECT id FROM etapas WHERE temporada_id = $1",
       [daSerieC.temporada.id],
     );
-    expect(etapas.map((e) => e.id)).toEqual([`regular@${daSerieC.temporada.id}`]);
+    expect(etapas.map((e) => e.id)).toEqual([
+      `regular@${daSerieC.temporada.id}`,
+      `segunda-fase@${daSerieC.temporada.id}`,
+    ]);
 
     // Participações reais da abertura (8.3): 164 clubes nas 4 divisões.
     const totalParticipacoes = await contar(banco, "SELECT COUNT(*) AS total FROM participacoes");

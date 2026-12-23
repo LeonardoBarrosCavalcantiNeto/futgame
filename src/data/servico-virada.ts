@@ -5,11 +5,14 @@ import type { Banco } from "./banco";
 import { atualizarDesenvolvimentoDaTemporada } from "./desenvolvimento";
 import type { RepositoriosDaTemporada, TemporadaIniciada } from "./servico-temporada";
 import {
+  configuracaoDaSegundaFaseDeGrupos,
   configuracaoDePlayoffs,
   iniciarTemporada,
   quantidadeDeRodadasDoFormato,
   totalRodadasDeclaradas,
+  type ConfiguracaoDaSegundaFaseDeGrupos,
 } from "./servico-temporada";
+import { promovidosDaSegundaFase } from "./servico-segunda-fase";
 import { abrirCopaDoAno } from "./servico-copa";
 import { premiacaoDeLiga } from "../core/financas/receitas";
 import { lancarPremiacao } from "./servico-financas";
@@ -91,6 +94,7 @@ export async function virarTemporada(
     temporada: TemporadaIniciada["temporada"];
     classificacao: Awaited<ReturnType<typeof classificacaoDaTemporada>>;
     classificacaoFinal: Awaited<ReturnType<typeof classificacaoDaTemporada>>;
+    segundaFase: ConfiguracaoDaSegundaFaseDeGrupos | null;
   }[] = [];
   for (const { competicao, temporada } of porNivel) {
     // Com playoffs (8.4-2) o ACESSO lê a tabela da fase regular — resultados
@@ -104,12 +108,13 @@ export async function virarTemporada(
       temporada.id,
     );
     const playoffs = configuracaoDePlayoffs(competicao, clubes.length);
+    const segundaFase = configuracaoDaSegundaFaseDeGrupos(competicao, clubes.length);
     const classificacao = await classificacaoDaTemporada(
       repositorios.competicoes,
       repositorios.partidas,
       competicao.id,
       temporada.id,
-      playoffs?.rodadasRegular,
+      playoffs?.rodadasRegular ?? segundaFase?.rodadas1,
       repositorios.participacoes,
     );
     let classificacaoFinal = classificacao;
@@ -128,16 +133,60 @@ export async function virarTemporada(
         });
       }
     }
-    classificacoes.push({ competicao, temporada, classificacao, classificacaoFinal });
+    classificacoes.push({ competicao, temporada, classificacao, classificacaoFinal, segundaFase });
   }
 
   // Acesso/rebaixamento lendo as regras congeladas por temporada (8.3), com
   // fallback para a cota fixa do código quando a temporada não tem regra.
-  const movimentacoes = await movimentacoesDasTemporadas(
+  let movimentacoes = await movimentacoesDasTemporadas(
     obterBanco,
     temporadasAtuais,
     classificacoes,
   );
+
+  // Segunda fase de grupos (8.8-2): o acesso é decidido NELA (os primeiros
+  // de cada grupo da segunda fase sobem), não pela tabela global da fase 1 —
+  // o rebaixamento, porém, segue o fundo da tabela da fase 1. Substitui as
+  // movimentações genéricas só desta competição.
+  for (const entrada of classificacoes) {
+    const sobemTotal = entrada.competicao.sobem;
+    if (!entrada.segundaFase || !sobemTotal) continue;
+    const { competicao } = entrada;
+    const porGrupo = sobemTotal / entrada.segundaFase.quantidadeDeGrupos;
+    if (!Number.isInteger(porGrupo) || porGrupo < 1) {
+      throw new Error(
+        `Os acessos de ${competicao.nome} (${sobemTotal}) precisam dividir igualmente pelos ${entrada.segundaFase.quantidadeDeGrupos} grupos da segunda fase.`,
+      );
+    }
+    const nivel = competicao.nivel ?? 99;
+    const acima = classificacoes.find((e) => e.competicao.nivel === nivel - 1);
+    const abaixo = classificacoes.find((e) => e.competicao.nivel === nivel + 1);
+    const promovidos = await promovidosDaSegundaFase(
+      repositorios,
+      competicao,
+      entrada.temporada.id,
+      porGrupo,
+    );
+    // Sem segunda fase gerada (virada retomada/crash no meio), valem as
+    // movimentações genéricas da tabela regular — mesmo espírito do fallback
+    // da chave incompleta na ordenação final.
+    if (promovidos.length === 0) continue;
+    const descem = competicao.descem ?? 0;
+    const rebaixados =
+      descem > 0 ? entrada.classificacao.slice(-descem).map((linha) => linha.clubeId) : [];
+    if ((promovidos.length > 0 && !acima) || (rebaixados.length > 0 && !abaixo)) {
+      throw new Error(
+        `A virada de ${competicao.nome} precisa das divisões vizinhas para aplicar o acesso da segunda fase.`,
+      );
+    }
+    movimentacoes = movimentacoes.filter((m) => m.origemId !== competicao.id);
+    for (const clubeId of promovidos) {
+      movimentacoes.push({ clubeId, origemId: competicao.id, destinoId: acima!.competicao.id });
+    }
+    for (const clubeId of rebaixados) {
+      movimentacoes.push({ clubeId, origemId: competicao.id, destinoId: abaixo!.competicao.id });
+    }
+  }
 
   const banco = await obterBanco();
 

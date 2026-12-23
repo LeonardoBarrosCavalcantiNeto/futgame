@@ -27,10 +27,19 @@ describe("molde Brasil", () => {
     const [a, b, c, d] = MOLDE_BRASIL.divisoes;
     expect(a && rodadasDaFaseRegular(a)).toBe(38);
     expect(b && rodadasDaFaseRegular(b)).toBe(38);
-    // C no modelo 2028: 28 clubes em 2 grupos de 14, ida e volta (26 rodadas).
-    expect(c?.formato).toBe("grupos");
+    // C no modelo 2028: 28 clubes em 2 grupos de 14, ida e volta (26 rodadas),
+    // com segunda fase de grupos (2 grupos de 4) para os 4 melhores de cada um.
+    expect(c?.formato).toBe("grupos-duas-fases");
     expect(c?.clubes).toBe(28);
     expect(c && rodadasDaFaseRegular(c)).toBe(26);
+    const packC = gerarPackDePais(MOLDE_BRASIL, 1).competicoes.find((x) => x.nome === "Série C")!;
+    expect(packC.etapas).toHaveLength(2);
+    expect(packC.etapas?.[1]).toMatchObject({
+      tipo: "grupo",
+      quantidadeParticipantes: 8,
+      partidasPorConfronto: 2,
+    });
+    expect(packC.etapas?.[1]?.grupos?.map((g) => g.id)).toEqual(["c", "d"]);
     // D 2026: 96 clubes em 16 grupos de 6, 4 por grupo ao mata-mata.
     expect(d?.formato).toBe("grupos-mata-mata");
     expect(d?.clubes).toBe(96);
