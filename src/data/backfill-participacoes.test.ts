@@ -27,11 +27,17 @@ describe("backfill de participações para saves antigos formato 2 (8.2B-3)", ()
       criadas.map((t) => t.temporada.id).sort(),
     );
 
-    // 60 participações de liga (20 por divisão), os mesmos clubes do atalho,
+    // 164 participações de liga (20+20+28+96), os mesmos clubes do atalho,
     // divisão vigente consultável e sem grupo (sem re-sorteio de grupos).
+    const esperadoPorDivisao: Record<string, number> = {
+      "Série A": 20,
+      "Série B": 20,
+      "Série C": 28,
+      "Série D": 96,
+    };
     for (const { competicao, temporada } of carregadas) {
       const clubes = await repositorios.participacoes.listarIdsDosClubes(temporada.id);
-      expect(clubes).toHaveLength(20);
+      expect(clubes).toHaveLength(esperadoPorDivisao[competicao.nome]);
       expect(clubes).toEqual(await repositorios.competicoes.listarIdsDosClubes(competicao.id));
       const divisao = await repositorios.participacoes.divisaoDoClube(clubes[0]!, temporada.id);
       expect(divisao?.competicaoId).toBe(competicao.id);
@@ -56,8 +62,8 @@ describe("backfill de participações para saves antigos formato 2 (8.2B-3)", ()
          JOIN competicoes c ON c.id = t.competicao_id
         WHERE c.tipo = 'LIGA'`,
     );
-    // 20 clubes × 3 divisões — nem uma linha a mais na reabertura.
-    expect(total[0]?.total).toBe(60);
+    // 164 clubes nas 4 divisões — nem uma linha a mais na reabertura.
+    expect(total[0]?.total).toBe(164);
   });
 
   it("formato 1 (sem etapas) segue sem participação de liga, lendo pelo atalho", async () => {

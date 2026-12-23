@@ -321,7 +321,7 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
     ]);
   });
 
-  it("pack Brasil (formato 2): persiste país/formato/etapas e abre Série C em turno único", async () => {
+  it("pack Brasil (formato 2): persiste país/formato/etapas e abre Série C em 2 grupos de 14", async () => {
     const banco = await criarBancoDeTeste();
     const obterBanco = async () => banco;
     await importarPackNoBanco(banco, gerarPackDePais(MOLDE_BRASIL, 1));
@@ -331,13 +331,13 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
     const serieC = await banco.select<{ formato_id: string }[]>(
       "SELECT formato_id FROM competicoes WHERE nome = 'Série C'",
     );
-    expect(serieC[0]?.formato_id).toBe("liga-turno-unico");
+    expect(serieC[0]?.formato_id).toBe("liga-grupos-turno-returno");
 
     const repositorios = criarRepositoriosDaTemporada(obterBanco);
     const temporadas = await iniciarTemporada(repositorios, 2027, 42);
     const daSerieC = temporadas.find((t) => t.competicao.nome === "Série C")!;
     const partidasC = await repositorios.partidas.listarDaTemporada(daSerieC.temporada.id);
-    expect(partidasC).toHaveLength(190); // 19 rodadas de turno único × 10 jogos
+    expect(partidasC).toHaveLength(364); // 2 grupos de 14 em ida e volta: 26 rodadas × 14 jogos
     const daSerieA = temporadas.find((t) => t.competicao.nome === "Série A")!;
     expect((await repositorios.partidas.listarDaTemporada(daSerieA.temporada.id)).length).toBe(380);
 
@@ -347,20 +347,20 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
     );
     expect(etapas.map((e) => e.id)).toEqual([`regular@${daSerieC.temporada.id}`]);
 
-    // Participações reais da abertura (8.3): 20 clubes por divisão × 3 divisões.
+    // Participações reais da abertura (8.3): 164 clubes nas 4 divisões.
     const totalParticipacoes = await contar(banco, "SELECT COUNT(*) AS total FROM participacoes");
-    expect(totalParticipacoes).toBe(60);
+    expect(totalParticipacoes).toBe(164);
     const daSerieCParticipacoes = await banco.select<{ etapa_id: string; clube_id: number }[]>(
       "SELECT etapa_id, clube_id FROM participacoes WHERE temporada_id = $1 ORDER BY clube_id",
       [daSerieC.temporada.id],
     );
-    expect(daSerieCParticipacoes).toHaveLength(20);
+    expect(daSerieCParticipacoes).toHaveLength(28);
     expect(
       daSerieCParticipacoes.every((p) => p.etapa_id === `regular@${daSerieC.temporada.id}`),
     ).toBe(true);
 
     // Regras de acesso/rebaixamento congeladas por temporada (8.3), do molde:
-    // A (0↑/4↓), B (4↑/4↓), C (4↑/0↓).
+    // A (0↑/4↓), B (4↑/4↓), C (4↑/6↓), D (6↑/0↓).
     const regras = await banco.select<{ promovidos_diretos: number; rebaixados_diretos: number }[]>(
       `SELECT r.promovidos_diretos, r.rebaixados_diretos
        FROM regras_acesso_rebaixamento r
@@ -371,7 +371,8 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
     expect(regras).toEqual([
       { promovidos_diretos: 0, rebaixados_diretos: 4 },
       { promovidos_diretos: 4, rebaixados_diretos: 4 },
-      { promovidos_diretos: 4, rebaixados_diretos: 0 },
+      { promovidos_diretos: 4, rebaixados_diretos: 6 },
+      { promovidos_diretos: 6, rebaixados_diretos: 0 },
     ]);
 
     // Copa genérica com participações reais (8.3-4): liga + copa no mesmo ano.
@@ -384,7 +385,7 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
       banco,
       "SELECT COUNT(*) AS total FROM participacoes",
     );
-    expect(totalParticipacoesComCopa).toBe(60 + 40);
+    expect(totalParticipacoesComCopa).toBe(164 + 40);
 
     const etapaDaCopa = await banco.select<
       { id: string; tipo: string; quantidade_participantes: number }[]

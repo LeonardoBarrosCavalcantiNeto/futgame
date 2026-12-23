@@ -15,7 +15,7 @@ describe("histórico de divisões derivado das participações (8.2B)", () => {
     const temporadas2027 = await iniciarTemporada(repositorios, 2027, 42);
     const serieA2027 = temporadas2027.find((t) => t.competicao.nome === "Série A")!;
 
-    // Acesso/rebaixamento congelado: A 0↑/4↓, B 4↑/4↓, C 4↑/0↓ → 16 movimentações.
+    // Acesso/rebaixamento congelado: A 0↑/4↓, B 4↑/4↓, C 4↑/6↓, D 6↑/0↓ → 28 movimentações.
     const virada = await virarTemporada(
       repositorios,
       async () => banco,
@@ -24,14 +24,20 @@ describe("histórico de divisões derivado das participações (8.2B)", () => {
       42,
     );
     expect(virada.anoNovo).toBe(2028);
-    expect(virada.movimentacoes).toHaveLength(16);
+    expect(virada.movimentacoes).toHaveLength(28);
 
-    // Regressão do acesso/rebaixamento nas PARTICIPAÇÕES (8.2B-2): 4 sobem e
-    // 4 descem em cada fronteira — os totais por divisão se mantêm 20.
+    // Regressão do acesso/rebaixamento nas PARTICIPAÇÕES (8.2B-2): os totais
+    // por divisão se mantêm (20/20/28/96) nas participações da temporada nova.
+    const esperadoPorDivisao: Record<string, number> = {
+      "Série A": 20,
+      "Série B": 20,
+      "Série C": 28,
+      "Série D": 96,
+    };
     for (const entrada of virada.temporadas) {
       expect(
         await repositorios.participacoes.listarIdsDosClubes(entrada.temporada.id),
-      ).toHaveLength(20);
+      ).toHaveLength(esperadoPorDivisao[entrada.competicao.nome]);
     }
 
     // Um clube que desceu da Série A (origem Série A, destino Série B):

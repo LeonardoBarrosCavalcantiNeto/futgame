@@ -194,10 +194,17 @@ function limitar(valor: number, minimo: number, maximo: number): number {
 }
 
 function sortearNome(aleatorio: Aleatorio, usados: Set<string>): string {
-  let nome: string;
-  do {
+  let nome = `${aleatorio.escolher(PRIMEIROS_NOMES)} ${aleatorio.escolher(SOBRENOMES)}`;
+  // Sem teto, elencos grandes esgotam as combinações (40×40) e o laço de
+  // unicidade trava para sempre (piloto com 164 clubes). Após 50 colisões,
+  // acrescenta sobrenomes do meio — combinações crescem sem mudar os nomes
+  // sorteados antes do esgotamento.
+  for (let tentativa = 0; usados.has(nome) && tentativa < 50; tentativa++) {
     nome = `${aleatorio.escolher(PRIMEIROS_NOMES)} ${aleatorio.escolher(SOBRENOMES)}`;
-  } while (usados.has(nome));
+  }
+  while (usados.has(nome)) {
+    nome = `${nome} ${aleatorio.escolher(SOBRENOMES)}`;
+  }
   usados.add(nome);
   return nome;
 }
