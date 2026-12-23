@@ -244,4 +244,29 @@ describe("copa genérica", () => {
       expect.objectContaining({ competicaoId, temporadaId, ano: 2027 }),
     ]);
   });
+
+  it("relê cada elenco uma vez por fase, mesmo nas pernas de ida e volta (8.7-1)", async () => {
+    const { obterBanco, repositorios, temporadaId, escalacaoDoClube } = await preparar();
+    let leituras = 0;
+    const contada: EscalacaoDoClube = async (clubeId) => {
+      leituras += 1;
+      return escalacaoDoClube(clubeId);
+    };
+    const participantes = [1, 2, 3, 4, 5];
+
+    await agendarPrimeiraFaseDaCopa(repositorios, temporadaId, participantes, CONFIG);
+    for (let indiceFase = 0; indiceFase < 3; indiceFase++) {
+      await jogarFaseDaCopaGenerica(repositorios, obterBanco, contada, CONFIG, {
+        temporadaId,
+        indiceFase,
+        participantesOrdenados: participantes,
+        clubeDoTreinador: null,
+        seedBase: 42,
+      });
+    }
+
+    // Sem cache seriam ~20 leituras (2 por partida + 2 por decisão, por fase);
+    // com cache por fase: 2 (fase 0: só 4×5 joga) + 4 (semis) + 2 (final).
+    expect(leituras).toBeLessThanOrEqual(8);
+  });
 });

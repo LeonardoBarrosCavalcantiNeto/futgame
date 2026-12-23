@@ -11,6 +11,24 @@ import type { RepositoriosDaTemporada } from "./servico-temporada";
 /** Como o serviço obtém a escalação de um clube (no app vem do banco; depois, da tática do jogador). */
 export type EscalacaoDoClube = (clubeId: number) => Promise<Escalacao>;
 
+/**
+ * Cache de escalações por clube dentro de um escopo curto e seguro (8.7-1):
+ * uma chamada de `avancar` ou uma fase de copa — dentro do escopo o elenco
+ * não muda (a expiração de contratos roda antes das partidas do passo), e
+ * clubes repetidos (pernas de ida e volta, liga+copa no mesmo passo) leem
+ * o banco uma vez só, com o MESMO objeto devolvido nas repetições.
+ */
+export function comCacheDeEscalacoes(escalacaoDoClube: EscalacaoDoClube): EscalacaoDoClube {
+  const cache = new Map<number, Promise<Escalacao>>();
+  return (clubeId) => {
+    const guardada = cache.get(clubeId);
+    if (guardada) return guardada;
+    const nova = escalacaoDoClube(clubeId);
+    cache.set(clubeId, nova);
+    return nova;
+  };
+}
+
 export interface ResumoDaPartida {
   partidaId: number;
   mandanteId: number;
@@ -102,14 +120,7 @@ export async function jogarRodada(
       partida.visitanteId !== opcoes.exceto,
   );
 
-  const escalacoes = new Map<number, Escalacao>();
-  const obter = async (clubeId: number): Promise<Escalacao> => {
-    const guardada = escalacoes.get(clubeId);
-    if (guardada) return guardada;
-    const nova = await escalacaoDoClube(clubeId);
-    escalacoes.set(clubeId, nova);
-    return nova;
-  };
+  const obter = comCacheDeEscalacoes(escalacaoDoClube);
 
   const resumos: ResumoDaPartida[] = [];
   for (const partida of jogos) {

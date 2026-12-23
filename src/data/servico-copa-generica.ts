@@ -15,7 +15,11 @@ import {
 } from "../core/competicoes/eliminatorias";
 import { premiacaoDaCopa } from "../core/financas/receitas";
 import { lancarFinancasDaPartida, lancarPremiacao } from "./servico-financas";
-import { atualizarStatusDaTemporada, type EscalacaoDoClube } from "./servico-rodada";
+import {
+  atualizarStatusDaTemporada,
+  comCacheDeEscalacoes,
+  type EscalacaoDoClube,
+} from "./servico-rodada";
 import { criarTituloRepositorio } from "./repositorios/titulo-repositorio";
 import type { RepositoriosDaTemporada } from "./servico-temporada";
 
@@ -227,6 +231,8 @@ export async function jogarFaseDaCopaGenerica(
   },
 ): Promise<{ vencedores: number[]; campeao: number | null }> {
   const { partidas } = repositorios;
+  // Cache por fase (8.7-1): pernas e decisão relêem os mesmos clubes.
+  const escalacaoDaFase = comCacheDeEscalacoes(escalacaoDoClube);
   const rodada = dados.indiceFase + 1;
   const daRodada = await partidas.listarDaRodada(dados.temporadaId, rodada);
   if (daRodada.length === 0) {
@@ -303,8 +309,8 @@ export async function jogarFaseDaCopaGenerica(
         });
         continue;
       }
-      const escalacaoCasa = await escalacaoDoClube(partida.mandanteId);
-      const escalacaoFora = await escalacaoDoClube(partida.visitanteId);
+      const escalacaoCasa = await escalacaoDaFase(partida.mandanteId);
+      const escalacaoFora = await escalacaoDaFase(partida.visitanteId);
       const seed = sementeDaPartida(partida.id);
       const resultado = simularPartidaRapida(escalacaoCasa, escalacaoFora, seed);
       await partidas.registrarResultado(
@@ -328,8 +334,8 @@ export async function jogarFaseDaCopaGenerica(
 
     const visitanteId = confronto.foraId;
     if (visitanteId === null) continue;
-    const escalacaoA = await escalacaoDoClube(confronto.casaId);
-    const escalacaoB = await escalacaoDoClube(visitanteId);
+    const escalacaoA = await escalacaoDaFase(confronto.casaId);
+    const escalacaoB = await escalacaoDaFase(visitanteId);
     const vencedor = decidirConfrontoEliminatorio(
       confronto,
       resultados,

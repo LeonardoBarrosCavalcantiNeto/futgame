@@ -7,7 +7,12 @@ import { criarBancoDeTeste } from "./banco-de-teste";
 import { classificacaoDaTemporada } from "./classificacao-da-temporada";
 import { importarPackNoBanco } from "./importador-pack";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
-import { gravarResultadoDaPartida, jogarRodada, type EscalacaoDoClube } from "./servico-rodada";
+import {
+  comCacheDeEscalacoes,
+  gravarResultadoDaPartida,
+  jogarRodada,
+  type EscalacaoDoClube,
+} from "./servico-rodada";
 import { criarRepositoriosDaTemporada, iniciarTemporada } from "./servico-temporada";
 
 async function preparar() {
@@ -134,4 +139,24 @@ describe("jogarRodada", () => {
     expect(golsPorJogo).toBeGreaterThan(1.8);
     expect(golsPorJogo).toBeLessThan(3.4);
   }, 120000);
+});
+
+describe("comCacheDeEscalacoes (8.7-1)", () => {
+  it("chama a origem uma vez por clube e devolve a mesma escalação nas repetições", async () => {
+    const { escalacaoDoClube } = await preparar();
+    let chamadas = 0;
+    const contada: EscalacaoDoClube = async (clubeId) => {
+      chamadas += 1;
+      return escalacaoDoClube(clubeId);
+    };
+    const comCache = comCacheDeEscalacoes(contada);
+
+    const primeira = await comCache(1);
+    const repetida = await comCache(1);
+    await comCache(2);
+    await comCache(1);
+
+    expect(chamadas).toBe(2);
+    expect(repetida).toBe(primeira);
+  });
 });

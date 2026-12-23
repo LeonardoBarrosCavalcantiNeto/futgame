@@ -189,4 +189,35 @@ describe("avancar", () => {
       expect(tabela.every((linha) => linha.jogos === 38)).toBe(true);
     }
   }, 180000);
+
+  it("orçamento de leituras de elenco do ano inteiro (8.7-1): cache por passo, sem reler por partida", async () => {
+    const { repositorios, escalacaoDoClube, temporadas, clubeId, jogarPartidaDoTreinador } =
+      await preparar();
+    let leituras = 0;
+    const contada: EscalacaoDoClube = async (id) => {
+      leituras += 1;
+      return escalacaoDoClube(id);
+    };
+
+    let data = DATA_INICIAL;
+    for (;;) {
+      let avanco;
+      try {
+        avanco = await avancar(repositorios, contada, temporadas, clubeId, data);
+      } catch {
+        break;
+      }
+      data = avanco.data;
+      if (avanco.partidaDoTreinador) {
+        await jogarPartidaDoTreinador(avanco.partidaDoTreinador);
+      }
+    }
+
+    // Baseline medida: 38 rodadas × (18 da Série A sem a do treinador + 20 da
+    // Série B) = 1.444 leituras no ano. O teto dá folga e trava regressão
+    // (ex.: voltar a ler por partida nas pernas da copa estouraria aqui via
+    // servico-copa-generica.test, e reler por partida da liga dobraria isto).
+    console.log("Leituras de elenco no avanço do ano (2 ligas):", leituras);
+    expect(leituras).toBeLessThanOrEqual(1500);
+  }, 180000);
 });

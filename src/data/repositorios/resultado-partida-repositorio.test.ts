@@ -168,3 +168,35 @@ describe("registrarResultado", () => {
     );
   });
 });
+
+describe("listarPendentesDoClube (8.7-1)", () => {
+  it("devolve só agendadas do clube até a data, na ordem data/rodada/id, sem marcador de bye", async () => {
+    const { partidas, partida, mandanteId, visitanteId } = await prepararPartida();
+    // partida: rodada 1 em 2027-01-01 (mandante × visitante).
+    await partidas.inserirCalendario(partida.temporadaId, [
+      { rodada: 2, data: "2027-01-08", mandanteId: visitanteId, visitanteId: mandanteId },
+      { rodada: 3, data: "2027-02-01", mandanteId, visitanteId: mandanteId },
+      { rodada: 4, data: "2027-03-01", mandanteId, visitanteId },
+    ]);
+    // A rodada 2 é finalizada: sai da lista.
+    const rodada2 = (await partidas.listarDaRodada(partida.temporadaId, 2))[0]!;
+    await partidas.registrarResultado(rodada2.id, {
+      golsMandante: 0,
+      golsVisitante: 0,
+      seed: 1,
+      eventos: [],
+    });
+
+    const pendentes = partidas.listarPendentesDoClube;
+    const ateJaneiro = await pendentes(partida.temporadaId, mandanteId, "2027-01-31");
+    expect(ateJaneiro.map((p) => p.id)).toEqual([partida.id]);
+    const ateMarco = await pendentes(partida.temporadaId, mandanteId, "2027-03-01");
+    expect(ateMarco.map((p) => [p.rodada, p.data])).toEqual([
+      [1, "2027-01-01"],
+      [4, "2027-03-01"],
+    ]);
+    // Outro clube envolvido vê as mesmas; clube de fora, nada.
+    expect(await pendentes(partida.temporadaId, visitanteId, "2027-01-01")).toHaveLength(1);
+    expect(await pendentes(partida.temporadaId, 9999, "2027-12-31")).toEqual([]);
+  });
+});

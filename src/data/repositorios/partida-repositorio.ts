@@ -90,6 +90,28 @@ export function criarPartidaRepositorio(obterBanco: () => Promise<Banco>) {
     return linhas.map(paraPartida);
   }
 
+  /**
+   * Partidas reais ainda agendadas de um clube até uma data (8.7-1), na
+   * ordem data/rodada/id — o miolo de `partidaPendenteEmQualquerCompeticao`,
+   * sem varrer a temporada inteira em memória. Marcadores de bye
+   * (auto-confrontos) nunca são pendências.
+   */
+  async function listarPendentesDoClube(
+    temporadaId: number,
+    clubeId: number,
+    ateData: string,
+  ): Promise<Partida[]> {
+    const banco = await obterBanco();
+    const linhas = await banco.select<LinhaPartida[]>(
+      `SELECT * FROM partidas
+        WHERE temporada_id = $1 AND status = 'AGENDADA' AND mandante_id != visitante_id
+          AND (mandante_id = $2 OR visitante_id = $2) AND data <= $3
+        ORDER BY data, rodada, id`,
+      [temporadaId, clubeId, ateData],
+    );
+    return linhas.map(paraPartida);
+  }
+
   async function buscarPorId(id: number): Promise<Partida | null> {
     const banco = await obterBanco();
     const linhas = await banco.select<LinhaPartida[]>("SELECT * FROM partidas WHERE id = $1", [id]);
@@ -341,6 +363,7 @@ export function criarPartidaRepositorio(obterBanco: () => Promise<Banco>) {
     inserirCalendario,
     listarDaRodada,
     listarDaTemporada,
+    listarPendentesDoClube,
     buscarPorId,
     registrarResultado,
     listarEventos,

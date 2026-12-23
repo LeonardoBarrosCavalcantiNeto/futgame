@@ -6,7 +6,12 @@ import {
 import { compararDatas } from "../core/calendario/datas";
 import type { Competicao } from "../core/modelos/competicao";
 import type { Partida } from "../core/modelos/partida";
-import { jogarRodada, type EscalacaoDoClube, type ResumoDaPartida } from "./servico-rodada";
+import {
+  comCacheDeEscalacoes,
+  jogarRodada,
+  type EscalacaoDoClube,
+  type ResumoDaPartida,
+} from "./servico-rodada";
 import { jogarFaseDaCopa, rodadaDaFase } from "./servico-copa-jogo";
 import {
   ehCopaGenerica,
@@ -123,19 +128,11 @@ export async function partidaPendenteEmQualquerCompeticao(
   for (const competicao of await repositorios.competicoes.listar()) {
     const temporada = await temporadas.buscar(competicao.id, ano);
     if (!temporada) continue;
-    // Varrer TODAS as partidas agendadas vencidas (não só a próxima rodada):
-    // fases seguintes da copa podem estar agendadas com datas anteriores à
-    // rodada pendente da liga, e uma perna da copa vencida não pode ficar
-    // invisível atrás da próxima rodada da competição.
-    const pendente = (await partidas.listarDaTemporada(temporada.id))
-      .filter(
-        (partida) =>
-          partida.status === "AGENDADA" &&
-          partida.mandanteId !== partida.visitanteId &&
-          (partida.mandanteId === clubeId || partida.visitanteId === clubeId) &&
-          compararDatas(partida.data, dataAtual) <= 0,
-      )
-      .sort((a, b) => compararDatas(a.data, b.data) || a.rodada - b.rodada || a.id - b.id)[0];
+    // Consulta filtrada no banco (8.7-1): só as agendadas vencidas DESTE
+    // clube, já na ordem data/rodada/id — fases seguintes da copa podem
+    // estar agendadas com datas anteriores à rodada pendente da liga, e uma
+    // perna da copa vencida não pode ficar invisível atrás dela.
+    const pendente = (await partidas.listarPendentesDoClube(temporada.id, clubeId, dataAtual))[0];
     if (pendente && (melhor === null || compararDatas(pendente.data, melhor.data) < 0)) {
       melhor = pendente;
     }
@@ -167,6 +164,11 @@ export async function avancar(
   // do elenco antes de qualquer partida do avanço. Contrato que vence NO dia
   // do evento ainda vale (o jogador joga a partida da data e sai depois).
   await expirarContratosVencidos(await repositorios.obterBanco(), evento.data);
+
+  // Cache de escalações do passo (8.7-1): criada DEPOIS da expiração, vale
+  // para as simulações deste avanço (liga + copas) — o elenco não muda
+  // dentro do passo, e clube repetido entre competições lê o banco uma vez só.
+  const escalacaoCacheada = comCacheDeEscalacoes(escalacaoDoClube);
 
   // Copa: se o avanço cruza uma data da Copa, joga aquela fase em modo rápido
   // (menos a partida do treinador, que fica agendada). Temporadas abertas pelo
@@ -217,7 +219,7 @@ export async function avancar(
         temporadaCopa,
         evento.data,
         clubeId,
-        escalacaoDoClube,
+        escalacaoCacheada,
       );
       continue;
     }
@@ -258,7 +260,7 @@ export async function avancar(
         await jogarFaseDaCopaGenerica(
           repositorios,
           repositorios.obterBanco,
-          escalacaoDoClube,
+          escalacaoCacheada,
           config,
           {
             temporadaId: temporadaCopa.id,
@@ -306,7 +308,7 @@ export async function avancar(
       await gerarRodadaSeguinteDoSuico(repositorios, competicao, temporada.id, entrada.calendario);
       const resumos = await jogarRodada(
         repositorios,
-        escalacaoDoClube,
+        escalacaoCacheada,
         temporada.id,
         evento.rodada,
         { exceto: clubeId },
