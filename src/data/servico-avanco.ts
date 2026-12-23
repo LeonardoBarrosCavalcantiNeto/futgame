@@ -225,9 +225,12 @@ export async function avancar(
       continue;
     }
     if (await ehCopaGenerica(repositorios, temporadaCopa.id)) {
-      const ligasOrdenadas = [...temporadas].sort(
-        (a, b) => (a.competicao.nivel ?? 99) - (b.competicao.nivel ?? 99),
-      );
+      // Participantes = Série A + Série B, como na abertura (servico-copa):
+      // as demais divisões (C/D do piloto) ficam fora da Copa do Brasil —
+      // derivar de todas as ligas reconstruiria a chave errada.
+      const ligasOrdenadas = [...temporadas]
+        .sort((a, b) => (a.competicao.nivel ?? 99) - (b.competicao.nivel ?? 99))
+        .slice(0, 2);
       const clubesPorNivel: number[][] = [];
       for (const t of ligasOrdenadas) {
         clubesPorNivel.push(
@@ -308,13 +311,16 @@ export async function avancar(
       );
       await gerarRodadaSeguinteDoSuico(repositorios, competicao, temporada.id, entrada.calendario);
       await gerarSegundaFaseDeGrupos(repositorios, competicao, temporada.id, entrada.calendario);
-      const resumos = await jogarRodada(
-        repositorios,
-        escalacaoCacheada,
-        temporada.id,
-        evento.rodada,
-        { exceto: clubeId },
-      );
+      // Temporadas com menos rodadas que a global (ex.: D com 24 × A com 38)
+      // já encerraram: os geradores acima rodaram (no-op), e jogar a rodada
+      // nelas lançaria "a temporada acabou" como erro — aqui é só pular.
+      const proximaDesta = await repositorios.partidas.proximaRodadaPendente(temporada.id);
+      const resumos =
+        proximaDesta === null
+          ? []
+          : await jogarRodada(repositorios, escalacaoCacheada, temporada.id, evento.rodada, {
+              exceto: clubeId,
+            });
       await gerarRodadaSeguinteDosPlayoffs(
         repositorios,
         competicao,
