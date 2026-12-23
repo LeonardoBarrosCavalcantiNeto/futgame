@@ -3,12 +3,10 @@ import { proximoEvento } from "./core/calendario/calendario-temporada";
 import type { Jogador } from "./core/modelos/jogador";
 import type { Partida } from "./core/modelos/partida";
 import { validarPack } from "./core/pack/validar-pack";
-import { classificacaoDaTemporada, clubeIdsDaTemporada } from "./data/classificacao-da-temporada";
-import { configuracaoDePlayoffs } from "./data/servico-temporada";
+import { classificacaoDaTemporada } from "./data/classificacao-da-temporada";
 import { lesionadosDoClube, suspensosDoClube } from "./data/suspensoes";
 import { fadigaDoElenco } from "./data/fadiga";
 import { moralDoElenco } from "./data/moral";
-import { artilhariaDaTemporada, estatisticasDosJogadores } from "./data/estatisticas-jogadores";
 import { getDb } from "./data/db";
 import { clubeRepositorio } from "./data/repositorios/clube-repositorio";
 import { jogadorRepositorio } from "./data/repositorios/jogador-repositorio";
@@ -31,16 +29,9 @@ import type { ResultadoDoAvanco } from "./data/servico-avanco";
 import type { ResultadoDaVirada } from "./data/servico-virada";
 import type { Escalacao } from "./engine/tipos-partida";
 import packDesenvolvimento from "./packs/pack-desenvolvimento.json";
-import {
-  agruparResultados,
-  montarChaveDaCopa,
-  montarGruposParaMostrar,
-  montarPlayoffsParaMostrar,
-  secaoDaCompeticao,
-  type LigaParaMostrar,
-} from "./ui/competicoes/agrupar-resultados";
-import { sortearGrupos } from "./core/competicoes/grupos";
+import { type LigaParaMostrar, type ResumoCompeticao } from "./ui/competicoes/agrupar-resultados";
 import { CompeticoesTela } from "./ui/competicoes/CompeticoesTela";
+import { montarDetalheCopa, montarDetalheLiga } from "./ui/competicoes/montar-detalhe";
 import { montarElenco, type GrupoDoElenco, type JogadorDoElenco } from "./ui/elenco/elenco";
 import { montarDetalhe } from "./ui/elenco/detalhe-jogador";
 import { DetalheJogadorTela } from "./ui/elenco/DetalheJogadorTela";
@@ -85,7 +76,10 @@ function App() {
   const [tatica, setTatica] = useState<Tatica>({ ...TATICA_PADRAO });
   const [indisponiveis, setIndisponiveis] = useState<ReadonlySet<number>>(new Set());
   const [elencoDoClube, setElencoDoClube] = useState<Jogador[]>([]);
-  const [ligas, setLigas] = useState<LigaParaMostrar[]>([]);
+  const [resumosCompeticoes, setResumosCompeticoes] = useState<ResumoCompeticao[]>([]);
+  const [detalhesCompeticoes, setDetalhesCompeticoes] = useState<
+    ReadonlyMap<string, LigaParaMostrar>
+  >(new Map());
   const [elenco, setElenco] = useState<GrupoDoElenco[]>([]);
   const [jogadorSelecionado, setJogadorSelecionado] = useState<JogadorDoElenco | null>(null);
   const [mercado, setMercado] = useState<JogadorDoMercado[]>([]);
@@ -328,150 +322,56 @@ function App() {
     }
   }
 
-  /** Monta tabela e resultados de cada liga do banco e abre a tela de competições. */
+  /** Lista leve de competições (8.7-2): sem partidas/artilharia — o detalhe de cada uma é montado sob demanda em carregarDetalheCompeticao. */
   async function abrirCompeticoes() {
     if (!carreira) return;
     setOcupado(true);
     setErro(null);
     try {
-      const montadas: LigaParaMostrar[] = [];
-      for (const { competicao, temporada } of carreira.temporadas) {
-        const partidas = await repositoriosDoJogo.partidas.listarDaTemporada(temporada.id);
-        const artilharia = await artilhariaDaTemporada(
-          repositoriosDoJogo.partidas,
-          getDb,
-          temporada.id,
-        );
-        const estatisticas = await estatisticasDosJogadores(
-          repositoriosDoJogo.partidas,
-          getDb,
-          temporada.id,
-        );
-        const secao = secaoDaCompeticao(competicao.tipo, competicao.formatoId);
-        // Eliminatória pós-liga (8.4-2/8.4-3): a tabela é a da fase regular e
-        // a chave são só as rodadas eliminatórias geradas (rodada >
-        // rodadasRegular) — vale para playoffs de liga e mata-mata pós-grupos.
-        const clubesDaLiga = await clubeIdsDaTemporada(
-          repositoriosDoJogo.competicoes,
-          repositoriosDoJogo.participacoes,
-          competicao.id,
-          temporada.id,
-        );
-        const playoffsConfig =
-          secao === "playoffs" || secao === "grupos"
-            ? configuracaoDePlayoffs(competicao, clubesDaLiga.length)
-            : null;
-        const classificacao = await classificacaoDaTemporada(
-          repositoriosDoJogo.competicoes,
-          repositoriosDoJogo.partidas,
-          competicao.id,
-          temporada.id,
-          playoffsConfig?.rodadasRegular,
-          repositoriosDoJogo.participacoes,
-        );
-        // Grupos persistidos na abertura (8.4), lidos do banco — nunca
-        // reconstituídos por seed. Saves anteriores à abertura por formato
-        // (sem grupos gravados) caem no sorteio legado como fallback.
-        const gruposPersistidos =
-          secao === "grupos"
-            ? await repositoriosDoJogo.participacoes.listarGrupos(temporada.id)
-            : [];
-        const clubesDaLigaParaGrupos =
-          secao === "grupos" && gruposPersistidos.length === 0 ? clubesDaLiga : [];
-        montadas.push({
-          nome: competicao.nome,
-          classificacao: competicao.tipo === "COPA" && secao !== "suico" ? [] : classificacao,
-          rodadas: agruparResultados(partidas, nomesDosClubes),
-          secao,
-          grupos:
-            secao === "grupos"
-              ? montarGruposParaMostrar(
-                  partidas,
-                  gruposPersistidos.length > 0
-                    ? gruposPersistidos.map((grupo) => ({ nome: grupo.nome, clubes: grupo.clubes }))
-                    : sortearGrupos(clubesDaLigaParaGrupos, 4, temporada.id).map((clubes, i) => ({
-                        nome: `Grupo ${String.fromCharCode(65 + i)}`,
-                        clubes,
-                      })),
-                  nomesDosClubes,
-                )
-              : undefined,
-          playoffs:
-            playoffsConfig !== null || secao === "playoffs"
-              ? montarPlayoffsParaMostrar(
-                  playoffsConfig
-                    ? partidas.filter((p) => p.rodada > playoffsConfig.rodadasRegular)
-                    : partidas,
-                  nomesDosClubes,
-                  playoffsConfig?.partidasPorConfronto ?? 1,
-                  playoffsConfig?.rodadasDoPlayIn ?? 0,
-                )
-              : undefined,
-          copa:
-            competicao.tipo === "COPA" ? montarChaveDaCopa(partidas, nomesDosClubes) : undefined,
-          artilharia: artilharia.map((e) => ({
-            nome: e.nome ?? `Jogador ${e.jogadorId}`,
-            clube: nomesDosClubes.get(e.clubeId) ?? `Clube ${e.clubeId}`,
-            gols: e.gols,
-          })),
-          cartoes: estatisticas
-            .filter((e) => e.amarelos > 0 || e.vermelhos > 0)
-            .sort(
-              (a, b) =>
-                b.vermelhos - a.vermelhos || b.amarelos - a.amarelos || a.jogadorId - b.jogadorId,
-            )
-            .map((e) => ({
-              nome: e.nome ?? `Jogador ${e.jogadorId}`,
-              clube: nomesDosClubes.get(e.clubeId) ?? `Clube ${e.clubeId}`,
-              amarelos: e.amarelos,
-              vermelhos: e.vermelhos,
-            })),
-        });
-      }
+      const resumos: ResumoCompeticao[] = carreira.temporadas.map(({ competicao }) => ({
+        nome: competicao.nome,
+        ehCopa: competicao.tipo === "COPA",
+      }));
       // Copa do Brasil do ano (fora de `temporadas`, que só tem ligas).
       const ano = Number(carreira.save.dataJogo.slice(0, 4));
       const copa = (await repositoriosDoJogo.competicoes.listar()).find((c) => c.tipo === "COPA");
-      if (copa) {
-        const temporadaCopa = await repositoriosDoJogo.temporadas.buscar(copa.id, ano);
-        if (temporadaCopa) {
-          const partidasCopa = await repositoriosDoJogo.partidas.listarDaTemporada(
-            temporadaCopa.id,
-          );
-          const artilhariaCopa = await artilhariaDaTemporada(
-            repositoriosDoJogo.partidas,
-            getDb,
-            temporadaCopa.id,
-          );
-          const estatisticasCopa = await estatisticasDosJogadores(
-            repositoriosDoJogo.partidas,
-            getDb,
-            temporadaCopa.id,
-          );
-          montadas.push({
-            nome: copa.nome,
-            classificacao: [],
-            secao: secaoDaCompeticao(copa.tipo, copa.formatoId),
-            rodadas: agruparResultados(partidasCopa, nomesDosClubes),
-            artilharia: artilhariaCopa.map((e) => ({
-              nome: e.nome ?? `Jogador ${e.jogadorId}`,
-              clube: nomesDosClubes.get(e.clubeId) ?? `Clube ${e.clubeId}`,
-              gols: e.gols,
-            })),
-            cartoes: estatisticasCopa
-              .filter((e) => e.amarelos > 0 || e.vermelhos > 0)
-              .map((e) => ({
-                nome: e.nome ?? `Jogador ${e.jogadorId}`,
-                clube: nomesDosClubes.get(e.clubeId) ?? `Clube ${e.clubeId}`,
-                amarelos: e.amarelos,
-                vermelhos: e.vermelhos,
-              })),
-            copa: montarChaveDaCopa(partidasCopa, nomesDosClubes),
-          });
-        }
+      if (copa && (await repositoriosDoJogo.temporadas.buscar(copa.id, ano))) {
+        resumos.push({ nome: copa.nome, ehCopa: true });
       }
-
-      setLigas(montadas);
+      setDetalhesCompeticoes(new Map());
+      setResumosCompeticoes(resumos);
       setTela("competicoes");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  /** Monta (ou reaproveita do cache da abertura) o detalhe da competição escolhida. */
+  async function carregarDetalheCompeticao(nome: string) {
+    if (!carreira || detalhesCompeticoes.has(nome)) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const alvo = carreira.temporadas.find((t) => t.competicao.nome === nome);
+      let detalhe: LigaParaMostrar;
+      if (alvo) {
+        detalhe = await montarDetalheLiga(
+          repositoriosDoJogo,
+          alvo.competicao,
+          alvo.temporada,
+          nomesDosClubes,
+        );
+      } else {
+        const ano = Number(carreira.save.dataJogo.slice(0, 4));
+        const copa = (await repositoriosDoJogo.competicoes.listar()).find((c) => c.nome === nome);
+        if (!copa) throw new Error(`Competição ${nome} não encontrada.`);
+        const temporadaCopa = await repositoriosDoJogo.temporadas.buscar(copa.id, ano);
+        if (!temporadaCopa) throw new Error(`Temporada da ${nome} não encontrada.`);
+        detalhe = await montarDetalheCopa(repositoriosDoJogo, copa, temporadaCopa, nomesDosClubes);
+      }
+      setDetalhesCompeticoes((prev) => new Map(prev).set(nome, detalhe));
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {
@@ -931,7 +831,11 @@ function App() {
           />
         ) : tela === "competicoes" ? (
           <CompeticoesTela
-            ligas={ligas}
+            resumos={resumosCompeticoes}
+            detalhes={detalhesCompeticoes}
+            onSelecionar={(nome) => {
+              void carregarDetalheCompeticao(nome);
+            }}
             nomesDosClubes={nomesDosClubes}
             nomeClube={nomeClube}
             nomeTreinador={carreira.save.nomeTreinador}

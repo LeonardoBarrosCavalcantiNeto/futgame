@@ -156,6 +156,16 @@ export interface RodadaDeResultados {
   jogos: JogoDaRodada[];
 }
 
+/**
+ * Resumo leve para a lista da tela de competições (8.7-2): só nome e tipo —
+ * o detalhe completo (tabela/resultados/artilharia) é montado sob demanda,
+ * apenas para a competição selecionada.
+ */
+export interface ResumoCompeticao {
+  nome: string;
+  ehCopa: boolean;
+}
+
 /** Uma liga pronta para a tela de competições: tabela + resultados por rodada + artilharia. */
 export interface LigaParaMostrar {
   nome: string;

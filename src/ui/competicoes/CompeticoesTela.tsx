@@ -1,11 +1,14 @@
 import { useState, type CSSProperties } from "react";
-import type { LinhaClassificacao } from "../../core/competicoes/classificacao";
 import { TopoNavegacao } from "../TopoNavegacao";
 import { estiloBotaoDestaque, estiloCard, estiloListaRolavel, TEMA } from "../tema";
-import type { LigaParaMostrar } from "./agrupar-resultados";
+import type { LigaParaMostrar, ResumoCompeticao } from "./agrupar-resultados";
 
 interface CompeticoesTelaProps {
-  ligas: LigaParaMostrar[];
+  /** Lista leve (8.7-2): o detalhe de cada competição é montado sob demanda. */
+  resumos: ResumoCompeticao[];
+  /** Detalhes já montados nesta abertura da tela, por nome da competição. */
+  detalhes: ReadonlyMap<string, LigaParaMostrar>;
+  onSelecionar: (nome: string) => void;
   nomesDosClubes: ReadonlyMap<number, string>;
   nomeClube: string;
   nomeTreinador: string;
@@ -24,10 +27,6 @@ interface CompeticoesTelaProps {
 }
 
 const estiloColunasTabela = "36px 1fr 52px 40px 40px 40px 40px 44px 44px 52px";
-
-function meuResumo(liga: LigaParaMostrar, clubeId: number): LinhaClassificacao | undefined {
-  return liga.classificacao.find((linha) => linha.clubeId === clubeId);
-}
 
 function Tabela({
   liga,
@@ -288,11 +287,14 @@ function SecaoDePlayoffs({ liga }: { liga: LigaParaMostrar }) {
 }
 
 /**
- * Competições no estilo do esboço: primeiro a lista de ligas (com posição/pontos
- * do meu clube); clicando numa, abre a tabela completa com meu resumo ao lado.
+ * Competições no estilo do esboço: primeiro a lista leve; clicando numa, pede
+ * o detalhe sob demanda (montado/cacheado pelo App) e abre a tabela completa
+ * com meu resumo ao lado.
  */
 export function CompeticoesTela({
-  ligas,
+  resumos,
+  detalhes,
+  onSelecionar,
   nomesDosClubes,
   nomeClube,
   nomeTreinador,
@@ -310,11 +312,11 @@ export function CompeticoesTela({
   onFinancas,
 }: CompeticoesTelaProps) {
   const [selecionada, setSelecionada] = useState<string | null>(null);
-  const ligaSelecionada = ligas.find((l) => l.nome === selecionada) ?? null;
+  const ligaSelecionada = (selecionada ? detalhes.get(selecionada) : undefined) ?? null;
 
   const estiloCartaoLiga = (ativa: boolean): CSSProperties => ({
     display: "grid",
-    gridTemplateColumns: "90px 1fr 110px 80px",
+    gridTemplateColumns: "90px 1fr",
     gap: 16,
     alignItems: "center",
     width: "100%",
@@ -360,14 +362,16 @@ export function CompeticoesTela({
             </header>
 
             <div style={{ display: "grid", gap: 12 }}>
-              {ligas.map((liga) => {
-                const minha = meuResumo(liga, clubeId);
+              {resumos.map((resumo) => {
                 return (
                   <button
-                    key={liga.nome}
+                    key={resumo.nome}
                     type="button"
                     disabled={ocupado}
-                    onClick={() => setSelecionada(liga.nome)}
+                    onClick={() => {
+                      setSelecionada(resumo.nome);
+                      onSelecionar(resumo.nome);
+                    }}
                     style={estiloCartaoLiga(false)}
                   >
                     <span
@@ -387,26 +391,12 @@ export function CompeticoesTela({
                       🏆
                     </span>
                     <span>
-                      <strong style={{ display: "block", fontSize: 18 }}>{liga.nome}</strong>
+                      <strong style={{ display: "block", fontSize: 18 }}>{resumo.nome}</strong>
                       <span style={{ color: TEMA.textoSecundario, fontSize: 13 }}>
-                        {liga.copa
+                        {resumo.ehCopa
                           ? "Mata-mata · jogo único e ida e volta"
                           : "Pontos corridos · turno e returno"}
                       </span>
-                    </span>
-                    <span style={{ textAlign: "center" }}>
-                      <span style={{ display: "block", color: TEMA.textoSecundario, fontSize: 12 }}>
-                        Posição
-                      </span>
-                      <strong style={{ color: TEMA.destaque, fontSize: 24 }}>
-                        {minha ? `${minha.posicao}º` : "—"}
-                      </strong>
-                    </span>
-                    <span style={{ textAlign: "center" }}>
-                      <span style={{ display: "block", color: TEMA.textoSecundario, fontSize: 12 }}>
-                        Pts
-                      </span>
-                      <strong style={{ fontSize: 24 }}>{minha?.pontos ?? 0}</strong>
                     </span>
                   </button>
                 );
