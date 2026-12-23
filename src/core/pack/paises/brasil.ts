@@ -254,6 +254,7 @@ export const MOLDE_BRASIL: MoldePais = {
       grupos: 16,
       classificadosPorGrupo: 4,
       mataMataIdaVolta: true,
+      playoffVagas: 2,
       reputacaoTopo: 62,
       reputacaoBase: 44,
       sobem: 6,

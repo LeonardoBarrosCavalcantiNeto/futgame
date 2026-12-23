@@ -254,4 +254,16 @@ describe("seções multi-formato (task 7.8)", () => {
     expect(fases[1]?.confrontos).toHaveLength(1);
     expect(fases[1]?.confrontos[0]?.jogos).toHaveLength(2);
   });
+
+  it("com playoff de vagas, ele é a última fase e a final mantém o nome (8.8-3)", () => {
+    const partidas: Partida[] = [
+      partida({ id: 1, rodada: 1, mandanteId: 1, visitanteId: 4 }),
+      partida({ id: 2, rodada: 2, mandanteId: 2, visitanteId: 3 }),
+      partida({ id: 3, rodada: 3, mandanteId: 5, visitanteId: 8, data: "2027-04-18" }),
+      partida({ id: 4, rodada: 4, mandanteId: 6, visitanteId: 7, data: "2027-04-25" }),
+    ];
+    const fases = montarPlayoffsParaMostrar(partidas, nomes, 1, 0, 2);
+    expect(fases.map((f) => f.nome)).toEqual(["Semifinais", "Final", "Playoffs de acesso"]);
+    expect(fases[2]?.confrontos).toHaveLength(2);
+  });
 });

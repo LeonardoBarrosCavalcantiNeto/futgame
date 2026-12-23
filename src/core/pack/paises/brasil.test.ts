@@ -45,5 +45,13 @@ describe("molde Brasil", () => {
     expect(d?.clubes).toBe(96);
     expect(d?.classificadosPorGrupo).toBe(4);
     expect(d && rodadasDaFaseRegular(d)).toBe(10);
+    // Playoff de vagas da D: 2 vagas decididas pelos perdedores das quartas (4 clubes).
+    const packD = gerarPackDePais(MOLDE_BRASIL, 1).competicoes.find((x) => x.nome === "Série D")!;
+    expect(packD.etapas).toHaveLength(3);
+    expect(packD.etapas?.[2]).toMatchObject({
+      tipo: "playoff",
+      quantidadeParticipantes: 4,
+      partidasPorConfronto: 2,
+    });
   });
 });

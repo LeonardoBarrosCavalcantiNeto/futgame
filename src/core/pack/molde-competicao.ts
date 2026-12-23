@@ -1,4 +1,5 @@
 import { Aleatorio } from "../aleatorio";
+import { quantidadeDeRodadas } from "../competicoes/eliminatorias";
 import { criarClube, reputacaoDoClube, type DadosClube } from "./gerar-pack";
 import type { Pack } from "./schema-pack";
 
@@ -34,6 +35,12 @@ export interface MoldeDivisao {
   classificadosPorGrupo?: number;
   /** grupos-mata-mata: mata-mata em ida e volta (padrão: jogo único). */
   mataMataIdaVolta?: boolean;
+  /**
+   * grupos-mata-mata: vagas de acesso decididas em playoff entre os
+   * perdedores das quartas de final (Série D: 2 vagas). Exige chave com
+   * semifinalistas definidos e sobem = semifinalistas + estas vagas.
+   */
+  playoffVagas?: number;
   /** playoffs: classificados para a fase eliminatória. */
   classificadosPlayoffs?: number;
   /** playoffs: eliminatória em ida e volta (padrão: jogo único). */
@@ -123,6 +130,22 @@ export function validarMoldePais(molde: MoldePais): void {
         (classificados < 1 || classificados * grupos > divisao.clubes)
       ) {
         erro(`${rotulo}: classificados por grupo inválidos para a fase seguinte.`);
+      }
+      if (divisao.playoffVagas !== undefined) {
+        const participantesMata = classificados * grupos;
+        const semifinalistas =
+          participantesMata / 2 ** (quantidadeDeRodadas(participantesMata) - 2);
+        if (
+          divisao.formato !== "grupos-mata-mata" ||
+          !Number.isInteger(semifinalistas) ||
+          semifinalistas < 2 ||
+          divisao.playoffVagas < 1 ||
+          divisao.sobem !== semifinalistas + divisao.playoffVagas
+        ) {
+          erro(
+            `${rotulo}: playoff de vagas exige mata-mata com semifinalistas definidos e sobem = semifinalistas + vagas do playoff.`,
+          );
+        }
       }
     }
     if (divisao.formato === "playoffs") {
@@ -323,6 +346,26 @@ export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
                 mandoInvertido: false,
                 quantidadeParticipantes:
                   (divisao.classificadosPorGrupo ?? 0) * (divisao.grupos ?? 0),
+                pontosVitoria: 3,
+                pontosEmpate: 1,
+                pontosDerrota: 0,
+              },
+            ]
+          : []),
+        // Playoff de vagas pós-mata-mata (8.8-3, Série D): os perdedores das
+        // quartas decidem vagas de acesso em ida e volta (1º×4º, 2º×3º na
+        // ordem interna) — `montarPlayoffDeVagas` do core, pareamento
+        // melhor×pior sobre a ordem dos perdedores das quartas.
+        ...(divisao.formato === "grupos-mata-mata" && divisao.playoffVagas
+          ? [
+              {
+                id: "playoff-vagas",
+                nome: "Playoffs de acesso",
+                tipo: "playoff" as const,
+                sequencia: 3,
+                partidasPorConfronto: 2 as const,
+                mandoInvertido: false,
+                quantidadeParticipantes: divisao.playoffVagas * 2,
                 pontosVitoria: 3,
                 pontosEmpate: 1,
                 pontosDerrota: 0,

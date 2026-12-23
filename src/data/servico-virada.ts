@@ -6,6 +6,7 @@ import { atualizarDesenvolvimentoDaTemporada } from "./desenvolvimento";
 import type { RepositoriosDaTemporada, TemporadaIniciada } from "./servico-temporada";
 import {
   configuracaoDaSegundaFaseDeGrupos,
+  configuracaoDoPlayoffDeVagas,
   configuracaoDePlayoffs,
   iniciarTemporada,
   quantidadeDeRodadasDoFormato,
@@ -16,7 +17,7 @@ import { promovidosDaSegundaFase } from "./servico-segunda-fase";
 import { abrirCopaDoAno } from "./servico-copa";
 import { premiacaoDeLiga } from "../core/financas/receitas";
 import { lancarPremiacao } from "./servico-financas";
-import { ordenacaoFinalComChave } from "./servico-playoffs-liga";
+import { ordenacaoFinalComChave, vencedoresDoPlayoffDeVagas } from "./servico-playoffs-liga";
 import { criarTituloRepositorio } from "./repositorios/titulo-repositorio";
 
 export interface ResultadoDaVirada {
@@ -185,6 +186,41 @@ export async function virarTemporada(
     }
     for (const clubeId of rebaixados) {
       movimentacoes.push({ clubeId, origemId: competicao.id, destinoId: abaixo!.competicao.id });
+    }
+  }
+
+  // Playoff de vagas (8.8-3, Série D): os semifinalistas sobem direto e os
+  // vencedores do playoff entre os perdedores das quartas completam os
+  // acessos — substituindo as movimentações genéricas só desta competição.
+  // Sem playoff jogado, valem as genéricas (fallback).
+  for (const entrada of classificacoes) {
+    const { competicao } = entrada;
+    const vagasCfg = configuracaoDoPlayoffDeVagas(competicao, entrada.classificacao.length);
+    if (!vagasCfg) continue;
+    const mata = configuracaoDePlayoffs(competicao, entrada.classificacao.length);
+    if (!mata) continue;
+    const vencedores = await vencedoresDoPlayoffDeVagas(
+      repositorios,
+      competicao,
+      entrada.temporada.id,
+      entrada.classificacao,
+    );
+    if (vencedores.length === 0) continue;
+    const semifinalistas = mata.participantes / 2 ** (mata.totalDeFases - 2);
+    const promovidos = [
+      ...entrada.classificacaoFinal.slice(0, semifinalistas).map((linha) => linha.clubeId),
+      ...vencedores,
+    ];
+    const nivel = competicao.nivel ?? 99;
+    const acima = classificacoes.find((e) => e.competicao.nivel === nivel - 1);
+    if (!acima) {
+      throw new Error(
+        `A virada de ${competicao.nome} precisa da divisão acima para aplicar o acesso do playoff de vagas.`,
+      );
+    }
+    movimentacoes = movimentacoes.filter((m) => m.origemId !== competicao.id);
+    for (const clubeId of promovidos) {
+      movimentacoes.push({ clubeId, origemId: competicao.id, destinoId: acima.competicao.id });
     }
   }
 

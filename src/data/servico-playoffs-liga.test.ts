@@ -494,4 +494,109 @@ describe("playoffs de liga pelo avanço (8.4-2)", () => {
     // (os prêmios por partida da temporada têm outra descrição).
     expect(premios.filter((l) => l.descricao.endsWith("da Liga Playoffs 2027"))).toHaveLength(8);
   });
+
+  it("playoff de vagas: perdedores das quartas decidem acessos em ida e volta (8.8-3)", async () => {
+    const moldeVagas: MoldePais = {
+      id: "ligavagas",
+      nomeDoPack: "Liga Vagas",
+      divisoes: [
+        {
+          nome: "Liga Alta",
+          clubes: 8,
+          formato: "turno-returno",
+          reputacaoTopo: 80,
+          reputacaoBase: 70,
+          sobem: 0,
+          descem: 6,
+        },
+        {
+          nome: "Liga Mata",
+          clubes: 16,
+          formato: "grupos-mata-mata",
+          grupos: 4,
+          classificadosPorGrupo: 2,
+          mataMataIdaVolta: true,
+          playoffVagas: 2,
+          reputacaoTopo: 74,
+          reputacaoBase: 60,
+          sobem: 6,
+          descem: 0,
+        },
+      ],
+      clubesPorDivisao: [
+        Array.from({ length: 8 }, (_, i) => [
+          `Clube A ${i + 1}`,
+          `A${i + 1}`.padStart(3, "0").slice(0, 4),
+          "#111111",
+          "#ffffff",
+        ]) as DadosClube[],
+        Array.from({ length: 16 }, (_, i) => [
+          `Clube M ${i + 1}`,
+          `M${i + 1}`.padStart(3, "0").slice(0, 4),
+          "#3366cc",
+          "#ffffff",
+        ]) as DadosClube[],
+      ],
+    };
+    const { repositorios, escalacaoDoClube, temporadas, clubeDoTreinador } =
+      await prepararLiga(moldeVagas);
+    await avancarAteOFim(repositorios, escalacaoDoClube, temporadas, clubeDoTreinador);
+
+    const mata = temporadas.find((t) => t.competicao.nome === "Liga Mata")!;
+    const temporadaId = mata.temporada.id;
+    const partidas = await repositorios.partidas.listarDaTemporada(temporadaId);
+    // Grupos (6 rodadas) + mata de 8 em ida e volta (6) + playoff de vagas (2) = 14 rodadas.
+    expect(mata.calendario.datasDasRodadas).toHaveLength(14);
+    const playoff = partidas.filter((p) => p.rodada > 12);
+    expect(playoff).toHaveLength(4); // 2 confrontos × ida e volta
+    expect(playoff.every((p) => p.status === "FINALIZADA")).toBe(true);
+
+    // Participantes = perdedores das quartas (ranking final posições 5–8).
+    const tabelaGrupos = await classificacaoDaTemporada(
+      repositorios.competicoes,
+      repositorios.partidas,
+      mata.competicao.id,
+      temporadaId,
+      6,
+      repositorios.participacoes,
+    );
+    const ordenacao = await ordenacaoFinalComChave(
+      repositorios,
+      mata.competicao,
+      temporadaId,
+      tabelaGrupos,
+    );
+    const perdedoresQuartas = ordenacao!.slice(4, 8);
+    expect(new Set(playoff.flatMap((p) => [p.mandanteId, p.visitanteId]))).toEqual(
+      new Set(perdedoresQuartas),
+    );
+
+    // Virada: semifinalistas (top 4 do ranking) + vencedores do playoff sobem.
+    const vencedoresPlayoff = playoff
+      .filter((p) => p.rodada === 13)
+      .map((ida) => {
+        const volta = playoff.find(
+          (p) =>
+            p.rodada === 14 &&
+            ((p.mandanteId === ida.visitanteId && p.visitanteId === ida.mandanteId) ||
+              (p.mandanteId === ida.mandanteId && p.visitanteId === ida.visitanteId)),
+        )!;
+        return vencedorAgregado(ida, volta);
+      });
+    const virada = await virarTemporada(
+      repositorios,
+      repositorios.obterBanco,
+      temporadas,
+      "2027-12-31",
+      42,
+    );
+    const alta = temporadas.find((t) => t.competicao.nome === "Liga Alta")!;
+    const promovidos = virada.movimentacoes.filter(
+      (m) => m.origemId === mata.competicao.id && m.destinoId === alta.competicao.id,
+    );
+    expect(new Set(promovidos.map((m) => m.clubeId))).toEqual(
+      new Set([...ordenacao!.slice(0, 4), ...vencedoresPlayoff]),
+    );
+    expect(promovidos).toHaveLength(6);
+  }, 180000);
 });

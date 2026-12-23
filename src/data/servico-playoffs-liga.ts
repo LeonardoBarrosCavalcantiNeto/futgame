@@ -8,13 +8,14 @@ import {
   type ConfrontoEliminatorio,
   type FaseEliminatoria,
 } from "../core/competicoes/eliminatorias";
-import { montarPlayIn } from "../core/competicoes/playoffs";
+import { montarPlayIn, montarPlayoffDeVagas } from "../core/competicoes/playoffs";
 import { vencedorDoConfronto } from "../core/copa/mata-mata";
 import type { Competicao } from "../core/modelos/competicao";
 import type { NovaPartida } from "../core/modelos/partida";
 import type { Partida } from "../core/modelos/partida";
 import { clubeIdsDaTemporada } from "./classificacao-da-temporada";
 import {
+  configuracaoDoPlayoffDeVagas,
   configuracaoDePlayoffs,
   type ConfiguracaoDePlayoffs,
   type RepositoriosDaTemporada,
@@ -105,6 +106,7 @@ export async function gerarRodadaSeguinteDosPlayoffs(
 
   const formato = config.partidasPorConfronto === 2 ? "ida-volta" : "jogo-unico";
   let fase: FaseEliminatoria = montarPrimeiraFase(participantes, formato).fase;
+  const perdedoresPorFase: number[][] = [];
   for (let indice = 0; indice < config.totalDeFases; indice++) {
     // Pernas da fase em rodadas próprias: gera a primeira perna ainda não
     // agendada; perna agendada e não finalizada segura o avanço.
@@ -132,17 +134,71 @@ export async function gerarRodadaSeguinteDosPlayoffs(
       if (daRodada.some((p) => p.status !== "FINALIZADA")) return null;
     }
 
-    if (indice >= config.totalDeFases - 1) return null;
     const rodadasDaFase = Array.from(
       { length: config.partidasPorConfronto },
       (_, perna) => rodadaBase + indice * config.partidasPorConfronto + perna + 1,
     );
-    const vencedores = fase.confrontos.map((confronto) => {
-      if (confronto.bye) return confronto.casaId;
+    const vencedores: number[] = [];
+    const perdedores: number[] = [];
+    for (const confronto of fase.confrontos) {
+      if (confronto.bye) {
+        vencedores.push(confronto.casaId);
+        continue;
+      }
       // Pernas já confirmadas finalizadas no laço acima: vencedorPelasPernas
       // (mesma decisão do ranking final) nunca devolve null aqui.
-      return vencedorPelasPernas(partidas, rodadasDaFase, confronto.casaId, confronto.foraId!)!;
-    });
+      const vencedor = vencedorPelasPernas(
+        partidas,
+        rodadasDaFase,
+        confronto.casaId,
+        confronto.foraId!,
+      )!;
+      vencedores.push(vencedor);
+      perdedores.push(vencedor === confronto.casaId ? confronto.foraId! : confronto.casaId);
+    }
+    perdedoresPorFase.push(perdedores);
+
+    if (indice >= config.totalDeFases - 1) {
+      // Final fechada: se há playoff de vagas declarado (8.8-3), gera as
+      // pernas dele logo após a final — os perdedores das quartas (antepenúltima
+      // fase), ordenados pela semente na chave, decidem as vagas restantes.
+      const vagasCfg = configuracaoDoPlayoffDeVagas(competicao, clubes.length);
+      if (!vagasCfg) return null;
+      const ordemChave = new Map(participantes.map((id, posicao) => [id, posicao]));
+      const perdedoresQuartas = [...(perdedoresPorFase[config.totalDeFases - 3] ?? [])].sort(
+        (a, b) => (ordemChave.get(a) ?? 999) - (ordemChave.get(b) ?? 999),
+      );
+      if (perdedoresQuartas.length !== vagasCfg.participantes) return null;
+      const confrontosVagas = montarPlayoffDeVagas(
+        perdedoresQuartas,
+        vagasCfg.vagas,
+        vagasCfg.formato,
+      );
+      for (let perna = 0; perna < vagasCfg.rodadas; perna++) {
+        const rodada = vagasCfg.rodadaBase + perna + 1;
+        const daRodada = partidas.filter((p) => p.rodada === rodada);
+        if (daRodada.length === 0) {
+          const data = calendario.datasDasRodadas[rodada - 1];
+          if (!data) {
+            throw new Error(
+              `Falta a data da rodada ${rodada} do playoff de vagas de ${competicao.nome} no calendário.`,
+            );
+          }
+          await repositorios.partidas.inserirCalendario(
+            temporadaId,
+            confrontosVagas.map((confronto) => ({
+              rodada,
+              data,
+              mandanteId: confronto.jogos[perna]!.casaId,
+              visitanteId: confronto.jogos[perna]!.foraId,
+            })),
+          );
+          return rodada;
+        }
+        if (daRodada.some((p) => p.status !== "FINALIZADA")) return null;
+      }
+      return null;
+    }
     const proxima = montarFaseSeguinte(vencedores, formato, indice, config.totalDeFases);
     if (!proxima) return null;
     fase = proxima;
@@ -362,4 +418,59 @@ export async function ordenacaoFinalComChave(
     ...topo,
     ...classificacaoRegular.map((linha) => linha.clubeId).filter((id) => !jaNoTopo.has(id)),
   ];
+}
+
+/**
+ * Vencedores do playoff de vagas (8.8-3): os perdedores das quartas saem do
+ * ranking final com chave logo abaixo dos semifinalistas (posição regular
+ * como desempate entre eles, mesma ordem da geração), e os confrontos são
+ * decididos pelas partidas gravadas. Vazio sem playoff declarado ou com o
+ * playoff incompleto — quem chama cai nas movimentações genéricas.
+ */
+export async function vencedoresDoPlayoffDeVagas(
+  repositorios: RepositoriosDaTemporada,
+  competicao: Competicao,
+  temporadaId: number,
+  classificacaoRegular: readonly { clubeId: number }[],
+): Promise<number[]> {
+  const clubes = await clubeIdsDaTemporada(
+    repositorios.competicoes,
+    repositorios.participacoes,
+    competicao.id,
+    temporadaId,
+  );
+  const vagasCfg = configuracaoDoPlayoffDeVagas(competicao, clubes.length);
+  const mata = configuracaoDePlayoffs(competicao, clubes.length);
+  if (!vagasCfg || !mata) return [];
+  const ordenacao = await ordenacaoFinalComChave(
+    repositorios,
+    competicao,
+    temporadaId,
+    classificacaoRegular,
+  );
+  if (!ordenacao) return [];
+  const semifinalistas = mata.participantes / 2 ** (mata.totalDeFases - 2);
+  const perdedoresQuartas = ordenacao.slice(
+    semifinalistas,
+    semifinalistas + vagasCfg.participantes,
+  );
+  if (perdedoresQuartas.length !== vagasCfg.participantes) return [];
+  const confrontos = montarPlayoffDeVagas(perdedoresQuartas, vagasCfg.vagas, vagasCfg.formato);
+  const partidas = await repositorios.partidas.listarDaTemporada(temporadaId);
+  const rodadasVagas = Array.from(
+    { length: vagasCfg.rodadas },
+    (_, perna) => vagasCfg.rodadaBase + perna + 1,
+  );
+  const vencedores: number[] = [];
+  for (const confronto of confrontos) {
+    const vencedor = vencedorPelasPernas(
+      partidas,
+      rodadasVagas,
+      confronto.casaId,
+      confronto.foraId!,
+    );
+    if (vencedor === null) return [];
+    vencedores.push(vencedor);
+  }
+  return vencedores;
 }

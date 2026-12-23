@@ -66,6 +66,8 @@ export function montarGruposParaMostrar(
  * (mesma convenção da chave da copa).
  * Com play-in (8.4-7) as primeiras `rodadasDoPlayIn` rodadas são a fase
  * "Play-in" (jogo único) e as pernas da chave contam a partir daí.
+ * Com playoff de vagas (8.8-3) as últimas `rodadasDoPlayoffDeVagas` rodadas
+ * são a fase "Playoffs de acesso", depois da final.
  * Pressupõe rodadas contíguas a partir do play-in/chave — a invariante da
  * geração progressiva, que só agenda a rodada seguinte após fechar a atual.
  */
@@ -74,15 +76,18 @@ export function montarPlayoffsParaMostrar(
   nomesDosClubes: ReadonlyMap<number, string>,
   partidasPorConfronto: number = 1,
   rodadasDoPlayIn: number = 0,
+  rodadasDoPlayoffDeVagas: number = 0,
 ): FaseParaMostrar[] {
   const nomeClube = (id: number) => nomesDosClubes.get(id) ?? `Clube ${id}`;
   const ordenadas = [...partidas].sort((a, b) => a.rodada - b.rodada || a.id - b.id);
   const rodadasOrdenadas = [...new Set(ordenadas.map((p) => p.rodada))].sort((a, b) => a - b);
   const indiceDaRodada = new Map(rodadasOrdenadas.map((rodada, indice) => [rodada, indice]));
   const pernasPorFase = Math.max(1, partidasPorConfronto);
-  const totalDeFases = Math.ceil(
-    Math.max(0, rodadasOrdenadas.length - rodadasDoPlayIn) / pernasPorFase,
+  const rodadasDaChave = Math.max(
+    0,
+    rodadasOrdenadas.length - rodadasDoPlayIn - rodadasDoPlayoffDeVagas,
   );
+  const totalDeFases = Math.ceil(rodadasDaChave / pernasPorFase);
 
   const porFase = new Map<number, Map<string, ConfrontoParaMostrar>>();
   const agregado = new Map<string, { a: number; b: number }>();
@@ -90,7 +95,11 @@ export function montarPlayoffsParaMostrar(
   for (const partida of ordenadas) {
     const ordinal = indiceDaRodada.get(partida.rodada)!;
     const indiceFase =
-      ordinal < rodadasDoPlayIn ? -1 : Math.floor((ordinal - rodadasDoPlayIn) / pernasPorFase);
+      ordinal < rodadasDoPlayIn
+        ? -1
+        : ordinal >= rodadasDoPlayIn + rodadasDaChave
+          ? totalDeFases
+          : Math.floor((ordinal - rodadasDoPlayIn) / pernasPorFase);
     const chave = [partida.mandanteId, partida.visitanteId].sort((a, b) => a - b).join("-");
     const chaveAgregado = `${indiceFase}:${chave}`;
     const porConfronto = porFase.get(indiceFase) ?? new Map<string, ConfrontoParaMostrar>();
@@ -135,6 +144,9 @@ export function montarPlayoffsParaMostrar(
     .map(([indiceFase, confrontos]) => {
       if (indiceFase === -1) {
         return { nome: "Play-in", confrontos: [...confrontos.values()] };
+      }
+      if (indiceFase >= totalDeFases) {
+        return { nome: "Playoffs de acesso", confrontos: [...confrontos.values()] };
       }
       return {
         nome: nomeDaFaseGenerica(indiceFase, totalDeFases),

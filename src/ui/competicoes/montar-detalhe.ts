@@ -8,6 +8,7 @@ import {
 import { artilhariaDaTemporada, estatisticasDosJogadores } from "../../data/estatisticas-jogadores";
 import {
   configuracaoDaSegundaFaseDeGrupos,
+  configuracaoDoPlayoffDeVagas,
   configuracaoDePlayoffs,
   type RepositoriosDaTemporada,
 } from "../../data/servico-temporada";
@@ -58,6 +59,8 @@ export async function montarDetalheLiga(
     secao === "playoffs" || secao === "grupos"
       ? configuracaoDePlayoffs(competicao, clubesDaLiga.length)
       : null;
+  const playoffVagasConfig =
+    playoffsConfig !== null ? configuracaoDoPlayoffDeVagas(competicao, clubesDaLiga.length) : null;
   const classificacao = await classificacaoDaTemporada(
     repositorios.competicoes,
     repositorios.partidas,
@@ -128,6 +131,7 @@ export async function montarDetalheLiga(
             nomesDosClubes,
             playoffsConfig?.partidasPorConfronto ?? 1,
             playoffsConfig?.rodadasDoPlayIn ?? 0,
+            playoffVagasConfig?.rodadas ?? 0,
           )
         : undefined,
     copa: competicao.tipo === "COPA" ? montarChaveDaCopa(partidas, nomesDosClubes) : undefined,

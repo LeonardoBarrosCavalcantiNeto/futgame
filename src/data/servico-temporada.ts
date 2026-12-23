@@ -578,6 +578,62 @@ export function configuracaoDaSegundaFaseDeGrupos(
   };
 }
 
+export interface ConfiguracaoDoPlayoffDeVagas {
+  etapa: EtapaDoPack;
+  /** Vagas de acesso decididas no playoff (metade dos participantes dele). */
+  vagas: number;
+  participantes: number;
+  /** Formato dos confrontos do playoff (pelas pernas da etapa). */
+  formato: "jogo-unico" | "ida-volta";
+  /** Rodadas do playoff no calendário (as pernas, uma rodada cada). */
+  rodadas: number;
+  /** Primeira rodada do playoff: logo após a final do mata-mata. */
+  rodadaBase: number;
+}
+
+/**
+ * Playoff de vagas após o mata-mata (8.8-3, Série D): etapa `playoff`
+ * declarada DEPOIS da etapa de mata-mata/playoffs — os perdedores das
+ * quartas decidem vagas de acesso (semifinalistas já sobem). Sem etapa
+ * seguinte desse tipo, null. Exige chave com semifinalistas definidos —
+ * combinação inválida é erro explícito.
+ */
+export function configuracaoDoPlayoffDeVagas(
+  competicao: Competicao,
+  quantidadeDeClubes: number,
+): ConfiguracaoDoPlayoffDeVagas | null {
+  const mata = configuracaoDePlayoffs(competicao, quantidadeDeClubes);
+  if (!mata) return null;
+  const etapas = etapasDoPack(competicao);
+  const indiceMata = etapas.findIndex((e) => e.tipo === "playoff" || e.tipo === "mata-mata");
+  const etapa = etapas[indiceMata + 1];
+  if (etapa?.tipo !== "playoff") return null;
+  if (etapa.quantidadeParticipantes < 2 || etapa.quantidadeParticipantes % 2 !== 0) {
+    throw new Error(
+      `O playoff de vagas de ${competicao.nome} precisa de número par de participantes (≥ 2).`,
+    );
+  }
+  if (![1, 2].includes(etapa.partidasPorConfronto)) {
+    throw new Error(
+      `O playoff de vagas de ${competicao.nome} precisa de 1 ou 2 partidas por confronto (recebeu ${etapa.partidasPorConfronto}).`,
+    );
+  }
+  const semifinalistas = mata.participantes / 2 ** (mata.totalDeFases - 2);
+  if (!Number.isInteger(semifinalistas) || semifinalistas < 2) {
+    throw new Error(
+      `O playoff de vagas de ${competicao.nome} exige um mata-mata com semifinalistas definidos.`,
+    );
+  }
+  return {
+    etapa,
+    vagas: etapa.quantidadeParticipantes / 2,
+    participantes: etapa.quantidadeParticipantes,
+    formato: etapa.partidasPorConfronto === 2 ? "ida-volta" : "jogo-unico",
+    rodadas: etapa.partidasPorConfronto,
+    rodadaBase: mata.rodadasRegular + mata.rodadasEliminatorias,
+  };
+}
+
 /**
  * Total de rodadas declaradas (regular + fases dos playoffs; rodadas do
  * suíço) quando a competição as declara; null nos demais formatos (aí vale a
@@ -592,7 +648,9 @@ export function totalRodadasDeclaradas(
   const segundaFase = configuracaoDaSegundaFaseDeGrupos(competicao, quantidadeDeClubes);
   if (segundaFase) return segundaFase.rodadas1 + segundaFase.rodadas2;
   const config = configuracaoDePlayoffs(competicao, quantidadeDeClubes);
-  return config ? config.rodadasRegular + config.rodadasEliminatorias : null;
+  if (!config) return null;
+  const vagas = configuracaoDoPlayoffDeVagas(competicao, quantidadeDeClubes);
+  return config.rodadasRegular + config.rodadasEliminatorias + (vagas?.rodadas ?? 0);
 }
 
 /**
@@ -666,6 +724,7 @@ function planoDeRodadas(
   // calendário e geradas progressivamente depois da fase de grupos.
   const eliminatoria = configuracaoDePlayoffs(competicao, clubes.length);
   const segundaFase = configuracaoDaSegundaFaseDeGrupos(competicao, clubes.length);
+  const playoffVagas = configuracaoDoPlayoffDeVagas(competicao, clubes.length);
   const gruposSorteados = sortearGrupos(clubes, declarados.length, seed + competicao.id);
   if (gruposSorteados.some((grupo) => grupo.length < 2)) {
     throw new Error(
@@ -678,7 +737,7 @@ function planoDeRodadas(
     gruposSorteados,
     etapaRegular,
     rodadasTotais: eliminatoria
-      ? rodadas.length + eliminatoria.rodadasEliminatorias
+      ? rodadas.length + eliminatoria.rodadasEliminatorias + (playoffVagas?.rodadas ?? 0)
       : segundaFase
         ? rodadas.length + segundaFase.rodadas2
         : rodadas.length,

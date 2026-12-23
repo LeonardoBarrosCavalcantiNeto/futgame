@@ -223,6 +223,18 @@
           "pontosVitoria": 3,
           "pontosEmpate": 1,
           "pontosDerrota": 0
+        },
+        {
+          "id": "playoff-vagas",
+          "nome": "Playoffs de acesso",
+          "tipo": "playoff",
+          "sequencia": 3,
+          "partidasPorConfronto": 2,
+          "mandoInvertido": false,
+          "quantidadeParticipantes": 4,
+          "pontosVitoria": 3,
+          "pontosEmpate": 1,
+          "pontosDerrota": 0
         }
       ]
     }
