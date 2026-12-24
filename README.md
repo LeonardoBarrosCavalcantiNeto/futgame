@@ -11,7 +11,7 @@ Marcos 0–8 concluídos (versão 0.1.0, instaladores em `target/release/bundle/
 - Partida 2D com pausa (tática e substituições na hora), moral/fadiga/lesões/suspensões e simulação rápida com a mesma seed.
 - Mercado (comprar/vender, empréstimos com opção, livres e renovação), finanças por partida, folha mensal, patrocínio e premiação por posição/título.
 - Copa genérica por configuração e copas de fase única (suíça e fase de liga).
-- Sistema de packs de dados (formato 2): manifesto, checksum, ids externos estáveis, estádios, importação validada por estágios (também via CSV do catálogo) e CLI `validar-pack`. O pack piloto **Brasil real** (A/B/C/D, 164 clubes) já roda ponta a ponta nos testes; o jogo abre por padrão com o pack de desenvolvimento (troca oficial é pendência registrada).
+- Sistema de packs de dados (formato 2): manifesto, checksum, ids externos estáveis, estádios, importação validada por estágios (também via CSV do catálogo) e CLI `validar-pack`. O pack piloto **Brasil real** (A/B/C/D, 164 clubes) é o padrão do jogo e roda ponta a ponta nos testes.
 
 O registro vivo de marcos, tarefas e decisões é o `MARCOS.md`; convenções e pegadinhas técnicas estão no `AGENTS.md`.
 
@@ -61,8 +61,8 @@ Os dados de clubes e jogadores vêm de arquivos JSON validados:
 
 Packs na pasta `src/packs`:
 
-- `pack-desenvolvimento.json` — 40 clubes fictícios (Série A/B), o padrão do app.
-- `pack-brasil.json` — piloto real A/B/C/D (164 clubes, elencos gerados), validado ponta a ponta nos testes.
+- `pack-brasil.json` — piloto real A/B/C/D (164 clubes, elencos gerados), o padrão do app, validado ponta a ponta nos testes.
+- `pack-desenvolvimento.json` — 40 clubes fictícios (Série A/B), usado em testes/fixtures.
 - `pack-minimo.json` — legado de testes (elenco completo em 2 clubes).
 
 Geradores e validação:

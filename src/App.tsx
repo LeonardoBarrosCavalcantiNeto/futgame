@@ -29,7 +29,7 @@ import { TATICA_PADRAO, type Tatica } from "./engine/tatica";
 import type { ResultadoDoAvanco } from "./data/servico-avanco";
 import type { ResultadoDaVirada } from "./data/servico-virada";
 import type { Escalacao } from "./engine/tipos-partida";
-import packDesenvolvimento from "./packs/pack-desenvolvimento.json";
+import packBrasil from "./packs/pack-brasil.json";
 import { type LigaParaMostrar, type ResumoCompeticao } from "./ui/competicoes/agrupar-resultados";
 import { CompeticoesTela } from "./ui/competicoes/CompeticoesTela";
 import { montarDetalheCopa, montarDetalheLiga } from "./ui/competicoes/montar-detalhe";
@@ -63,7 +63,7 @@ import { contratoDoJogo } from "./data/repositorios/contrato-repositorio";
 import { emprestarJogador } from "./data/servico-emprestimo";
 import { janelaDeTransferenciasAberta } from "./core/calendario/calendario-temporada";
 
-const validacao = validarPack(JSON.stringify(packDesenvolvimento));
+const validacao = validarPack(JSON.stringify(packBrasil));
 
 function App() {
   const [carreira, setCarreira] = useState<Carreira | null>(null);
