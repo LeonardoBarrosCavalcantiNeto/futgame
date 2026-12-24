@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { proximoEvento } from "./core/calendario/calendario-temporada";
 import type { Jogador } from "./core/modelos/jogador";
 import type { Partida } from "./core/modelos/partida";
@@ -30,6 +30,8 @@ import type { ResultadoDoAvanco } from "./data/servico-avanco";
 import type { ResultadoDaVirada } from "./data/servico-virada";
 import type { Escalacao } from "./engine/tipos-partida";
 import packBrasil from "./packs/pack-brasil.json";
+import packDesenvolvimento from "./packs/pack-desenvolvimento.json";
+import { analisarPack, type ResultadoAnaliseDePack } from "./data/analisar-pack";
 import { type LigaParaMostrar, type ResumoCompeticao } from "./ui/competicoes/agrupar-resultados";
 import { CompeticoesTela } from "./ui/competicoes/CompeticoesTela";
 import { montarDetalheCopa, montarDetalheLiga } from "./ui/competicoes/montar-detalhe";
@@ -64,6 +66,9 @@ import { emprestarJogador } from "./data/servico-emprestimo";
 import { janelaDeTransferenciasAberta } from "./core/calendario/calendario-temporada";
 
 const validacao = validarPack(JSON.stringify(packBrasil));
+const validacaoDesenvolvimento = validarPack(JSON.stringify(packDesenvolvimento));
+
+type OrigemPack = "brasil" | "desenvolvimento" | "arquivo";
 
 function App() {
   const [carreira, setCarreira] = useState<Carreira | null>(null);
@@ -99,6 +104,9 @@ function App() {
   const [slots, setSlots] = useState<InfoSlot[] | null>(null);
   const [criandoNovo, setCriandoNovo] = useState(false);
   const [slotNovo, setSlotNovo] = useState(1);
+  const [origemPack, setOrigemPack] = useState<OrigemPack>("brasil");
+  const [nomeArquivo, setNomeArquivo] = useState("");
+  const [analiseArquivo, setAnaliseArquivo] = useState<ResultadoAnaliseDePack | null>(null);
 
   // Histórico de vínculos do jogador em detalhe (8.6): contratos inativos, ordenados.
   useEffect(() => {
@@ -161,6 +169,12 @@ function App() {
   }
 
   const pack = validacao.pack;
+  const packEmbutido =
+    origemPack === "desenvolvimento" && validacaoDesenvolvimento.ok
+      ? validacaoDesenvolvimento.pack
+      : pack;
+  const packNovoJogo =
+    origemPack === "arquivo" ? (analiseArquivo?.ok ? analiseArquivo.pack : null) : packEmbutido;
 
   /** Recarrega os dados de tela derivados da carreira (nomes dos clubes e partida pendente). */
   async function atualizarExtras(daCarreira: Carreira) {
@@ -241,11 +255,29 @@ function App() {
     }
   }
 
+  /** Lê o arquivo .json escolhido e roda a análise por estágios (sem gravar nada). */
+  async function escolherArquivoDoPack(evento: ChangeEvent<HTMLInputElement>) {
+    const arquivo = evento.target.files?.[0];
+    evento.target.value = "";
+    if (!arquivo) return;
+    setNomeArquivo(arquivo.name);
+    setErro(null);
+    try {
+      setAnaliseArquivo(await analisarPack(await arquivo.text()));
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    }
+  }
+
   async function confirmar(nomeTreinador: string, nomeClubeEscolhido: string) {
+    if (!packNovoJogo) {
+      setErro("Escolha um pack válido antes de iniciar.");
+      return;
+    }
     setOcupado(true);
     setErro(null);
     try {
-      const nova = await iniciarCarreira(slotNovo, pack, nomeTreinador, nomeClubeEscolhido);
+      const nova = await iniciarCarreira(slotNovo, packNovoJogo, nomeTreinador, nomeClubeEscolhido);
       setCriandoNovo(false);
       await aplicarCarreira(nova);
     } catch (e) {
@@ -1050,16 +1082,88 @@ function App() {
           />
         )
       ) : criandoNovo ? (
-        <SelecaoClube
-          pack={pack}
-          ocupado={ocupado}
-          erro={erro}
-          slot={slotNovo}
-          onVoltar={() => setCriandoNovo(false)}
-          onConfirmar={(treinador, clube) => {
-            void confirmar(treinador, clube);
-          }}
-        />
+        <>
+          <section style={{ display: "grid", gap: 10, maxWidth: 760, margin: "0 auto 16px" }}>
+            <label style={{ display: "grid", gap: 6, maxWidth: 420 }}>
+              <span style={{ color: TEMA.textoSecundario, fontSize: 13 }}>Pack</span>
+              <select
+                value={origemPack}
+                disabled={ocupado}
+                onChange={(e) => setOrigemPack(e.target.value as OrigemPack)}
+                style={{
+                  padding: "10px 12px",
+                  fontSize: 16,
+                  borderRadius: 8,
+                  border: `1px solid ${TEMA.borda}`,
+                  background: TEMA.painelClaro,
+                  color: TEMA.texto,
+                }}
+              >
+                <option value="brasil">Brasil (embutido)</option>
+                <option value="desenvolvimento">Desenvolvimento (embutido)</option>
+                <option value="arquivo">Arquivo do disco (.json)…</option>
+              </select>
+            </label>
+
+            {origemPack === "arquivo" && (
+              <div style={{ display: "grid", gap: 8 }}>
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  disabled={ocupado}
+                  onChange={(e) => {
+                    void escolherArquivoDoPack(e);
+                  }}
+                />
+                {nomeArquivo && (
+                  <p style={{ margin: 0, color: TEMA.textoSecundario, fontSize: 14 }}>
+                    Arquivo: {nomeArquivo}
+                  </p>
+                )}
+                {analiseArquivo?.ok && (
+                  <p style={{ margin: 0, color: TEMA.textoSecundario, fontSize: 14 }}>
+                    {analiseArquivo.nome}
+                    {analiseArquivo.versao ? ` · v${analiseArquivo.versao}` : ""} ·{" "}
+                    {analiseArquivo.competicoes.join(", ")} · {analiseArquivo.clubes} clubes ·{" "}
+                    {analiseArquivo.jogadores} jogadores
+                  </p>
+                )}
+                {analiseArquivo && !analiseArquivo.ok && (
+                  <div>
+                    <p style={{ margin: "0 0 4px", color: TEMA.erro, fontSize: 14 }}>
+                      Pack recusado no estágio {analiseArquivo.estagio}:
+                    </p>
+                    <ul style={{ margin: 0, paddingLeft: 18, color: TEMA.erro, fontSize: 14 }}>
+                      {analiseArquivo.detalhes.map((detalhe, i) => (
+                        <li key={i}>
+                          {detalhe.arquivo}
+                          {detalhe.campo ? ` (${detalhe.campo})` : ""}: {detalhe.mensagem}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+
+          {packNovoJogo ? (
+            <SelecaoClube
+              pack={packNovoJogo}
+              ocupado={ocupado}
+              erro={erro}
+              slot={slotNovo}
+              onVoltar={() => setCriandoNovo(false)}
+              onConfirmar={(treinador, clube) => {
+                void confirmar(treinador, clube);
+              }}
+            />
+          ) : (
+            <p style={{ textAlign: "center", color: TEMA.textoSecundario }}>
+              Escolha um arquivo de pack válido para selecionar o clube.
+            </p>
+          )}
+        </>
       ) : slots === null ? (
         <p style={{ color: TEMA.textoSecundario }}>Carregando saves...</p>
       ) : (
