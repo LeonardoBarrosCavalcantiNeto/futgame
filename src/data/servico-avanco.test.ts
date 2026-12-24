@@ -200,6 +200,7 @@ describe("avancar", () => {
     };
 
     let data = DATA_INICIAL;
+    let passos = 0;
     for (;;) {
       let avanco;
       try {
@@ -207,11 +208,15 @@ describe("avancar", () => {
       } catch {
         break;
       }
+      passos += 1;
       data = avanco.data;
       if (avanco.partidaDoTreinador) {
         await jogarPartidaDoTreinador(avanco.partidaDoTreinador);
       }
     }
+    // O orçamento só vale se o ano foi de fato percorrido até o fim.
+    expect(passos).toBeGreaterThan(0);
+    expect(data).toBe("2027-12-31");
 
     // Baseline medida: 38 rodadas × (18 da Série A sem a do treinador + 20 da
     // Série B) = 1.444 leituras no ano. O teto dá folga e trava regressão

@@ -1,5 +1,5 @@
 import { Aleatorio } from "../aleatorio";
-import { quantidadeDeRodadas } from "../competicoes/eliminatorias";
+import { clubesNaSemifinal } from "../competicoes/eliminatorias";
 import { criarClube, reputacaoDoClube, type DadosClube } from "./gerar-pack";
 import type { Pack } from "./schema-pack";
 
@@ -133,8 +133,7 @@ export function validarMoldePais(molde: MoldePais): void {
       }
       if (divisao.playoffVagas !== undefined) {
         const participantesMata = classificados * grupos;
-        const semifinalistas =
-          participantesMata / 2 ** (quantidadeDeRodadas(participantesMata) - 2);
+        const semifinalistas = clubesNaSemifinal(participantesMata);
         if (
           divisao.formato !== "grupos-mata-mata" ||
           !Number.isInteger(semifinalistas) ||

@@ -11,6 +11,7 @@ import { getDb } from "./data/db";
 import { clubeRepositorio } from "./data/repositorios/clube-repositorio";
 import { jogadorRepositorio } from "./data/repositorios/jogador-repositorio";
 import {
+  anoDaData,
   avancarCarreira,
   carregarCarreira,
   escalacaoDoTreinadorNoBanco,
@@ -333,7 +334,7 @@ function App() {
         ehCopa: competicao.tipo === "COPA",
       }));
       // Copa do Brasil do ano (fora de `temporadas`, que só tem ligas).
-      const ano = Number(carreira.save.dataJogo.slice(0, 4));
+      const ano = anoDaData(carreira.save.dataJogo);
       const copa = (await repositoriosDoJogo.competicoes.listar()).find((c) => c.tipo === "COPA");
       if (copa && (await repositoriosDoJogo.temporadas.buscar(copa.id, ano))) {
         resumos.push({ nome: copa.nome, ehCopa: true });
@@ -364,7 +365,7 @@ function App() {
           nomesDosClubes,
         );
       } else {
-        const ano = Number(carreira.save.dataJogo.slice(0, 4));
+        const ano = anoDaData(carreira.save.dataJogo);
         const copa = (await repositoriosDoJogo.competicoes.listar()).find((c) => c.nome === nome);
         if (!copa) throw new Error(`Competição ${nome} não encontrada.`);
         const temporadaCopa = await repositoriosDoJogo.temporadas.buscar(copa.id, ano);
@@ -520,7 +521,7 @@ function App() {
       const atual = await valorAtualDoJogador(banco, jogadorId, carreira.save.dataJogo);
       if (!atual) throw new Error("Jogador não está disponível no mercado.");
       const salario = salarioSugerido(valor);
-      const fimContrato = `${Number(carreira.save.dataJogo.slice(0, 4)) + 2}-12-31`;
+      const fimContrato = `${anoDaData(carreira.save.dataJogo) + 2}-12-31`;
       await fecharContratacao(banco, carreira.temporadas, {
         jogadorId,
         clubeCompradorId: carreira.clubeId,
@@ -552,7 +553,7 @@ function App() {
         valor: 0,
         salario: salarioSugerido(livre.valor),
         dataInicio: carreira.save.dataJogo,
-        dataFim: `${Number(carreira.save.dataJogo.slice(0, 4)) + 2}-12-31`,
+        dataFim: `${anoDaData(carreira.save.dataJogo) + 2}-12-31`,
       });
       await abrirMercado();
     } catch (e) {
@@ -678,7 +679,7 @@ function App() {
         valor,
         salario: salarioSugerido(valor),
         dataInicio: carreira.save.dataJogo,
-        dataFim: `${Number(carreira.save.dataJogo.slice(0, 4)) + 2}-12-31`,
+        dataFim: `${anoDaData(carreira.save.dataJogo) + 2}-12-31`,
       });
       setEscalacao(null);
       setJogadorSelecionado(null);

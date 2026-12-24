@@ -7,6 +7,7 @@ import { compararDatas } from "../core/calendario/datas";
 import type { Competicao } from "../core/modelos/competicao";
 import type { Partida } from "../core/modelos/partida";
 import {
+  atualizarStatusDaTemporada,
   comCacheDeEscalacoes,
   jogarRodada,
   type EscalacaoDoClube,
@@ -24,6 +25,7 @@ import { mesesEncerradosEntre } from "../core/financas/receitas";
 import { lancarFechamentoMensalDosMesesEncerrados } from "./servico-financas";
 import { expirarContratosVencidos } from "./servico-mercado";
 import { clubeIdsDaTemporada } from "./classificacao-da-temporada";
+import { ligasParticipantesDaCopa } from "./servico-copa";
 import { jogarRodadasVencidasDaCopaDeFase } from "./servico-copa-fases";
 import { gerarRodadaSeguinteDosPlayoffs } from "./servico-playoffs-liga";
 import { gerarSegundaFaseDeGrupos } from "./servico-segunda-fase";
@@ -225,12 +227,16 @@ export async function avancar(
       continue;
     }
     if (await ehCopaGenerica(repositorios, temporadaCopa.id)) {
-      // Participantes = Série A + Série B, como na abertura (servico-copa):
-      // as demais divisões (C/D do piloto) ficam fora da Copa do Brasil —
-      // derivar de todas as ligas reconstruiria a chave errada.
+      // Participantes = Série A + Série B, pela MESMA seleção da abertura
+      // (ligasParticipantesDaCopa): as demais divisões (C/D do piloto)
+      // ficam fora da Copa do Brasil — derivar de todas as ligas
+      // reconstruiria a chave errada.
+      const idsParticipantes = new Set(
+        ligasParticipantesDaCopa(temporadas.map((t) => t.competicao)).map((c) => c.id),
+      );
       const ligasOrdenadas = [...temporadas]
-        .sort((a, b) => (a.competicao.nivel ?? 99) - (b.competicao.nivel ?? 99))
-        .slice(0, 2);
+        .filter((t) => idsParticipantes.has(t.competicao.id))
+        .sort((a, b) => (a.competicao.nivel ?? 99) - (b.competicao.nivel ?? 99));
       const clubesPorNivel: number[][] = [];
       for (const t of ligasOrdenadas) {
         clubesPorNivel.push(
@@ -329,6 +335,10 @@ export async function avancar(
       );
       await gerarRodadaSeguinteDoSuico(repositorios, competicao, temporada.id, entrada.calendario);
       await gerarSegundaFaseDeGrupos(repositorios, competicao, temporada.id, entrada.calendario);
+      // Os geradores podem ter inserido partidas AGENDADA depois que
+      // jogarRodada derivou o status — rederiva para não ficar ENCERRADA
+      // com jogos pendentes até a rodada seguinte.
+      await atualizarStatusDaTemporada(repositorios, temporada.id);
       rodadas.push({ competicao, resumos });
     }
     partidaDoTreinador =

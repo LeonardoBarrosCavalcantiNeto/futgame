@@ -42,6 +42,14 @@ function menorPotenciaDeDois(n: number): number {
   return tamanho;
 }
 
+/**
+ * Clubes que disputam as semifinais de uma chave de `participantes`
+ * (com byes, a conta é sobre a chave fechada na potência de dois acima).
+ */
+export function clubesNaSemifinal(participantes: number): number {
+  return participantes / 2 ** (quantidadeDeRodadas(participantes) - 2);
+}
+
 /** Rodadas eliminatórias necessárias para `participantes` clubes (com byes). */
 export function quantidadeDeRodadas(participantes: number): number {
   if (participantes < 2) throw new Error("Eliminatória precisa de ao menos 2 participantes.");

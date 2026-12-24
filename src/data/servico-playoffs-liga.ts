@@ -3,6 +3,7 @@ import type { CalendarioTemporada } from "../core/calendario/calendario-temporad
 import { calcularClassificacao } from "../core/competicoes/classificacao";
 import { classificacaoDoGrupo, melhoresColocadosPorPosicao } from "../core/competicoes/grupos";
 import {
+  clubesNaSemifinal,
   montarFaseSeguinte,
   montarPrimeiraFase,
   type ConfrontoEliminatorio,
@@ -164,9 +165,26 @@ export async function gerarRodadaSeguinteDosPlayoffs(
       // fase), ordenados pela semente na chave, decidem as vagas restantes.
       const vagasCfg = configuracaoDoPlayoffDeVagas(competicao, clubes.length);
       if (!vagasCfg) return null;
-      const ordemChave = new Map(participantes.map((id, posicao) => [id, posicao]));
-      const perdedoresQuartas = [...(perdedoresPorFase[config.totalDeFases - 3] ?? [])].sort(
-        (a, b) => (ordemChave.get(a) ?? 999) - (ordemChave.get(b) ?? 999),
+      // Ordem dos perdedores das quartas = tabela regular global (mesma de
+      // ordenacaoFinalComChave/vencedoresDoPlayoffDeVagas): divergir dela
+      // remontaria confrontos diferentes dos gravados na virada.
+      const posicaoRegular = new Map(
+        calcularClassificacao(
+          clubes,
+          regulares.map((p) => ({
+            casa: p.mandanteId,
+            fora: p.visitanteId,
+            golsCasa: p.golsMandante ?? 0,
+            golsFora: p.golsVisitante ?? 0,
+          })),
+        ).map((linha, posicao) => [linha.clubeId, posicao]),
+      );
+      // Quartas = terceira fase a partir do fim (semis e final depois dela).
+      const indiceDasQuartas = config.totalDeFases - 3;
+      const perdedoresQuartas = [...(perdedoresPorFase[indiceDasQuartas] ?? [])].sort(
+        (a, b) =>
+          (posicaoRegular.get(a) ?? Number.MAX_SAFE_INTEGER) -
+          (posicaoRegular.get(b) ?? Number.MAX_SAFE_INTEGER),
       );
       if (perdedoresQuartas.length !== vagasCfg.participantes) return null;
       const confrontosVagas = montarPlayoffDeVagas(
@@ -409,7 +427,9 @@ export async function ordenacaoFinalComChave(
     .reverse()
     .flatMap((perdedores) =>
       [...perdedores].sort(
-        (a, b) => (posicaoRegular.get(a) ?? 999) - (posicaoRegular.get(b) ?? 999),
+        (a, b) =>
+          (posicaoRegular.get(a) ?? Number.MAX_SAFE_INTEGER) -
+          (posicaoRegular.get(b) ?? Number.MAX_SAFE_INTEGER),
       ),
     );
   const topo = [campeao, ...perdedoresOrdenados];
@@ -449,7 +469,7 @@ export async function vencedoresDoPlayoffDeVagas(
     classificacaoRegular,
   );
   if (!ordenacao) return [];
-  const semifinalistas = mata.participantes / 2 ** (mata.totalDeFases - 2);
+  const semifinalistas = clubesNaSemifinal(mata.participantes);
   const perdedoresQuartas = ordenacao.slice(
     semifinalistas,
     semifinalistas + vagasCfg.participantes,

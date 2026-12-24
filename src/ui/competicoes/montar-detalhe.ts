@@ -61,19 +61,19 @@ export async function montarDetalheLiga(
       : null;
   const playoffVagasConfig =
     playoffsConfig !== null ? configuracaoDoPlayoffDeVagas(competicao, clubesDaLiga.length) : null;
+  const segundaFase =
+    secao === "grupos" ? configuracaoDaSegundaFaseDeGrupos(competicao, clubesDaLiga.length) : null;
   const classificacao = await classificacaoDaTemporada(
     repositorios.competicoes,
     repositorios.partidas,
     competicao.id,
     temporada.id,
-    playoffsConfig?.rodadasRegular,
+    playoffsConfig?.rodadasRegular ?? segundaFase?.rodadas1,
     repositorios.participacoes,
   );
   // Grupos persistidos na abertura (8.4), lidos do banco — nunca
   // reconstituídos por seed. Saves anteriores à abertura por formato
   // (sem grupos gravados) caem no sorteio legado como fallback.
-  const segundaFase =
-    secao === "grupos" ? configuracaoDaSegundaFaseDeGrupos(competicao, clubesDaLiga.length) : null;
   const gruposPersistidos =
     secao === "grupos"
       ? segundaFase
@@ -132,6 +132,9 @@ export async function montarDetalheLiga(
             playoffsConfig?.partidasPorConfronto ?? 1,
             playoffsConfig?.rodadasDoPlayIn ?? 0,
             playoffVagasConfig?.rodadas ?? 0,
+            playoffsConfig
+              ? playoffsConfig.rodadasEliminatorias - playoffsConfig.rodadasDoPlayIn
+              : undefined,
           )
         : undefined,
     copa: competicao.tipo === "COPA" ? montarChaveDaCopa(partidas, nomesDosClubes) : undefined,

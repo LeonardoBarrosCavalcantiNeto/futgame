@@ -159,4 +159,19 @@ describe("comCacheDeEscalacoes (8.7-1)", () => {
     expect(chamadas).toBe(2);
     expect(repetida).toBe(primeira);
   });
+
+  it("rejeição da origem não fica cacheada: a próxima chamada tenta de novo", async () => {
+    const { escalacaoDoClube } = await preparar();
+    let chamadas = 0;
+    const instavel: EscalacaoDoClube = async (clubeId) => {
+      chamadas += 1;
+      if (chamadas === 1) throw new Error("falha simulada");
+      return escalacaoDoClube(clubeId);
+    };
+    const comCache = comCacheDeEscalacoes(instavel);
+
+    await expect(comCache(1)).rejects.toThrow("falha simulada");
+    await expect(comCache(1)).resolves.toBeTruthy();
+    expect(chamadas).toBe(2);
+  });
 });

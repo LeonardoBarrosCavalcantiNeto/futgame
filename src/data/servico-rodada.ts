@@ -25,6 +25,10 @@ export function comCacheDeEscalacoes(escalacaoDoClube: EscalacaoDoClube): Escala
     if (guardada) return guardada;
     const nova = escalacaoDoClube(clubeId);
     cache.set(clubeId, nova);
+    // Rejeição não fica cacheada: a próxima chamada tenta de novo.
+    nova.catch(() => {
+      if (cache.get(clubeId) === nova) cache.delete(clubeId);
+    });
     return nova;
   };
 }

@@ -77,15 +77,28 @@ export function montarPlayoffsParaMostrar(
   partidasPorConfronto: number = 1,
   rodadasDoPlayIn: number = 0,
   rodadasDoPlayoffDeVagas: number = 0,
+  rodadasEsperadasDaChave?: number,
 ): FaseParaMostrar[] {
   const nomeClube = (id: number) => nomesDosClubes.get(id) ?? `Clube ${id}`;
   const ordenadas = [...partidas].sort((a, b) => a.rodada - b.rodada || a.id - b.id);
   const rodadasOrdenadas = [...new Set(ordenadas.map((p) => p.rodada))].sort((a, b) => a - b);
   const indiceDaRodada = new Map(rodadasOrdenadas.map((rodada, indice) => [rodada, indice]));
   const pernasPorFase = Math.max(1, partidasPorConfronto);
+  // Playoff de vagas só ocupa as rodadas ALÉM da chave esperada: antes de ele
+  // ser gerado, a final mantém o nome (a subtração cega deslocaria tudo).
+  const rodadasVagasEfetivas = Math.min(
+    rodadasDoPlayoffDeVagas,
+    Math.max(
+      0,
+      rodadasOrdenadas.length -
+        rodadasDoPlayIn -
+        (rodadasEsperadasDaChave ??
+          rodadasOrdenadas.length - rodadasDoPlayIn - rodadasDoPlayoffDeVagas),
+    ),
+  );
   const rodadasDaChave = Math.max(
     0,
-    rodadasOrdenadas.length - rodadasDoPlayIn - rodadasDoPlayoffDeVagas,
+    rodadasOrdenadas.length - rodadasDoPlayIn - rodadasVagasEfetivas,
   );
   const totalDeFases = Math.ceil(rodadasDaChave / pernasPorFase);
 

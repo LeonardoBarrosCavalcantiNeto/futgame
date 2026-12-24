@@ -185,7 +185,7 @@ const SERIE_D: readonly DadosClube[] = [
   // Grupo A13
   ["Madureira-RJ", "MAD", "#00693c", "#ffd200"],
   ["Portuguesa-RJ", "POR", "#00693c", "#e30613"],
-  ["America-RJ", "AMR", "#e30613", "#ffffff"],
+  ["América-RJ", "AMR", "#e30613", "#ffffff"],
   ["Portuguesa-SP", "LUSA", "#e30613", "#00693c"],
   ["Água Santa-SP", "AGU", "#0057a8", "#ffffff"],
   ["Pouso Alegre-MG", "POA", "#d00000", "#111111"],

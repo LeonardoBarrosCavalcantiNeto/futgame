@@ -262,8 +262,11 @@ describe("seções multi-formato (task 7.8)", () => {
       partida({ id: 3, rodada: 3, mandanteId: 5, visitanteId: 8, data: "2027-04-18" }),
       partida({ id: 4, rodada: 4, mandanteId: 6, visitanteId: 7, data: "2027-04-25" }),
     ];
-    const fases = montarPlayoffsParaMostrar(partidas, nomes, 1, 0, 2);
+    const fases = montarPlayoffsParaMostrar(partidas, nomes, 1, 0, 2, 2);
     expect(fases.map((f) => f.nome)).toEqual(["Semifinais", "Final", "Playoffs de acesso"]);
     expect(fases[2]?.confrontos).toHaveLength(2);
+    // Antes de o playoff ser gerado (só a chave, 2 rodadas), a final mantém o nome.
+    const soChave = montarPlayoffsParaMostrar(partidas.slice(0, 2), nomes, 1, 0, 2, 2);
+    expect(soChave.map((f) => f.nome)).toEqual(["Semifinais", "Final"]);
   });
 });

@@ -1,3 +1,4 @@
+import type { Competicao } from "../core/modelos/competicao";
 import type { Banco } from "./banco";
 import { clubeIdsDaTemporada } from "./classificacao-da-temporada";
 import { criarParticipacaoRepositorio } from "./repositorios/participacao-repositorio";
@@ -6,6 +7,21 @@ import { agendarPrimeiraFaseDaCopa } from "./servico-copa-generica";
 import { configuracaoDaCopaDoAno, ordemDeEntradaDaCopa } from "./servico-copa-generica-config";
 
 export const NOME_DA_COPA = "Copa do Brasil";
+
+/**
+ * Ligas que alimentam a Copa do Brasil (8.8-4): Série A (nível 1) + a
+ * primeira divisão abaixo dela (Série B) — as demais divisões ficam fora.
+ * Única fonte da regra, usada na abertura e na reconstrução da chave no
+ * avanço (divergirem já quebrou a copa com C/D no piloto).
+ */
+export function ligasParticipantesDaCopa(competicoes: readonly Competicao[]): Competicao[] {
+  const ligas = competicoes.filter((c) => c.tipo === "LIGA");
+  const serieA = ligas.find((l) => l.nivel === 1);
+  const serieB = ligas
+    .filter((l) => (l.nivel ?? 99) > 1)
+    .sort((a, b) => (a.nivel ?? 99) - (b.nivel ?? 99))[0];
+  return [serieA, serieB].filter((c): c is Competicao => c !== undefined);
+}
 
 /**
  * Materializa a etapa de mata-mata da copa e registra a participação de cada
@@ -44,9 +60,7 @@ export async function abrirCopaDoAno(
   ano: number,
   seed: number,
 ): Promise<{ competicaoId: number; temporadaId: number } | null> {
-  const ligas = (await repositorios.competicoes.listar()).filter((c) => c.tipo === "LIGA");
-  const serieA = ligas.find((l) => l.nivel === 1);
-  const serieB = ligas.find((l) => (l.nivel ?? 99) > 1);
+  const [serieA, serieB] = ligasParticipantesDaCopa(await repositorios.competicoes.listar());
   if (!serieA || !serieB) return null;
 
   // Participações da temporada do ano abrem a copa (8.2B-2); sem temporada

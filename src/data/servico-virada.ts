@@ -1,4 +1,5 @@
 import { criarCalendarioDaTemporada } from "../core/calendario/calendario-temporada";
+import { clubesNaSemifinal } from "../core/competicoes/eliminatorias";
 import { movimentacoesDasTemporadas, type MovimentacaoDeClube } from "./acesso-rebaixamento";
 import { classificacaoDaTemporada, clubeIdsDaTemporada } from "./classificacao-da-temporada";
 import type { Banco } from "./banco";
@@ -206,7 +207,7 @@ export async function virarTemporada(
       entrada.classificacao,
     );
     if (vencedores.length === 0) continue;
-    const semifinalistas = mata.participantes / 2 ** (mata.totalDeFases - 2);
+    const semifinalistas = clubesNaSemifinal(mata.participantes);
     const promovidos = [
       ...entrada.classificacaoFinal.slice(0, semifinalistas).map((linha) => linha.clubeId),
       ...vencedores,
@@ -218,7 +219,11 @@ export async function virarTemporada(
         `A virada de ${competicao.nome} precisa da divisão acima para aplicar o acesso do playoff de vagas.`,
       );
     }
-    movimentacoes = movimentacoes.filter((m) => m.origemId !== competicao.id);
+    // Preserva eventuais rebaixados genéricos (formato com descem > 0):
+    // só as promoções genéricas desta competição são substituídas.
+    movimentacoes = movimentacoes.filter(
+      (m) => m.origemId !== competicao.id || m.destinoId !== acima.competicao.id,
+    );
     for (const clubeId of promovidos) {
       movimentacoes.push({ clubeId, origemId: competicao.id, destinoId: acima.competicao.id });
     }

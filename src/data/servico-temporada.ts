@@ -4,7 +4,7 @@ import {
   montarPartidasDaTemporada,
   type CalendarioTemporada,
 } from "../core/calendario/calendario-temporada";
-import { quantidadeDeRodadas } from "../core/competicoes/eliminatorias";
+import { clubesNaSemifinal, quantidadeDeRodadas } from "../core/competicoes/eliminatorias";
 import { gerarRodadasDeGrupos, sortearGrupos } from "../core/competicoes/grupos";
 import { gerarRodadas, type Rodada } from "../core/competicoes/round-robin";
 import { parearRodadaSuica } from "../core/competicoes/suico";
@@ -618,7 +618,7 @@ export function configuracaoDoPlayoffDeVagas(
       `O playoff de vagas de ${competicao.nome} precisa de 1 ou 2 partidas por confronto (recebeu ${etapa.partidasPorConfronto}).`,
     );
   }
-  const semifinalistas = mata.participantes / 2 ** (mata.totalDeFases - 2);
+  const semifinalistas = clubesNaSemifinal(mata.participantes);
   if (!Number.isInteger(semifinalistas) || semifinalistas < 2) {
     throw new Error(
       `O playoff de vagas de ${competicao.nome} exige um mata-mata com semifinalistas definidos.`,
