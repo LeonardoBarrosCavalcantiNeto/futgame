@@ -378,7 +378,8 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
       { promovidos_diretos: 6, rebaixados_diretos: 0 },
     ]);
 
-    // Copa genérica com participações reais (8.3-4): liga + copa no mesmo ano.
+    // Copa nacional declarada no pack (9.5) com participações reais (8.3-4):
+    // liga + copa no mesmo ano — as 164 participações da copa (todas as divisões).
     const copa = await abrirCopaDoAno(repositorios, 2027, 42);
     expect(copa).not.toBeNull();
 
@@ -388,7 +389,7 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
       banco,
       "SELECT COUNT(*) AS total FROM participacoes",
     );
-    expect(totalParticipacoesComCopa).toBe(164 + 40);
+    expect(totalParticipacoesComCopa).toBe(164 + 164);
 
     const etapaDaCopa = await banco.select<
       { id: string; tipo: string; quantidade_participantes: number }[]
@@ -396,14 +397,14 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
       copa!.temporadaId,
     ]);
     expect(etapaDaCopa).toEqual([
-      { id: `mata-mata@${copa!.temporadaId}`, tipo: "mata-mata", quantidade_participantes: 40 },
+      { id: `mata-mata@${copa!.temporadaId}`, tipo: "mata-mata", quantidade_participantes: 164 },
     ]);
 
-    // Vínculo multi-competição: um clube da copa (A ou B) tem participação na liga E na copa.
+    // Vínculo multi-competição: um clube da copa tem participação na liga E na copa.
     const participacoesDaCopa = await repositorios.participacoes.listarDaTemporada(
       copa!.temporadaId,
     );
-    expect(participacoesDaCopa).toHaveLength(40);
+    expect(participacoesDaCopa).toHaveLength(164);
     const primeiroClube = participacoesDaCopa[0]!.clubeId;
     const temporadaDaLigaDoClube = await banco.select<{ temporada_id: number }[]>(
       `SELECT DISTINCT p.temporada_id FROM participacoes p

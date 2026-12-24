@@ -33,4 +33,49 @@ describe("abrirCopaDoAno (genérica)", () => {
     expect(deNovo?.temporadaId).toBe(primeira!.temporadaId);
     expect(await repositorios.partidas.listarDaTemporada(primeira!.temporadaId)).toHaveLength(32);
   });
+
+  it("copa nacional declarada no pack: só a Série B joga a preliminar e a Série A entra na chave", async () => {
+    const banco = await criarBancoDeTeste();
+    const obterBanco = async () => banco;
+    const pack = structuredClone(gerarPackDesenvolvimento(1));
+    pack.competicoes.push({
+      nome: "Copa Dev Nacional",
+      tipo: "COPA",
+      nivel: null,
+      formatoId: "copa-nacional",
+      etapas: [
+        {
+          id: "mata-mata",
+          nome: "Mata-mata",
+          tipo: "mata-mata",
+          sequencia: 1,
+          partidasPorConfronto: 1,
+          mandoInvertido: false,
+          quantidadeParticipantes: 40,
+          pontosVitoria: 3,
+          pontosEmpate: 1,
+          pontosDerrota: 0,
+        },
+      ],
+    });
+    await importarPackNoBanco(banco, pack);
+
+    const repositorios = criarRepositoriosDaTemporada(obterBanco);
+    const aberta = await abrirCopaDoAno(repositorios, 2027, 42);
+    expect(aberta).not.toBeNull();
+
+    // Entrada tardia (A, 20 clubes) + 20 da B: chave de 32 exige 12 sobreviventes
+    // da preliminar — 8 confrontos na B (16 jogam, 4 melhores da B com bye).
+    const partidas = await repositorios.partidas.listarDaTemporada(aberta!.temporadaId);
+    const reais = partidas.filter((p) => p.mandanteId !== p.visitanteId);
+    expect(reais).toHaveLength(8);
+    expect(partidas.length).toBe(12); // 8 reais + 4 marcadores de bye da preliminar
+    const quemJoga = new Set(reais.flatMap((p) => [p.mandanteId, p.visitanteId]));
+    expect(quemJoga.size).toBe(16);
+    expect([...quemJoga].every((id) => id > 20)).toBe(true); // ninguém da A na preliminar
+
+    const deNovo = await abrirCopaDoAno(repositorios, 2027, 42);
+    expect(deNovo?.temporadaId).toBe(aberta!.temporadaId);
+    expect(await repositorios.partidas.listarDaTemporada(aberta!.temporadaId)).toHaveLength(12);
+  });
 });

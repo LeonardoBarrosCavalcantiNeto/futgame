@@ -33,11 +33,12 @@ describe("piloto brasileiro ponta a ponta (8.8-4)", () => {
     const temporadaCopa = await repositorios.temporadas.buscar(copaComp.id, 2027);
     expect(temporadaCopa).not.toBeNull();
 
-    // Participações da abertura: 164 de liga + 40 da copa (A+B).
+    // Participações da abertura: 164 de liga + 164 da copa nacional declarada
+    // no pack (todas as divisões participam; a Série A entra só na chave de 32).
     const participacoesAbertura = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM participacoes",
     );
-    expect(participacoesAbertura[0]?.total).toBe(164 + 40);
+    expect(participacoesAbertura[0]?.total).toBe(164 + 164);
 
     const escalacaoDoClube: EscalacaoDoClube = async (clubeId) =>
       montarEscalacao(await jogadorRepositorio.listarPorClube(clubeId, banco), "4-3-3", clubeId);
@@ -100,6 +101,24 @@ describe("piloto brasileiro ponta a ponta (8.8-4)", () => {
       partidasCopa
         .filter((p) => p.mandanteId !== p.visitanteId)
         .every((p) => p.status === "FINALIZADA"),
+    ).toBe(true);
+    // Copa nacional (164): preliminares B/C/D (72+36+18+6) + chave de 32 da
+    // Série A em ida e volta até a final única (32+16+8+4+1) = 193 jogos reais.
+    const reaisCopa = partidasCopa.filter((p) => p.mandanteId !== p.visitanteId);
+    expect(reaisCopa).toHaveLength(193);
+    // Série A só aparece da rodada 5 (chave de 32) em diante — nunca nas preliminares.
+    const idsSerieA = new Set(
+      await repositorios.competicoes.listarIdsDosClubes(serieA.competicao.id),
+    );
+    expect(
+      reaisCopa
+        .filter((p) => idsSerieA.has(p.mandanteId) || idsSerieA.has(p.visitanteId))
+        .every((p) => p.rodada >= 5),
+    ).toBe(true);
+    expect(
+      reaisCopa.some(
+        (p) => p.rodada === 5 && (idsSerieA.has(p.mandanteId) || idsSerieA.has(p.visitanteId)),
+      ),
     ).toBe(true);
 
     const virada = await virarTemporada(

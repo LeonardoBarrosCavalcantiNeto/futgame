@@ -3,6 +3,7 @@ import type { Partida } from "../../core/modelos/partida";
 import { gerarRodadasDeGrupos, sortearGrupos } from "../../core/competicoes/grupos";
 import {
   agruparResultados,
+  montarChaveDaCopa,
   montarGruposParaMostrar,
   montarPlayoffsParaMostrar,
   secaoDaCompeticao,
@@ -268,5 +269,22 @@ describe("seções multi-formato (task 7.8)", () => {
     // Antes de o playoff ser gerado (só a chave, 2 rodadas), a final mantém o nome.
     const soChave = montarPlayoffsParaMostrar(partidas.slice(0, 2), nomes, 1, 0, 2, 2);
     expect(soChave.map((f) => f.nome)).toEqual(["Semifinais", "Final"]);
+  });
+});
+
+describe("montarChaveDaCopa (copa nacional, 9.5)", () => {
+  it("rodadas preliminares ganham o nome pela contagem real de clubes, não pela chave teórica", () => {
+    const partidas: Partida[] = [
+      partida({ id: 1, rodada: 1, mandanteId: 1, visitanteId: 2 }),
+      // Rodada 5 = chave de 32 completa (16 confrontos, 32 clubes distintos).
+      ...Array.from({ length: 16 }, (_, i) =>
+        partida({ id: 100 + i, rodada: 5, mandanteId: 100 + i * 2, visitanteId: 101 + i * 2 }),
+      ),
+      partida({ id: 200, rodada: 9, mandanteId: 1, visitanteId: 3 }),
+    ];
+
+    const fases = montarChaveDaCopa(partidas, nomes);
+
+    expect(fases.map((f) => f.nome)).toEqual(["Preliminar (2 clubes)", "Rodada de 32", "Final"]);
   });
 });

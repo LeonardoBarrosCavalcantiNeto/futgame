@@ -16,16 +16,26 @@ import {
 import { jogarFaseDaCopa, rodadaDaFase } from "./servico-copa-jogo";
 import {
   ehCopaGenerica,
+  intercalarEntradaTardia,
   jogarFaseDaCopaGenerica,
   reagendarProximaFaseDaCopa,
+  type ConfiguracaoDeCopa,
 } from "./servico-copa-generica";
-import { configuracaoDaCopaDoAno, ordemDeEntradaDaCopa } from "./servico-copa-generica-config";
+import {
+  configuracaoDaCopaDoAno,
+  configuracaoDaCopaNacional,
+  ordemDeEntradaDaCopa,
+} from "./servico-copa-generica-config";
 import { datasDaCopa } from "../core/copa/chaveamento";
 import { mesesEncerradosEntre } from "../core/financas/receitas";
 import { lancarFechamentoMensalDosMesesEncerrados } from "./servico-financas";
 import { expirarContratosVencidos } from "./servico-mercado";
 import { clubeIdsDaTemporada } from "./classificacao-da-temporada";
-import { ligasParticipantesDaCopa } from "./servico-copa";
+import {
+  FORMATO_COPA_NACIONAL,
+  ligasDaCopaNacional,
+  ligasParticipantesDaCopa,
+} from "./servico-copa";
 import { jogarRodadasVencidasDaCopaDeFase } from "./servico-copa-fases";
 import { gerarRodadaSeguinteDosPlayoffs } from "./servico-playoffs-liga";
 import { gerarSegundaFaseDeGrupos } from "./servico-segunda-fase";
@@ -227,29 +237,69 @@ export async function avancar(
       continue;
     }
     if (await ehCopaGenerica(repositorios, temporadaCopa.id)) {
-      // Participantes = Série A + Série B, pela MESMA seleção da abertura
-      // (ligasParticipantesDaCopa): as demais divisões (C/D do piloto)
-      // ficam fora da Copa do Brasil — derivar de todas as ligas
-      // reconstruiria a chave errada.
-      const idsParticipantes = new Set(
-        ligasParticipantesDaCopa(temporadas.map((t) => t.competicao)).map((c) => c.id),
-      );
-      const ligasOrdenadas = [...temporadas]
-        .filter((t) => idsParticipantes.has(t.competicao.id))
-        .sort((a, b) => (a.competicao.nivel ?? 99) - (b.competicao.nivel ?? 99));
-      const clubesPorNivel: number[][] = [];
-      for (const t of ligasOrdenadas) {
-        clubesPorNivel.push(
-          await clubeIdsDaTemporada(
-            repositorios.competicoes,
-            repositorios.participacoes,
-            t.competicao.id,
-            t.temporada.id,
+      let participantesOrdenados: number[];
+      let config: ConfiguracaoDeCopa;
+      if (copa.formatoId === FORMATO_COPA_NACIONAL) {
+        // Copa nacional declarada (9.5): TODAS as ligas do país entram, pela
+        // MESMA seleção da abertura — a primeira divisão é a entrada tardia
+        // (só na chave) e as demais dividem o pool das preliminares.
+        const idsLigas = new Set(
+          ligasDaCopaNacional(
+            temporadas.map((t) => t.competicao),
+            copa,
+          ).map((c) => c.id),
+        );
+        const ligasOrdenadas = [...temporadas]
+          .filter((t) => idsLigas.has(t.competicao.id))
+          .sort((a, b) => (a.competicao.nivel ?? 99) - (b.competicao.nivel ?? 99));
+        const clubesPorNivel: number[][] = [];
+        for (const t of ligasOrdenadas) {
+          clubesPorNivel.push(
+            await clubeIdsDaTemporada(
+              repositorios.competicoes,
+              repositorios.participacoes,
+              t.competicao.id,
+              t.temporada.id,
+            ),
+          );
+        }
+        const nivelMinimo = ligasOrdenadas[0]?.competicao.nivel ?? 99;
+        const entrada = clubesPorNivel
+          .filter((_, i) => (ligasOrdenadas[i]!.competicao.nivel ?? 99) === nivelMinimo)
+          .flat();
+        const inferiores = ordemDeEntradaDaCopa(
+          clubesPorNivel.filter(
+            (_, i) => (ligasOrdenadas[i]!.competicao.nivel ?? 99) !== nivelMinimo,
           ),
         );
+        config = configuracaoDaCopaNacional(ano, entrada, inferiores);
+        participantesOrdenados =
+          inferiores.length > config.entradaTardia!.sobreviventesNecessarios
+            ? inferiores
+            : intercalarEntradaTardia(entrada, inferiores);
+      } else {
+        // Legado genérico: participantes = Série A + Série B, pela MESMA
+        // seleção da abertura (ligasParticipantesDaCopa).
+        const idsParticipantes = new Set(
+          ligasParticipantesDaCopa(temporadas.map((t) => t.competicao)).map((c) => c.id),
+        );
+        const ligasOrdenadas = [...temporadas]
+          .filter((t) => idsParticipantes.has(t.competicao.id))
+          .sort((a, b) => (a.competicao.nivel ?? 99) - (b.competicao.nivel ?? 99));
+        const clubesPorNivel: number[][] = [];
+        for (const t of ligasOrdenadas) {
+          clubesPorNivel.push(
+            await clubeIdsDaTemporada(
+              repositorios.competicoes,
+              repositorios.participacoes,
+              t.competicao.id,
+              t.temporada.id,
+            ),
+          );
+        }
+        participantesOrdenados = ordemDeEntradaDaCopa(clubesPorNivel);
+        config = configuracaoDaCopaDoAno(ano, participantesOrdenados.length);
       }
-      const participantesOrdenados = ordemDeEntradaDaCopa(clubesPorNivel);
-      const config = configuracaoDaCopaDoAno(ano, participantesOrdenados.length);
       // Destravamento: fase anterior fechada sem a seguinte agendada (a
       // cascata de uma chamada anterior parou na pendência do treinador).
       await reagendarProximaFaseDaCopa(repositorios, temporadaCopa.id, config);

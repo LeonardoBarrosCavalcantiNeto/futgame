@@ -10,7 +10,7 @@ Marcos 0–8 concluídos (versão 0.1.0, instaladores em `target/release/bundle/
 - Ligas completas com acesso/rebaixamento e virada de temporada; formatos por configuração declarada no pack: turno/returno, turno único, fase de grupos, grupos+mata-mata, playoffs (com play-in, ida e volta), suíço e segunda fase de grupos — todos genéricos, sem lógica por campeonato no código.
 - Partida 2D com pausa (tática e substituições na hora), moral/fadiga/lesões/suspensões e simulação rápida com a mesma seed.
 - Mercado (comprar/vender, empréstimos com opção, livres e renovação), finanças por partida, folha mensal, patrocínio e premiação por posição/título.
-- Copa genérica por configuração e copas de fase única (suíça e fase de liga).
+- Copa genérica por configuração, copas de fase única (suíça e fase de liga) e copa nacional declarada no pack (todas as divisões; a 1ª divisão entra só na chave).
 - Sistema de packs de dados (formato 2): manifesto, checksum, ids externos estáveis, estádios, importação validada por estágios (também via CSV do catálogo) e CLI `validar-pack`. O pack piloto **Brasil real** (A/B/C/D, 164 clubes) é o padrão do jogo e roda ponta a ponta nos testes.
 
 O registro vivo de marcos, tarefas e decisões é o `MARCOS.md`; convenções e pegadinhas técnicas estão no `AGENTS.md`.

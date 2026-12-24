@@ -309,15 +309,27 @@ export function montarChaveDaCopa(
   }
 
   const totalDeFases = Math.max(0, ...porFase.keys());
+  const clubesPorRodada = new Map<number, Set<number>>();
+  for (const partida of partidas) {
+    const clubes = clubesPorRodada.get(partida.rodada) ?? new Set<number>();
+    clubes.add(partida.mandanteId).add(partida.visitanteId);
+    clubesPorRodada.set(partida.rodada, clubes);
+  }
   return [...porFase.entries()]
     .sort(([a], [b]) => a - b)
-    .map(([rodada, confrontos]) => ({
-      nome:
-        totalDeFases > 5
-          ? nomeDaFaseGenerica(rodada - 1, totalDeFases)
-          : (NOMES_DAS_FASES[rodada] ?? nomeDaFaseGenerica(rodada - 1, totalDeFases)),
-      confrontos: [...confrontos.values()],
-    }));
+    .map(([rodada, confrontos]) => {
+      // Rodada com menos clubes que a chave teórica (2^restantes) é preliminar
+      // (copa nacional: inferiores antes da chave; genérica: byes da abertura).
+      const restantes = totalDeFases - rodada + 1;
+      const clubesNaRodada = clubesPorRodada.get(rodada)?.size ?? 0;
+      const nome =
+        totalDeFases > 5 && clubesNaRodada < 2 ** restantes
+          ? `Preliminar (${clubesNaRodada} clubes)`
+          : totalDeFases > 5
+            ? nomeDaFaseGenerica(rodada - 1, totalDeFases)
+            : (NOMES_DAS_FASES[rodada] ?? nomeDaFaseGenerica(rodada - 1, totalDeFases));
+      return { nome, confrontos: [...confrontos.values()] };
+    });
 }
 
 export function agruparResultados(

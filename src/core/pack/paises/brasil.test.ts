@@ -12,6 +12,7 @@ describe("molde Brasil", () => {
       ["Série B", 2],
       ["Série C", 3],
       ["Série D", 4],
+      ["Copa do Brasil", null],
     ]);
     expect(pack.clubes).toHaveLength(164);
     expect(pack.clubes.some((c) => c.nome === "Flamengo" && c.competicao === "Série A")).toBe(true);

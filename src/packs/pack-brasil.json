@@ -237,6 +237,29 @@
           "pontosDerrota": 0
         }
       ]
+    },
+    {
+      "nome": "Copa do Brasil",
+      "tipo": "COPA",
+      "nivel": null,
+      "id": "brasil-copa",
+      "formatoId": "copa-nacional",
+      "paisId": "brasil",
+      "confederacaoId": "conmebol",
+      "etapas": [
+        {
+          "id": "mata-mata",
+          "nome": "Mata-mata",
+          "tipo": "mata-mata",
+          "sequencia": 1,
+          "partidasPorConfronto": 1,
+          "mandoInvertido": false,
+          "quantidadeParticipantes": 164,
+          "pontosVitoria": 3,
+          "pontosEmpate": 1,
+          "pontosDerrota": 0
+        }
+      ]
     }
   ],
   "clubes": [

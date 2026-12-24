@@ -262,4 +262,7 @@ export const MOLDE_BRASIL: MoldePais = {
     },
   ],
   clubesPorDivisao: [SERIE_A, SERIE_B, SERIE_C, SERIE_D],
+  // Copa do Brasil declarada no pack (9.5): 164 clubes, divisões inferiores
+  // nas preliminares e a Série A só na chave de 32 (entrada tardia).
+  copaNacional: { nome: "Copa do Brasil" },
 };

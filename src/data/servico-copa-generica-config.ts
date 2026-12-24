@@ -41,6 +41,18 @@ export function configuracaoDaCopaDoAno(
   totalParticipantes: number,
 ): ConfiguracaoDeCopa {
   const totalDeFases = quantidadeDeRodadas(totalParticipantes);
+  return {
+    // Preliminar/de entrada em jogo único; rodadas seguintes ida e volta; final única.
+    formatosPorFase: Array.from({ length: totalDeFases }, (_, indice) =>
+      indice === 0 || indice === totalDeFases - 1 ? "jogo-unico" : "ida-volta",
+    ) as ConfiguracaoDeCopa["formatosPorFase"],
+    campoNeutroNaFinal: true,
+    datasPorFase: datasPorFaseParaTotal(ano, totalDeFases),
+  };
+}
+
+/** Datas por fase ancoradas nas datas reais da copa, contadas do fim da chave. */
+function datasPorFaseParaTotal(ano: number, totalDeFases: number): string[][] {
   const datas = datasDaCopa(ano);
 
   // Âncoras reais por distância até a final (0 = final, 1 = semis, ...).
@@ -70,12 +82,62 @@ export function configuracaoDaCopaDoAno(
       datasPorFase[fase] = datasPorFase[fase - 1]!.map((data) => adicionarDias(data, 7));
     }
   }
+  return datasPorFase;
+}
+
+/**
+ * Configuração da copa nacional declarada no pack (9.5): regra única de
+ * entrada tardia — a primeira divisão só entra na chave principal (menor
+ * potência de dois estritamente maior que a entrada: 20 clubes → chave de
+ * 32); todas as divisões abaixo jogam preliminares em jogo único com byes
+ * por mérito até restarem os sobreviventes que fecham a chave. Chave ida e
+ * volta, final única em campo neutro (datas reais ancoradas do fim).
+ */
+export function configuracaoDaCopaNacional(
+  ano: number,
+  clubesDaEntrada: readonly number[],
+  clubesInferiores: readonly number[],
+): ConfiguracaoDeCopa {
+  if (clubesDaEntrada.length < 2) {
+    throw new Error("A copa nacional precisa de ao menos 2 clubes na primeira divisão.");
+  }
+  let tamanhoDaChave = 1;
+  while (tamanhoDaChave <= clubesDaEntrada.length) tamanhoDaChave *= 2;
+  const sobreviventesNecessarios = tamanhoDaChave - clubesDaEntrada.length;
+  if (clubesInferiores.length > 0 && clubesInferiores.length < sobreviventesNecessarios) {
+    throw new Error(
+      `As divisões inferiores não produzem sobreviventes suficientes para a chave de ${tamanhoDaChave}: ` +
+        `precisam de ao menos ${sobreviventesNecessarios}, há ${clubesInferiores.length}.`,
+    );
+  }
+
+  const confrontosPreliminares: number[] = [];
+  let noPool = clubesInferiores.length;
+  while (noPool > sobreviventesNecessarios) {
+    const confrontos = Math.min(Math.floor(noPool / 2), noPool - sobreviventesNecessarios);
+    confrontosPreliminares.push(confrontos);
+    noPool -= confrontos;
+  }
+
+  const rodadasPrincipais = Math.log2(tamanhoDaChave);
+  const totalDeFases = confrontosPreliminares.length + rodadasPrincipais;
   return {
-    // Preliminar/de entrada em jogo único; rodadas seguintes ida e volta; final única.
-    formatosPorFase: Array.from({ length: totalDeFases }, (_, indice) =>
-      indice === 0 || indice === totalDeFases - 1 ? "jogo-unico" : "ida-volta",
-    ) as ConfiguracaoDeCopa["formatosPorFase"],
+    formatosPorFase: [
+      ...Array.from({ length: confrontosPreliminares.length }, () => "jogo-unico" as const),
+      ...(rodadasPrincipais === 1
+        ? (["jogo-unico"] as const)
+        : [
+            ...Array.from({ length: rodadasPrincipais - 1 }, () => "ida-volta" as const),
+            "jogo-unico" as const,
+          ]),
+    ],
     campoNeutroNaFinal: true,
-    datasPorFase,
+    datasPorFase: datasPorFaseParaTotal(ano, totalDeFases),
+    entradaTardia: {
+      fase: confrontosPreliminares.length,
+      clubes: [...clubesDaEntrada],
+      confrontosPreliminares,
+      sobreviventesNecessarios,
+    },
   };
 }

@@ -63,6 +63,11 @@ export interface MoldePais {
   divisoes: readonly MoldeDivisao[];
   /** Clubes reais por divisão, na mesma ordem das divisões. */
   clubesPorDivisao: readonly (readonly DadosClube[])[];
+  /**
+   * Copa nacional do país (9.5): competição COPA declarada no pack com todos
+   * os clubes das divisões; a 1ª divisão entra só na chave (entrada tardia).
+   */
+  copaNacional?: { nome: string };
 }
 
 function erro(mensagem: string): never {
@@ -77,6 +82,10 @@ export function validarMoldePais(molde: MoldePais): void {
   }
 
   const nomes = new Set<string>();
+  const copaNacional = molde.copaNacional;
+  if (copaNacional && molde.divisoes.some((d) => d.nome === copaNacional.nome)) {
+    erro(`a copa nacional "${copaNacional.nome}" colide com o nome de uma divisão.`);
+  }
   molde.divisoes.forEach((divisao, indice) => {
     const rotulo = `divisão "${divisao.nome}"`;
     if (nomes.has(divisao.nome)) erro(`divisão repetida: "${divisao.nome}".`);
@@ -263,138 +272,172 @@ export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
           ],
         }
       : {}),
-    competicoes: molde.divisoes.map((divisao, indice) => ({
-      nome: divisao.nome,
-      tipo: "LIGA" as const,
-      nivel: indice + 1,
-      id: `${molde.id}-div${indice + 1}`,
-      formatoId: nomeFormatoDaDivisao(divisao),
-      paisId: molde.pais?.id ?? null,
-      confederacaoId: molde.confederacao?.id ?? null,
-      sobem: divisao.sobem,
-      descem: divisao.descem,
-      etapas: [
-        {
-          id: "regular",
-          nome: "Fase regular",
-          tipo:
-            divisao.formato === "grupos-mata-mata" ||
+    competicoes: [
+      ...molde.divisoes.map((divisao, indice) => ({
+        nome: divisao.nome,
+        tipo: "LIGA" as const,
+        nivel: indice + 1,
+        id: `${molde.id}-div${indice + 1}`,
+        formatoId: nomeFormatoDaDivisao(divisao),
+        paisId: molde.pais?.id ?? null,
+        confederacaoId: molde.confederacao?.id ?? null,
+        sobem: divisao.sobem,
+        descem: divisao.descem,
+        etapas: [
+          {
+            id: "regular",
+            nome: "Fase regular",
+            tipo:
+              divisao.formato === "grupos-mata-mata" ||
+              divisao.formato === "grupos" ||
+              divisao.formato === "grupos-duas-fases"
+                ? ("grupo" as const)
+                : divisao.formato === "suico"
+                  ? ("suico" as const)
+                  : ("liga" as const),
+            sequencia: 1,
+            partidasPorConfronto: (divisao.formato === "turno-unico" || divisao.formato === "suico"
+              ? 1
+              : 2) as 1 | 2,
+            mandoInvertido: divisao.formato !== "turno-unico" && divisao.formato !== "suico",
+            ...(divisao.formato === "suico" ? { rodadas: divisao.rodadasSuicas ?? 0 } : {}),
+            quantidadeParticipantes: divisao.clubes,
+            pontosVitoria: 3,
+            pontosEmpate: 1,
+            pontosDerrota: 0,
+            // Grupos declarados (8.4): a abertura sorteia os clubes nestes grupos
+            // e persiste a atribuição nas participações — nunca round-robin global.
+            ...(divisao.formato === "grupos-mata-mata" ||
             divisao.formato === "grupos" ||
             divisao.formato === "grupos-duas-fases"
-              ? ("grupo" as const)
-              : divisao.formato === "suico"
-                ? ("suico" as const)
-                : ("liga" as const),
-          sequencia: 1,
-          partidasPorConfronto: (divisao.formato === "turno-unico" || divisao.formato === "suico"
-            ? 1
-            : 2) as 1 | 2,
-          mandoInvertido: divisao.formato !== "turno-unico" && divisao.formato !== "suico",
-          ...(divisao.formato === "suico" ? { rodadas: divisao.rodadasSuicas ?? 0 } : {}),
-          quantidadeParticipantes: divisao.clubes,
-          pontosVitoria: 3,
-          pontosEmpate: 1,
-          pontosDerrota: 0,
-          // Grupos declarados (8.4): a abertura sorteia os clubes nestes grupos
-          // e persiste a atribuição nas participações — nunca round-robin global.
-          ...(divisao.formato === "grupos-mata-mata" ||
-          divisao.formato === "grupos" ||
-          divisao.formato === "grupos-duas-fases"
-            ? {
-                grupos: Array.from({ length: divisao.grupos ?? 0 }, (_, i) => ({
-                  id: i < 26 ? String.fromCharCode(97 + i) : `grupo-${i + 1}`,
-                  nome: i < 26 ? `Grupo ${String.fromCharCode(65 + i)}` : `Grupo ${i + 1}`,
-                })),
-              }
-            : {}),
-        },
-        // Segunda fase de grupos (8.8-2): os classificados de cada grupo da
-        // primeira fase formam um grupo novo (ids seguintes aos da primeira)
-        // — quadrangulares da Série C. Gerada progressivamente no avanço.
-        ...(divisao.formato === "grupos-duas-fases"
-          ? [
-              {
-                id: "segunda-fase",
-                nome: "Segunda fase",
-                tipo: "grupo" as const,
-                sequencia: 2,
-                partidasPorConfronto: 2 as const,
-                mandoInvertido: true,
-                quantidadeParticipantes:
-                  (divisao.classificadosPorGrupo ?? 0) * (divisao.grupos ?? 0),
-                pontosVitoria: 3,
-                pontosEmpate: 1,
-                pontosDerrota: 0,
-                grupos: Array.from({ length: divisao.grupos ?? 0 }, (_, i) => {
-                  const letra = String.fromCharCode(97 + (divisao.grupos ?? 0) + i);
-                  return { id: letra, nome: `Grupo ${letra.toUpperCase()}` };
-                }),
-              },
-            ]
-          : []),
-        // Mata-mata pós-grupos (8.4-3): classificadosPorGrupo × grupos;
-        // uniforme pela etapa — jogo único ou ida e volta conforme o molde.
-        ...(divisao.formato === "grupos-mata-mata"
-          ? [
-              {
-                id: "mata-mata",
-                nome: "Mata-mata",
-                tipo: "mata-mata" as const,
-                sequencia: 2,
-                partidasPorConfronto: (divisao.mataMataIdaVolta ? 2 : 1) as 1 | 2,
-                mandoInvertido: false,
-                quantidadeParticipantes:
-                  (divisao.classificadosPorGrupo ?? 0) * (divisao.grupos ?? 0),
-                pontosVitoria: 3,
-                pontosEmpate: 1,
-                pontosDerrota: 0,
-              },
-            ]
-          : []),
-        // Playoff de vagas pós-mata-mata (8.8-3, Série D): os perdedores das
-        // quartas decidem vagas de acesso em ida e volta (1º×4º, 2º×3º na
-        // ordem interna) — `montarPlayoffDeVagas` do core, pareamento
-        // melhor×pior sobre a ordem dos perdedores das quartas.
-        ...(divisao.formato === "grupos-mata-mata" && divisao.playoffVagas
-          ? [
-              {
-                id: "playoff-vagas",
-                nome: "Playoffs de acesso",
-                tipo: "playoff" as const,
-                sequencia: 3,
-                partidasPorConfronto: 2 as const,
-                mandoInvertido: false,
-                quantidadeParticipantes: divisao.playoffVagas * 2,
-                pontosVitoria: 3,
-                pontosEmpate: 1,
-                pontosDerrota: 0,
-              },
-            ]
-          : []),
-        // Playoffs (8.4-2): etapa eliminatória declarada após a fase regular.
-        // Uniforme pela etapa (8.4-5): jogo único ou ida e volta em TODAS as
-        // fases, conforme o molde.
-        ...(divisao.formato === "playoffs"
-          ? [
-              {
-                id: "playoffs",
-                nome: "Playoffs",
-                tipo: "playoff" as const,
-                sequencia: 2,
-                partidasPorConfronto: (divisao.playoffsIdaVolta ? 2 : 1) as 1 | 2,
-                mandoInvertido: false,
-                quantidadeParticipantes: divisao.classificadosPlayoffs ?? 0,
-                ...(divisao.playoffsDiretos !== undefined
-                  ? { diretos: divisao.playoffsDiretos }
-                  : {}),
-                pontosVitoria: 3,
-                pontosEmpate: 1,
-                pontosDerrota: 0,
-              },
-            ]
-          : []),
-      ],
-    })),
+              ? {
+                  grupos: Array.from({ length: divisao.grupos ?? 0 }, (_, i) => ({
+                    id: i < 26 ? String.fromCharCode(97 + i) : `grupo-${i + 1}`,
+                    nome: i < 26 ? `Grupo ${String.fromCharCode(65 + i)}` : `Grupo ${i + 1}`,
+                  })),
+                }
+              : {}),
+          },
+          // Segunda fase de grupos (8.8-2): os classificados de cada grupo da
+          // primeira fase formam um grupo novo (ids seguintes aos da primeira)
+          // — quadrangulares da Série C. Gerada progressivamente no avanço.
+          ...(divisao.formato === "grupos-duas-fases"
+            ? [
+                {
+                  id: "segunda-fase",
+                  nome: "Segunda fase",
+                  tipo: "grupo" as const,
+                  sequencia: 2,
+                  partidasPorConfronto: 2 as const,
+                  mandoInvertido: true,
+                  quantidadeParticipantes:
+                    (divisao.classificadosPorGrupo ?? 0) * (divisao.grupos ?? 0),
+                  pontosVitoria: 3,
+                  pontosEmpate: 1,
+                  pontosDerrota: 0,
+                  grupos: Array.from({ length: divisao.grupos ?? 0 }, (_, i) => {
+                    const letra = String.fromCharCode(97 + (divisao.grupos ?? 0) + i);
+                    return { id: letra, nome: `Grupo ${letra.toUpperCase()}` };
+                  }),
+                },
+              ]
+            : []),
+          // Mata-mata pós-grupos (8.4-3): classificadosPorGrupo × grupos;
+          // uniforme pela etapa — jogo único ou ida e volta conforme o molde.
+          ...(divisao.formato === "grupos-mata-mata"
+            ? [
+                {
+                  id: "mata-mata",
+                  nome: "Mata-mata",
+                  tipo: "mata-mata" as const,
+                  sequencia: 2,
+                  partidasPorConfronto: (divisao.mataMataIdaVolta ? 2 : 1) as 1 | 2,
+                  mandoInvertido: false,
+                  quantidadeParticipantes:
+                    (divisao.classificadosPorGrupo ?? 0) * (divisao.grupos ?? 0),
+                  pontosVitoria: 3,
+                  pontosEmpate: 1,
+                  pontosDerrota: 0,
+                },
+              ]
+            : []),
+          // Playoff de vagas pós-mata-mata (8.8-3, Série D): os perdedores das
+          // quartas decidem vagas de acesso em ida e volta (1º×4º, 2º×3º na
+          // ordem interna) — `montarPlayoffDeVagas` do core, pareamento
+          // melhor×pior sobre a ordem dos perdedores das quartas.
+          ...(divisao.formato === "grupos-mata-mata" && divisao.playoffVagas
+            ? [
+                {
+                  id: "playoff-vagas",
+                  nome: "Playoffs de acesso",
+                  tipo: "playoff" as const,
+                  sequencia: 3,
+                  partidasPorConfronto: 2 as const,
+                  mandoInvertido: false,
+                  quantidadeParticipantes: divisao.playoffVagas * 2,
+                  pontosVitoria: 3,
+                  pontosEmpate: 1,
+                  pontosDerrota: 0,
+                },
+              ]
+            : []),
+          // Playoffs (8.4-2): etapa eliminatória declarada após a fase regular.
+          // Uniforme pela etapa (8.4-5): jogo único ou ida e volta em TODAS as
+          // fases, conforme o molde.
+          ...(divisao.formato === "playoffs"
+            ? [
+                {
+                  id: "playoffs",
+                  nome: "Playoffs",
+                  tipo: "playoff" as const,
+                  sequencia: 2,
+                  partidasPorConfronto: (divisao.playoffsIdaVolta ? 2 : 1) as 1 | 2,
+                  mandoInvertido: false,
+                  quantidadeParticipantes: divisao.classificadosPlayoffs ?? 0,
+                  ...(divisao.playoffsDiretos !== undefined
+                    ? { diretos: divisao.playoffsDiretos }
+                    : {}),
+                  pontosVitoria: 3,
+                  pontosEmpate: 1,
+                  pontosDerrota: 0,
+                },
+              ]
+            : []),
+        ],
+      })),
+      // Copa nacional declarada (9.5): entra depois das ligas, com todos os
+      // clubes do país; o motor aplica a entrada tardia da 1ª divisão.
+      ...(molde.copaNacional
+        ? [
+            {
+              nome: molde.copaNacional.nome,
+              tipo: "COPA" as const,
+              nivel: null,
+              id: `${molde.id}-copa`,
+              formatoId: "copa-nacional",
+              paisId: molde.pais?.id ?? null,
+              confederacaoId: molde.confederacao?.id ?? null,
+              etapas: [
+                {
+                  id: "mata-mata",
+                  nome: "Mata-mata",
+                  tipo: "mata-mata" as const,
+                  sequencia: 1,
+                  partidasPorConfronto: 1 as const,
+                  mandoInvertido: false,
+                  quantidadeParticipantes: molde.divisoes.reduce(
+                    (soma, divisao) => soma + divisao.clubes,
+                    0,
+                  ),
+                  pontosVitoria: 3,
+                  pontosEmpate: 1,
+                  pontosDerrota: 0,
+                },
+              ],
+            },
+          ]
+        : []),
+    ],
     clubes,
   };
 }
