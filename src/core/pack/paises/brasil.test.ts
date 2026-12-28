@@ -24,6 +24,27 @@ describe("molde Brasil", () => {
     expect(new Set(pack.clubes.map((c) => c.nome)).size).toBe(pack.clubes.length);
   });
 
+  it("declara grupos fixos na C (a/b) e na D (a..p), nada nas séries de pontos corridos (9.6)", () => {
+    const pack = gerarPackDePais(MOLDE_BRASIL, 1);
+    const clubesDaDivisao = (nome: string) => pack.clubes.filter((c) => c.competicao === nome);
+
+    const d = clubesDaDivisao("Série D");
+    expect(d.every((c) => c.grupo !== undefined)).toBe(true);
+    const contagemD = new Map<string, number>();
+    for (const c of d) contagemD.set(c.grupo!, (contagemD.get(c.grupo!) ?? 0) + 1);
+    expect(contagemD.size).toBe(16);
+    expect([...contagemD.values()]).toEqual(Array.from({ length: 16 }, () => 6));
+    expect(contagemD.get("a")).toBe(6);
+    expect(contagemD.get("p")).toBe(6);
+
+    const c = clubesDaDivisao("Série C");
+    expect(new Set(c.map((x) => x.grupo))).toEqual(new Set(["a", "b"]));
+    expect(c.filter((x) => x.grupo === "a")).toHaveLength(14);
+
+    expect(clubesDaDivisao("Série A").every((x) => x.grupo === undefined)).toBe(true);
+    expect(clubesDaDivisao("Série B").every((x) => x.grupo === undefined)).toBe(true);
+  });
+
   it("registra o formato real de cada divisão", () => {
     const [a, b, c, d] = MOLDE_BRASIL.divisoes;
     expect(a && rodadasDaFaseRegular(a)).toBe(38);

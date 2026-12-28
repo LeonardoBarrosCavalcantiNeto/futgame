@@ -135,6 +135,9 @@ const clubeSchema = z.strictObject({
   paisId: z.string().min(1).optional(),
   cidade: z.string().min(1).optional(),
   estadio: estadioSchema.optional(),
+  // Grupo fixo na etapa regular da sua competição (9.6): opcional — sem
+  // declaração, a abertura sorteia. Tudo-ou-nada por competição (validado abaixo).
+  grupo: z.string().min(1).optional(),
   jogadores: z.array(jogadorSchema),
 });
 
@@ -178,7 +181,57 @@ export const packSchema = z
       }
     });
 
-    // Códigos externos são únicos por entidade dentro do pack (contrato 8.1a §4).
+    // Grupos fixos (9.6): tudo-ou-nada por competição e o grupo precisa
+    // existir na primeira etapa com grupos — sem declaração, a abertura sorteia.
+    const etapaComGruposPorCompeticao = new Map<string, Set<string>>();
+    for (const competicao of pack.competicoes) {
+      const etapaComGrupos = [...(competicao.etapas ?? [])]
+        .sort((a, b) => a.sequencia - b.sequencia)
+        .find((etapa) => etapa.grupos !== undefined);
+      etapaComGruposPorCompeticao.set(
+        competicao.nome,
+        new Set(etapaComGrupos?.grupos?.map((g) => g.id) ?? []),
+      );
+    }
+    const clubesPorCompeticao = new Map<string | undefined, number[]>();
+    pack.clubes.forEach((clube, i) => {
+      const indices = clubesPorCompeticao.get(clube.competicao) ?? [];
+      indices.push(i);
+      clubesPorCompeticao.set(clube.competicao, indices);
+    });
+    for (const [competicao, indices] of clubesPorCompeticao) {
+      const idsValidos =
+        competicao !== undefined ? etapaComGruposPorCompeticao.get(competicao) : undefined;
+      const comGrupo = indices.filter((i) => pack.clubes[i]!.grupo !== undefined);
+      const semGrupo = indices.filter((i) => pack.clubes[i]!.grupo === undefined);
+      if (comGrupo.length === 0) continue;
+      if (semGrupo.length > 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: `competição "${competicao}" tem grupos fixos em ${comGrupo.length} clubes mas ${semGrupo.length} sem declaração — grupos fixos são tudo-ou-nada`,
+          path: ["clubes", semGrupo[0]!, "grupo"],
+        });
+      }
+      if (!idsValidos || idsValidos.size === 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: `competição "${competicao}" não declara grupos numa etapa para os grupos fixos dos clubes`,
+          path: ["clubes", comGrupo[0]!, "grupo"],
+        });
+        continue;
+      }
+      for (const i of comGrupo) {
+        const grupo = pack.clubes[i]!.grupo!;
+        if (!idsValidos.has(grupo)) {
+          ctx.addIssue({
+            code: "custom",
+            message: `grupo fixo "${grupo}" não existe nos grupos da competição "${competicao}"`,
+            path: ["clubes", i, "grupo"],
+          });
+        }
+      }
+    }
+
     const codigosDeClube = new Map<string, number>();
     pack.clubes.forEach((clube, i) => {
       if (!clube.codigo) return;

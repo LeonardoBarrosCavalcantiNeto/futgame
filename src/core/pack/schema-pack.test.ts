@@ -89,6 +89,69 @@ describe("packSchema", () => {
     expect(packSchema.safeParse(pack).success).toBe(true);
   });
 
+  /** Pack de 4 clubes numa competição de grupos (a/b). */
+  function criarPackComGrupos() {
+    const pack = criarPack() as Record<string, unknown> & {
+      competicoes: Record<string, unknown>[];
+      clubes: Record<string, unknown>[];
+    };
+    pack.competicoes = [
+      {
+        nome: "Liga Alfa",
+        tipo: "LIGA",
+        nivel: 1,
+        etapas: [
+          {
+            id: "regular",
+            nome: "Regular",
+            tipo: "grupo",
+            sequencia: 1,
+            partidasPorConfronto: 2,
+            mandoInvertido: false,
+            quantidadeParticipantes: 4,
+            pontosVitoria: 3,
+            pontosEmpate: 1,
+            pontosDerrota: 0,
+            grupos: [
+              { id: "a", nome: "Grupo A" },
+              { id: "b", nome: "Grupo B" },
+            ],
+          },
+        ],
+      },
+    ];
+    const modelo = pack.clubes[0]!;
+    pack.clubes = ["A", "B", "C", "D"].map((sufixo, i) => ({
+      ...modelo,
+      nome: `Clube ${sufixo}`,
+      sigla: `C${sufixo}`,
+      grupo: i < 2 ? "a" : "b",
+    }));
+    return pack;
+  }
+
+  it("aceita grupos fixos: todos os clubes da competição declaram grupo da etapa", () => {
+    expect(packSchema.safeParse(criarPackComGrupos()).success).toBe(true);
+  });
+
+  it("rejeita declaração parcial de grupos (mistura declarado/sorteado)", () => {
+    const pack = criarPackComGrupos();
+    delete pack.clubes[3]!.grupo;
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+
+  it("rejeita grupo que não existe na etapa regular da competição", () => {
+    const pack = criarPackComGrupos();
+    pack.clubes[0]!.grupo = "z";
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+
+  it("rejeita grupo declarado em competição sem grupos na etapa", () => {
+    const pack = criarPackComGrupos();
+    (pack.competicoes[0]!.etapas as Record<string, unknown>[])[0]!.grupos = undefined;
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+
   it("aceita pack formato 2 com países, confederações e etapas", () => {
     const pack = criarPack();
     const pack2 = {

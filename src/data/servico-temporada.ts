@@ -654,6 +654,33 @@ export function totalRodadasDeclaradas(
 }
 
 /**
+ * Grupos fixos declarados no pack (9.6): cada clube cai no grupo declarado,
+ * na ordem em que a etapa declara os grupos — sem aleatoriedade. Erro
+ * explícito se sobrar declaração inválida (o schema do pack já recusa; a
+ * defesa aqui é da fronteira da abertura). Grupos com menos de 2 clubes caem
+ * na mesma régua do sorteio (chamador valida).
+ */
+function atribuirGruposFixos(
+  clubes: readonly number[],
+  declarados: readonly { id: string; nome: string }[],
+  gruposFixos: ReadonlyMap<number, string>,
+  nomeDaCompeticao: string,
+): number[][] {
+  const indiceDoGrupo = new Map(declarados.map((grupo, indice) => [grupo.id, indice]));
+  const grupos = declarados.map(() => [] as number[]);
+  for (const clubeId of clubes) {
+    const indice = indiceDoGrupo.get(gruposFixos.get(clubeId) ?? "");
+    if (indice === undefined) {
+      throw new Error(
+        `A competição ${nomeDaCompeticao} tem clube com grupo fixo fora dos grupos da etapa.`,
+      );
+    }
+    grupos[indice]!.push(clubeId);
+  }
+  return grupos;
+}
+
+/**
  * Plano de rodadas da liga conforme o formato (8.4): a primeira etapa declarada
  * decide — `grupo` sorteia os clubes nos grupos declarados e gera só
  * confrontos intra-grupo (rodadas sincronizadas do motor de grupos); qualquer
@@ -665,6 +692,8 @@ function planoDeRodadas(
   competicao: Competicao,
   clubes: readonly number[],
   seed: number,
+  /** Grupo fixo por clube declarado no pack (9.6); null/ausente = sorteio. */
+  gruposFixos?: ReadonlyMap<number, string> | null,
 ): {
   rodadas: Rodada[];
   gruposSorteados: (readonly number[])[] | null;
@@ -725,7 +754,13 @@ function planoDeRodadas(
   const eliminatoria = configuracaoDePlayoffs(competicao, clubes.length);
   const segundaFase = configuracaoDaSegundaFaseDeGrupos(competicao, clubes.length);
   const playoffVagas = configuracaoDoPlayoffDeVagas(competicao, clubes.length);
-  const gruposSorteados = sortearGrupos(clubes, declarados.length, seed + competicao.id);
+  const gruposSorteados =
+    gruposFixos !== null &&
+    gruposFixos !== undefined &&
+    clubes.length > 0 &&
+    clubes.every((clubeId) => gruposFixos.has(clubeId))
+      ? atribuirGruposFixos(clubes, declarados, gruposFixos, competicao.nome)
+      : sortearGrupos(clubes, declarados.length, seed + competicao.id);
   if (gruposSorteados.some((grupo) => grupo.length < 2)) {
     throw new Error(
       `A competição ${competicao.nome} tem clubes demais para ${declarados.length} grupos de ao menos 2.`,
@@ -774,7 +809,22 @@ export async function iniciarTemporada(
     const clubes =
       opcoes?.clubesPorCompeticao?.get(competicao.id) ??
       (await competicoes.listarIdsDosClubes(competicao.id));
-    const plano = planoDeRodadas(competicao, clubes, seed);
+    // Grupos fixos (9.6): na criação (sem override da virada), os declarados
+    // no pack vencem quando TODOS os clubes da competição têm grupo; na
+    // virada a composição mudou (acessos/rebaixados), então vale o sorteio.
+    let gruposFixos: ReadonlyMap<number, string> | null = null;
+    if (!opcoes?.clubesPorCompeticao?.has(competicao.id)) {
+      const linhas = await (
+        await repositorios.obterBanco()
+      ).select<{ id: number; grupo_fixo: string | null }[]>(
+        "SELECT id, grupo_fixo FROM clubes WHERE competicao_id = $1 AND grupo_fixo IS NOT NULL",
+        [competicao.id],
+      );
+      if (clubes.length > 0 && linhas.length === clubes.length) {
+        gruposFixos = new Map(linhas.map((linha) => [linha.id, linha.grupo_fixo!]));
+      }
+    }
+    const plano = planoDeRodadas(competicao, clubes, seed, gruposFixos);
     // Com playoffs o calendário é maior que as rodadas regulares já agendadas:
     // as eliminatórias são geradas progressivamente (servico-playoffs-liga).
     const calendario = criarCalendarioDaTemporada(ano, plano.rodadasTotais);

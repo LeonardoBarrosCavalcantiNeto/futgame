@@ -21,6 +21,60 @@ async function tabelaGravada(repositorios: RepositoriosDaTemporada, temporadaId:
   return partidas.map((p) => `${p.rodada}:${p.mandanteId}-${p.visitanteId}`);
 }
 
+/** Pack enxuto de uma competição de grupos com 4 clubes declarados (a/a/b/b). */
+function packGruposFixos() {
+  const clube = (sufixo: string, grupo: string) => ({
+    nome: `Clube ${sufixo}`,
+    sigla: `C${sufixo}`,
+    corPrimaria: "#ff0000",
+    corSecundaria: "#ffffff",
+    reputacao: 60,
+    competicao: "Liga Grupos",
+    grupo,
+    jogadores: [
+      {
+        nome: `Jogador ${sufixo}`,
+        dataNascimento: "2000-05-10",
+        nacionalidade: "Brasil",
+        posicao: "ATA" as const,
+        pe: "D" as const,
+        potencial: 80,
+        atributos: { ritmo: 70, finalizacao: 75, passe: 60, drible: 65, defesa: 30, fisico: 68 },
+      },
+    ],
+  });
+  return {
+    formato: 1 as const,
+    nome: "Pack Grupos Fixos",
+    competicoes: [
+      {
+        nome: "Liga Grupos",
+        tipo: "LIGA" as const,
+        nivel: 1,
+        etapas: [
+          {
+            id: "regular",
+            nome: "Regular",
+            tipo: "grupo" as const,
+            sequencia: 1,
+            partidasPorConfronto: 2 as const,
+            mandoInvertido: false,
+            quantidadeParticipantes: 4,
+            pontosVitoria: 3,
+            pontosEmpate: 1,
+            pontosDerrota: 0,
+            grupos: [
+              { id: "a", nome: "Grupo A" },
+              { id: "b", nome: "Grupo B" },
+            ],
+          },
+        ],
+      },
+    ],
+    clubes: [clube("A", "a"), clube("B", "a"), clube("C", "b"), clube("D", "b")],
+  };
+}
+
 describe("iniciarTemporada", () => {
   it("cria a temporada de 2027 da Série A e da Série B, ainda não iniciadas", async () => {
     const repositorios = await prepararBanco();
@@ -143,6 +197,33 @@ describe("iniciarTemporada", () => {
       const jogos = partidas.filter((p) => p.mandanteId === clube || p.visitanteId === clube);
       expect(jogos).toHaveLength(6);
     }
+  });
+
+  it("usa os grupos fixos declarados no pack na abertura da criação (9.6)", async () => {
+    const banco = await criarBancoDeTeste();
+    await importarPackNoBanco(banco, packGruposFixos());
+    const repositorios = criarRepositoriosDaTemporada(async () => banco);
+
+    // Seeds diferentes: a declaração vence o sorteio — atribuição idêntica.
+    const [primeira] = await iniciarTemporada(repositorios, 2027, 1);
+    if (!primeira) throw new Error("Temporada não criada.");
+    const grupos = await repositorios.participacoes.listarGrupos(primeira.temporada.id);
+    expect(grupos.map((g) => g.nome)).toEqual(["Grupo A", "Grupo B"]);
+    expect(grupos.map((g) => [...g.clubes].sort((a, b) => a - b))).toEqual([
+      [1, 2],
+      [3, 4],
+    ]);
+
+    const outroBanco = await criarBancoDeTeste();
+    await importarPackNoBanco(outroBanco, packGruposFixos());
+    const outrosRepositorios = criarRepositoriosDaTemporada(async () => outroBanco);
+    const [outraSeed] = await iniciarTemporada(outrosRepositorios, 2027, 99);
+    if (!outraSeed) throw new Error("Temporada não criada.");
+    const grupos99 = await outrosRepositorios.participacoes.listarGrupos(outraSeed.temporada.id);
+    expect(grupos99.map((g) => [...g.clubes].sort((a, b) => a - b))).toEqual([
+      [1, 2],
+      [3, 4],
+    ]);
   });
 
   it("formato de grupos sem grupos declarados é erro explícito na abertura (8.4)", async () => {

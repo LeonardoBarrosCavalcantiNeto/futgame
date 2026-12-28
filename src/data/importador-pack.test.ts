@@ -426,4 +426,68 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
     );
     expect(naLiga).toHaveLength(1);
   });
+
+  it("persiste o grupo fixo declarado do clube (9.6)", async () => {
+    const banco = await criarBancoDeTeste();
+    await importarPackNoBanco(banco, packComGruposFixos());
+
+    const linhas = await banco.select<{ grupo_fixo: string | null }[]>(
+      "SELECT grupo_fixo FROM clubes ORDER BY id",
+    );
+    expect(linhas.map((l) => l.grupo_fixo)).toEqual(["a", "a", "b", "b"]);
+  });
 });
+
+/** Pack enxuto de uma competição de grupos com 4 clubes declarados (a/a/b/b). */
+function packComGruposFixos(): Pack {
+  const clube = (sufixo: string, grupo: string): Pack["clubes"][number] => ({
+    nome: `Clube ${sufixo}`,
+    sigla: `C${sufixo}`,
+    corPrimaria: "#ff0000",
+    corSecundaria: "#ffffff",
+    reputacao: 60,
+    competicao: "Liga Grupos",
+    grupo,
+    jogadores: [
+      {
+        nome: `Jogador ${sufixo}`,
+        dataNascimento: "2000-05-10",
+        nacionalidade: "Brasil",
+        posicao: "ATA",
+        pe: "D",
+        potencial: 80,
+        atributos: { ritmo: 70, finalizacao: 75, passe: 60, drible: 65, defesa: 30, fisico: 68 },
+      },
+    ],
+  });
+  return {
+    formato: 1,
+    nome: "Pack Grupos Fixos",
+    competicoes: [
+      {
+        nome: "Liga Grupos",
+        tipo: "LIGA",
+        nivel: 1,
+        etapas: [
+          {
+            id: "regular",
+            nome: "Regular",
+            tipo: "grupo",
+            sequencia: 1,
+            partidasPorConfronto: 2,
+            mandoInvertido: false,
+            quantidadeParticipantes: 4,
+            pontosVitoria: 3,
+            pontosEmpate: 1,
+            pontosDerrota: 0,
+            grupos: [
+              { id: "a", nome: "Grupo A" },
+              { id: "b", nome: "Grupo B" },
+            ],
+          },
+        ],
+      },
+    ],
+    clubes: [clube("A", "a"), clube("B", "a"), clube("C", "b"), clube("D", "b")],
+  };
+}

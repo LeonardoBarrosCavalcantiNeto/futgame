@@ -13470,6 +13470,7 @@
       "corSecundaria": "#00693c",
       "reputacao": 74,
       "competicao": "Série C",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Wesley Barros",
@@ -13800,6 +13801,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 73,
       "competicao": "Série C",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Lucas Pereira",
@@ -14130,6 +14132,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 72,
       "competicao": "Série C",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Fábio Correia",
@@ -14460,6 +14463,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 73,
       "competicao": "Série C",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Anderson Machado",
@@ -14790,6 +14794,7 @@
       "corSecundaria": "#111111",
       "reputacao": 71,
       "competicao": "Série C",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Kleber Campos",
@@ -15120,6 +15125,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 70,
       "competicao": "Série C",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Diego Teixeira",
@@ -15450,6 +15456,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 69,
       "competicao": "Série C",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Otávio Teixeira",
@@ -15780,6 +15787,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 68,
       "competicao": "Série C",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Fábio Pinto",
@@ -16110,6 +16118,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 67,
       "competicao": "Série C",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Davi Lima",
@@ -16440,6 +16449,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 67,
       "competicao": "Série C",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Matheus Dias",
@@ -16770,6 +16780,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 67,
       "competicao": "Série C",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Jefferson Ramos",
@@ -17100,6 +17111,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 66,
       "competicao": "Série C",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Wellington Barros",
@@ -17430,6 +17442,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 64,
       "competicao": "Série C",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Jefferson Barbosa",
@@ -17760,6 +17773,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 65,
       "competicao": "Série C",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Murilo Ramos",
@@ -18090,6 +18104,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 63,
       "competicao": "Série C",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Alan Vieira",
@@ -18420,6 +18435,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 64,
       "competicao": "Série C",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Thiago Ramos",
@@ -18750,6 +18766,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 61,
       "competicao": "Série C",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Everton Gomes",
@@ -19080,6 +19097,7 @@
       "corSecundaria": "#111111",
       "reputacao": 62,
       "competicao": "Série C",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Gabriel Medeiros",
@@ -19410,6 +19428,7 @@
       "corSecundaria": "#111111",
       "reputacao": 62,
       "competicao": "Série C",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Alan Medeiros",
@@ -19740,6 +19759,7 @@
       "corSecundaria": "#00693c",
       "reputacao": 60,
       "competicao": "Série C",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Wellington Alves",
@@ -20070,6 +20090,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 60,
       "competicao": "Série C",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Renato Cardoso",
@@ -20400,6 +20421,7 @@
       "corSecundaria": "#111111",
       "reputacao": 57,
       "competicao": "Série C",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Davi Correia",
@@ -20730,6 +20752,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 58,
       "competicao": "Série C",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Carlos Cardoso",
@@ -21060,6 +21083,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 58,
       "competicao": "Série C",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Diego Dias",
@@ -21390,6 +21414,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 57,
       "competicao": "Série C",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Diego Lopes",
@@ -21720,6 +21745,7 @@
       "corSecundaria": "#0057a8",
       "reputacao": 55,
       "competicao": "Série C",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Júlio Cardoso",
@@ -22050,6 +22076,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 56,
       "competicao": "Série C",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Caio Nunes",
@@ -22380,6 +22407,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 53,
       "competicao": "Série C",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Bruno Ribeiro",
@@ -22710,6 +22738,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 61,
       "competicao": "Série D",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Bruno Gomes",
@@ -23040,6 +23069,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 62,
       "competicao": "Série D",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Patrick Alves",
@@ -23370,6 +23400,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 62,
       "competicao": "Série D",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Igor Ramos",
@@ -23700,6 +23731,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 60,
       "competicao": "Série D",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Vinícius Teixeira",
@@ -24030,6 +24062,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 62,
       "competicao": "Série D",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "André Rodrigues",
@@ -24360,6 +24393,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 61,
       "competicao": "Série D",
+      "grupo": "a",
       "jogadores": [
         {
           "nome": "Igor Vieira",
@@ -24690,6 +24724,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 60,
       "competicao": "Série D",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Thiago Nunes",
@@ -25020,6 +25055,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 60,
       "competicao": "Série D",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Thiago Barros",
@@ -25350,6 +25386,7 @@
       "corSecundaria": "#111111",
       "reputacao": 60,
       "competicao": "Série D",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Carlos Rodrigues",
@@ -25680,6 +25717,7 @@
       "corSecundaria": "#0057a8",
       "reputacao": 59,
       "competicao": "Série D",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Kleber Nunes",
@@ -26010,6 +26048,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 60,
       "competicao": "Série D",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Henrique Campos",
@@ -26340,6 +26379,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 60,
       "competicao": "Série D",
+      "grupo": "b",
       "jogadores": [
         {
           "nome": "Júlio Souza Barbosa",
@@ -26670,6 +26710,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 60,
       "competicao": "Série D",
+      "grupo": "c",
       "jogadores": [
         {
           "nome": "Felipe Barbosa Castro",
@@ -27000,6 +27041,7 @@
       "corSecundaria": "#00693c",
       "reputacao": 60,
       "competicao": "Série D",
+      "grupo": "c",
       "jogadores": [
         {
           "nome": "Rafael Costa Martins",
@@ -27330,6 +27372,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 58,
       "competicao": "Série D",
+      "grupo": "c",
       "jogadores": [
         {
           "nome": "Jefferson Mendes",
@@ -27660,6 +27703,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 58,
       "competicao": "Série D",
+      "grupo": "c",
       "jogadores": [
         {
           "nome": "Thiago Oliveira Batista",
@@ -27990,6 +28034,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 60,
       "competicao": "Série D",
+      "grupo": "c",
       "jogadores": [
         {
           "nome": "Kleber Carvalho Gomes",
@@ -28320,6 +28365,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 60,
       "competicao": "Série D",
+      "grupo": "c",
       "jogadores": [
         {
           "nome": "Jefferson Carvalho Barros",
@@ -28650,6 +28696,7 @@
       "corSecundaria": "#e30613",
       "reputacao": 59,
       "competicao": "Série D",
+      "grupo": "d",
       "jogadores": [
         {
           "nome": "Anderson Pereira Barbosa",
@@ -28980,6 +29027,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 59,
       "competicao": "Série D",
+      "grupo": "d",
       "jogadores": [
         {
           "nome": "Jefferson Alves Rodrigues",
@@ -29310,6 +29358,7 @@
       "corSecundaria": "#111111",
       "reputacao": 59,
       "competicao": "Série D",
+      "grupo": "d",
       "jogadores": [
         {
           "nome": "Júlio Barros Rocha",
@@ -29640,6 +29689,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 57,
       "competicao": "Série D",
+      "grupo": "d",
       "jogadores": [
         {
           "nome": "Fábio Ribeiro Dias",
@@ -29970,6 +30020,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 57,
       "competicao": "Série D",
+      "grupo": "d",
       "jogadores": [
         {
           "nome": "Wellington Medeiros",
@@ -30300,6 +30351,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 59,
       "competicao": "Série D",
+      "grupo": "d",
       "jogadores": [
         {
           "nome": "Vinícius Teixeira Moreira",
@@ -30630,6 +30682,7 @@
       "corSecundaria": "#e30613",
       "reputacao": 58,
       "competicao": "Série D",
+      "grupo": "e",
       "jogadores": [
         {
           "nome": "Igor Pinto Rodrigues",
@@ -30960,6 +31013,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 57,
       "competicao": "Série D",
+      "grupo": "e",
       "jogadores": [
         {
           "nome": "Igor Mendes Medeiros",
@@ -31290,6 +31344,7 @@
       "corSecundaria": "#e30613",
       "reputacao": 56,
       "competicao": "Série D",
+      "grupo": "e",
       "jogadores": [
         {
           "nome": "Júlio Ramos Mendes",
@@ -31620,6 +31675,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 56,
       "competicao": "Série D",
+      "grupo": "e",
       "jogadores": [
         {
           "nome": "Jefferson Nunes Monteiro",
@@ -31950,6 +32006,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 58,
       "competicao": "Série D",
+      "grupo": "e",
       "jogadores": [
         {
           "nome": "Lucas Cardoso Moreira",
@@ -32280,6 +32337,7 @@
       "corSecundaria": "#e30613",
       "reputacao": 58,
       "competicao": "Série D",
+      "grupo": "e",
       "jogadores": [
         {
           "nome": "Felipe Machado Fernandes",
@@ -32610,6 +32668,7 @@
       "corSecundaria": "#00693c",
       "reputacao": 57,
       "competicao": "Série D",
+      "grupo": "f",
       "jogadores": [
         {
           "nome": "Samuel Gomes Martins",
@@ -32940,6 +32999,7 @@
       "corSecundaria": "#111111",
       "reputacao": 56,
       "competicao": "Série D",
+      "grupo": "f",
       "jogadores": [
         {
           "nome": "André Teixeira Martins",
@@ -33270,6 +33330,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 56,
       "competicao": "Série D",
+      "grupo": "f",
       "jogadores": [
         {
           "nome": "Lucas Dias Rocha",
@@ -33600,6 +33661,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 55,
       "competicao": "Série D",
+      "grupo": "f",
       "jogadores": [
         {
           "nome": "Kleber Pereira Silva",
@@ -33930,6 +33992,7 @@
       "corSecundaria": "#e30613",
       "reputacao": 55,
       "competicao": "Série D",
+      "grupo": "f",
       "jogadores": [
         {
           "nome": "Thiago Cardoso Batista",
@@ -34260,6 +34323,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 55,
       "competicao": "Série D",
+      "grupo": "f",
       "jogadores": [
         {
           "nome": "Carlos Silva Lima",
@@ -34590,6 +34654,7 @@
       "corSecundaria": "#111111",
       "reputacao": 54,
       "competicao": "Série D",
+      "grupo": "g",
       "jogadores": [
         {
           "nome": "Jonas Lima Rocha",
@@ -34920,6 +34985,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 56,
       "competicao": "Série D",
+      "grupo": "g",
       "jogadores": [
         {
           "nome": "Davi Oliveira Lima",
@@ -35250,6 +35316,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 54,
       "competicao": "Série D",
+      "grupo": "g",
       "jogadores": [
         {
           "nome": "Caio Almeida Cavalcante",
@@ -35580,6 +35647,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 54,
       "competicao": "Série D",
+      "grupo": "g",
       "jogadores": [
         {
           "nome": "Fábio Correia Alves",
@@ -35910,6 +35978,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 55,
       "competicao": "Série D",
+      "grupo": "g",
       "jogadores": [
         {
           "nome": "Otávio Correia Barbosa",
@@ -36240,6 +36309,7 @@
       "corSecundaria": "#00693c",
       "reputacao": 54,
       "competicao": "Série D",
+      "grupo": "g",
       "jogadores": [
         {
           "nome": "Thiago Almeida Silva",
@@ -36570,6 +36640,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 55,
       "competicao": "Série D",
+      "grupo": "h",
       "jogadores": [
         {
           "nome": "Murilo Cardoso Pinto",
@@ -36900,6 +36971,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 53,
       "competicao": "Série D",
+      "grupo": "h",
       "jogadores": [
         {
           "nome": "Rodrigo Cavalcante Almeida",
@@ -37230,6 +37302,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 55,
       "competicao": "Série D",
+      "grupo": "h",
       "jogadores": [
         {
           "nome": "Lucas Almeida Medeiros",
@@ -37560,6 +37633,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 53,
       "competicao": "Série D",
+      "grupo": "h",
       "jogadores": [
         {
           "nome": "Mateus Vieira Ramos",
@@ -37890,6 +37964,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 52,
       "competicao": "Série D",
+      "grupo": "h",
       "jogadores": [
         {
           "nome": "Nathan Machado Barbosa",
@@ -38220,6 +38295,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 53,
       "competicao": "Série D",
+      "grupo": "h",
       "jogadores": [
         {
           "nome": "Rodrigo Campos Duarte",
@@ -38550,6 +38626,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 53,
       "competicao": "Série D",
+      "grupo": "i",
       "jogadores": [
         {
           "nome": "Jonas Alves Rocha",
@@ -38880,6 +38957,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 54,
       "competicao": "Série D",
+      "grupo": "i",
       "jogadores": [
         {
           "nome": "Samuel Rodrigues Machado",
@@ -39210,6 +39288,7 @@
       "corSecundaria": "#00693c",
       "reputacao": 53,
       "competicao": "Série D",
+      "grupo": "i",
       "jogadores": [
         {
           "nome": "Diego Medeiros Ramos",
@@ -39540,6 +39619,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 52,
       "competicao": "Série D",
+      "grupo": "i",
       "jogadores": [
         {
           "nome": "Wesley Pinto Barros",
@@ -39870,6 +39950,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 53,
       "competicao": "Série D",
+      "grupo": "i",
       "jogadores": [
         {
           "nome": "João Gomes Rodrigues",
@@ -40200,6 +40281,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 53,
       "competicao": "Série D",
+      "grupo": "i",
       "jogadores": [
         {
           "nome": "Mateus Alves Santos",
@@ -40530,6 +40612,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 53,
       "competicao": "Série D",
+      "grupo": "j",
       "jogadores": [
         {
           "nome": "Nathan Pinto Campos",
@@ -40860,6 +40943,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 51,
       "competicao": "Série D",
+      "grupo": "j",
       "jogadores": [
         {
           "nome": "Jonas Nunes Mendes",
@@ -41190,6 +41274,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 50,
       "competicao": "Série D",
+      "grupo": "j",
       "jogadores": [
         {
           "nome": "Renato Alves Freitas",
@@ -41520,6 +41605,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 52,
       "competicao": "Série D",
+      "grupo": "j",
       "jogadores": [
         {
           "nome": "Matheus Gomes Vieira",
@@ -41850,6 +41936,7 @@
       "corSecundaria": "#111111",
       "reputacao": 52,
       "competicao": "Série D",
+      "grupo": "j",
       "jogadores": [
         {
           "nome": "Rafael Castro Santos",
@@ -42180,6 +42267,7 @@
       "corSecundaria": "#111111",
       "reputacao": 51,
       "competicao": "Série D",
+      "grupo": "j",
       "jogadores": [
         {
           "nome": "Davi Oliveira Mendes",
@@ -42510,6 +42598,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 52,
       "competicao": "Série D",
+      "grupo": "k",
       "jogadores": [
         {
           "nome": "Alan Dias Rodrigues",
@@ -42840,6 +42929,7 @@
       "corSecundaria": "#111111",
       "reputacao": 50,
       "competicao": "Série D",
+      "grupo": "k",
       "jogadores": [
         {
           "nome": "Vinícius Duarte Costa",
@@ -43170,6 +43260,7 @@
       "corSecundaria": "#e30613",
       "reputacao": 51,
       "competicao": "Série D",
+      "grupo": "k",
       "jogadores": [
         {
           "nome": "Fábio Mendes Campos",
@@ -43500,6 +43591,7 @@
       "corSecundaria": "#e30613",
       "reputacao": 51,
       "competicao": "Série D",
+      "grupo": "k",
       "jogadores": [
         {
           "nome": "Otávio Machado Cavalcante",
@@ -43830,6 +43922,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 49,
       "competicao": "Série D",
+      "grupo": "k",
       "jogadores": [
         {
           "nome": "Pedro Medeiros Lopes",
@@ -44160,6 +44253,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 50,
       "competicao": "Série D",
+      "grupo": "k",
       "jogadores": [
         {
           "nome": "Gabriel Silva Nascimento",
@@ -44490,6 +44584,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 48,
       "competicao": "Série D",
+      "grupo": "l",
       "jogadores": [
         {
           "nome": "Lucas Rodrigues Freitas",
@@ -44820,6 +44915,7 @@
       "corSecundaria": "#e30613",
       "reputacao": 50,
       "competicao": "Série D",
+      "grupo": "l",
       "jogadores": [
         {
           "nome": "Renato Ribeiro Pinto Oliveira",
@@ -45150,6 +45246,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 49,
       "competicao": "Série D",
+      "grupo": "l",
       "jogadores": [
         {
           "nome": "Otávio Pereira Santos",
@@ -45480,6 +45577,7 @@
       "corSecundaria": "#111111",
       "reputacao": 50,
       "competicao": "Série D",
+      "grupo": "l",
       "jogadores": [
         {
           "nome": "Felipe Vieira Fernandes",
@@ -45810,6 +45908,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 50,
       "competicao": "Série D",
+      "grupo": "l",
       "jogadores": [
         {
           "nome": "Nathan Monteiro Freitas",
@@ -46140,6 +46239,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 50,
       "competicao": "Série D",
+      "grupo": "l",
       "jogadores": [
         {
           "nome": "Jonas Dias Santos",
@@ -46470,6 +46570,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 48,
       "competicao": "Série D",
+      "grupo": "m",
       "jogadores": [
         {
           "nome": "João Almeida Nunes",
@@ -46800,6 +46901,7 @@
       "corSecundaria": "#e30613",
       "reputacao": 47,
       "competicao": "Série D",
+      "grupo": "m",
       "jogadores": [
         {
           "nome": "Thiago Medeiros Monteiro",
@@ -47130,6 +47232,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 49,
       "competicao": "Série D",
+      "grupo": "m",
       "jogadores": [
         {
           "nome": "Igor Pinto Mendes",
@@ -47460,6 +47563,7 @@
       "corSecundaria": "#00693c",
       "reputacao": 47,
       "competicao": "Série D",
+      "grupo": "m",
       "jogadores": [
         {
           "nome": "Igor Almeida Mendes",
@@ -47790,6 +47894,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 49,
       "competicao": "Série D",
+      "grupo": "m",
       "jogadores": [
         {
           "nome": "Eduardo Castro Ramos",
@@ -48120,6 +48225,7 @@
       "corSecundaria": "#111111",
       "reputacao": 46,
       "competicao": "Série D",
+      "grupo": "m",
       "jogadores": [
         {
           "nome": "André Ribeiro Mendes",
@@ -48450,6 +48556,7 @@
       "corSecundaria": "#111111",
       "reputacao": 46,
       "competicao": "Série D",
+      "grupo": "n",
       "jogadores": [
         {
           "nome": "Murilo Nascimento Nascimento",
@@ -48780,6 +48887,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 48,
       "competicao": "Série D",
+      "grupo": "n",
       "jogadores": [
         {
           "nome": "Davi Gomes Rodrigues",
@@ -49110,6 +49218,7 @@
       "corSecundaria": "#e30613",
       "reputacao": 47,
       "competicao": "Série D",
+      "grupo": "n",
       "jogadores": [
         {
           "nome": "Nathan Correia Santos",
@@ -49440,6 +49549,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 47,
       "competicao": "Série D",
+      "grupo": "n",
       "jogadores": [
         {
           "nome": "Pedro Medeiros Rocha",
@@ -49770,6 +49880,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 47,
       "competicao": "Série D",
+      "grupo": "n",
       "jogadores": [
         {
           "nome": "Bruno Barbosa Ribeiro",
@@ -50100,6 +50211,7 @@
       "corSecundaria": "#e30613",
       "reputacao": 46,
       "competicao": "Série D",
+      "grupo": "n",
       "jogadores": [
         {
           "nome": "Júlio Ribeiro Vieira",
@@ -50430,6 +50542,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 47,
       "competicao": "Série D",
+      "grupo": "o",
       "jogadores": [
         {
           "nome": "Eduardo Dias Freitas",
@@ -50760,6 +50873,7 @@
       "corSecundaria": "#0057b8",
       "reputacao": 45,
       "competicao": "Série D",
+      "grupo": "o",
       "jogadores": [
         {
           "nome": "Kleber Batista Martins",
@@ -51090,6 +51204,7 @@
       "corSecundaria": "#111111",
       "reputacao": 45,
       "competicao": "Série D",
+      "grupo": "o",
       "jogadores": [
         {
           "nome": "Matheus Campos Rodrigues",
@@ -51420,6 +51535,7 @@
       "corSecundaria": "#111111",
       "reputacao": 45,
       "competicao": "Série D",
+      "grupo": "o",
       "jogadores": [
         {
           "nome": "Rafael Rocha Silva",
@@ -51750,6 +51866,7 @@
       "corSecundaria": "#111111",
       "reputacao": 45,
       "competicao": "Série D",
+      "grupo": "o",
       "jogadores": [
         {
           "nome": "Henrique Correia Santos",
@@ -52080,6 +52197,7 @@
       "corSecundaria": "#111111",
       "reputacao": 45,
       "competicao": "Série D",
+      "grupo": "o",
       "jogadores": [
         {
           "nome": "Júlio Barros Vieira Duarte",
@@ -52410,6 +52528,7 @@
       "corSecundaria": "#111111",
       "reputacao": 45,
       "competicao": "Série D",
+      "grupo": "p",
       "jogadores": [
         {
           "nome": "Wesley Alves Freitas",
@@ -52740,6 +52859,7 @@
       "corSecundaria": "#e30613",
       "reputacao": 45,
       "competicao": "Série D",
+      "grupo": "p",
       "jogadores": [
         {
           "nome": "Fábio Correia Araújo",
@@ -53070,6 +53190,7 @@
       "corSecundaria": "#ffd200",
       "reputacao": 45,
       "competicao": "Série D",
+      "grupo": "p",
       "jogadores": [
         {
           "nome": "Jonas Pereira Oliveira",
@@ -53400,6 +53521,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 44,
       "competicao": "Série D",
+      "grupo": "p",
       "jogadores": [
         {
           "nome": "Rafael Souza Pereira",
@@ -53730,6 +53852,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 44,
       "competicao": "Série D",
+      "grupo": "p",
       "jogadores": [
         {
           "nome": "Anderson Lima Nascimento",
@@ -54060,6 +54183,7 @@
       "corSecundaria": "#111111",
       "reputacao": 45,
       "competicao": "Série D",
+      "grupo": "p",
       "jogadores": [
         {
           "nome": "Igor Carvalho Pereira",

@@ -224,8 +224,8 @@ export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
   const nomesUsados = new Set<string>();
 
   const clubes = molde.divisoes.flatMap((divisao, indiceDivisao) =>
-    (molde.clubesPorDivisao[indiceDivisao] ?? []).map((dados, indice) =>
-      criarClube(
+    (molde.clubesPorDivisao[indiceDivisao] ?? []).map((dados, indice) => {
+      const clube = criarClube(
         dados,
         divisao.nome,
         reputacaoDoClube(
@@ -237,8 +237,16 @@ export function gerarPackDePais(molde: MoldePais, seed = 1): Pack {
         ),
         aleatorio,
         nomesUsados,
-      ),
-    ),
+      );
+      // Grupos fixos (9.6): nas divisões de grupos, o clube declara o grupo da
+      // etapa regular pela posição na lista (listas vêm em ordem de grupo).
+      const porGrupo = divisao.grupos ? Math.floor(divisao.clubes / divisao.grupos) : 0;
+      if (porGrupo > 0) {
+        const i = Math.floor(indice / porGrupo);
+        return { ...clube, grupo: i < 26 ? String.fromCharCode(97 + i) : `grupo-${i + 1}` };
+      }
+      return clube;
+    }),
   );
 
   const nomeFormatoDaDivisao = (divisao: MoldeDivisao): string =>
