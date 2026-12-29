@@ -72,6 +72,75 @@ export async function estatisticasDosJogadores(
   });
 }
 
+export interface ArtilheiroDaCarreira {
+  jogadorId: number;
+  nome: string;
+  gols: number;
+}
+
+/**
+ * Recordes da carreira (9.12): maiores artilheiros somando todas as temporadas
+ * já jogadas no save, a partir dos eventos de gol persistidos. Consulta
+ * agregada sob demanda — nenhuma tela carrega o histórico inteiro.
+ * Assistências ficam para quando esse tipo de evento for persistido.
+ */
+export async function artilhariaDaCarreira(
+  obterBanco: () => Promise<import("./banco").Banco>,
+  limite = 20,
+): Promise<ArtilheiroDaCarreira[]> {
+  const banco = await obterBanco();
+  const linhas = await banco.select<{ jogador_id: number; nome: string; gols: number }[]>(
+    `SELECT e.jogador_id, j.nome, COUNT(*) AS gols
+     FROM eventos_partida e
+     JOIN jogadores j ON j.id = e.jogador_id
+     WHERE e.tipo = 'GOL' AND e.jogador_id IS NOT NULL
+     GROUP BY e.jogador_id
+     ORDER BY gols DESC, j.nome ASC
+     LIMIT $1`,
+    [limite],
+  );
+  return linhas.map((linha) => ({
+    jogadorId: linha.jogador_id,
+    nome: linha.nome,
+    gols: linha.gols,
+  }));
+}
+
+export interface TitulosDoClube {
+  clubeId: number;
+  nome: string;
+  titulos: number;
+  ultimoTituloAno: number;
+}
+
+/** Ranking de títulos da carreira por clube (tabela `titulos`, só campeões). */
+export async function titulosPorClube(
+  obterBanco: () => Promise<import("./banco").Banco>,
+): Promise<TitulosDoClube[]> {
+  const banco = await obterBanco();
+  const linhas = await banco.select<
+    {
+      clube_id: number;
+      nome: string;
+      titulos: number;
+      ultimo_titulo_ano: number;
+    }[]
+  >(
+    `SELECT t.clube_id, c.nome, COUNT(*) AS titulos, MAX(temp.ano) AS ultimo_titulo_ano
+     FROM titulos t
+     JOIN clubes c ON c.id = t.clube_id
+     JOIN temporadas temp ON temp.id = t.temporada_id
+     GROUP BY t.clube_id
+     ORDER BY titulos DESC, c.nome ASC`,
+  );
+  return linhas.map((linha) => ({
+    clubeId: linha.clube_id,
+    nome: linha.nome,
+    titulos: linha.titulos,
+    ultimoTituloAno: linha.ultimo_titulo_ano,
+  }));
+}
+
 /**
  * Artilharia da temporada: só quem fez gol, do mais artilheiro ao menos.
  * Empate no número de gols: nome (sem nome por último) e depois id.

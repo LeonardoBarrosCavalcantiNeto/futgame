@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Banco } from "./banco";
 import { criarBancoDeTeste } from "./banco-de-teste";
-import { artilhariaDaTemporada, estatisticasDosJogadores } from "./estatisticas-jogadores";
+import {
+  artilhariaDaCarreira,
+  artilhariaDaTemporada,
+  estatisticasDosJogadores,
+  titulosPorClube,
+} from "./estatisticas-jogadores";
 import { criarPartidaRepositorio } from "./repositorios/partida-repositorio";
 import { criarTemporadaRepositorio } from "./repositorios/temporada-repositorio";
 
@@ -171,6 +176,62 @@ describe("artilhariaDaTemporada", () => {
       ["Ana", 3],
       ["Zé", 2],
       ["Carlos", 1],
+    ]);
+  });
+});
+
+describe("recordes da carreira (9.12)", () => {
+  it("artilharia soma os gols de todas as partidas e respeita o limite", async () => {
+    const { obterBanco, primeira, segunda, mandanteId, visitanteId } = await preparar();
+    const banco = await obterBanco();
+    const gol = (partidaId: number, minuto: number, jogadorId: number, clubeId: number) =>
+      banco.execute(
+        "INSERT INTO eventos_partida (partida_id, minuto, tipo, jogador_id, clube_id) VALUES ($1, $2, 'GOL', $3, $4)",
+        [partidaId, minuto, jogadorId, clubeId],
+      );
+    await gol(primeira.id, 10, 1, mandanteId);
+    await gol(primeira.id, 20, 1, mandanteId);
+    await gol(segunda.id, 30, 1, mandanteId);
+    await gol(segunda.id, 40, 2, visitanteId);
+    // Cartão não entra na artilharia.
+    await banco.execute(
+      "INSERT INTO eventos_partida (partida_id, minuto, tipo, jogador_id, clube_id) VALUES ($1, 50, 'CARTAO_AMARELO', 1, $2)",
+      [segunda.id, mandanteId],
+    );
+
+    expect(await artilhariaDaCarreira(obterBanco)).toEqual([
+      { jogadorId: 1, nome: "Zé", gols: 3 },
+      { jogadorId: 2, nome: "Ana", gols: 1 },
+    ]);
+    expect(await artilhariaDaCarreira(obterBanco, 1)).toEqual([
+      { jogadorId: 1, nome: "Zé", gols: 3 },
+    ]);
+  });
+
+  it("títulos por clube contam campeões e o ano do último título", async () => {
+    const { obterBanco, mandanteId, visitanteId, temporadaId } = await preparar();
+    const banco = await obterBanco();
+    const temporadas = criarTemporadaRepositorio(obterBanco);
+    const competicaoId = (
+      await banco.select<{ competicao_id: number }[]>(
+        "SELECT competicao_id FROM temporadas LIMIT 1",
+      )
+    )[0]!.competicao_id;
+    const t2028 = await temporadas.criar(competicaoId, 2028);
+    const t2029 = await temporadas.criar(competicaoId, 2029);
+
+    const titulo = (clubeId: number, temporada: number) =>
+      banco.execute(
+        "INSERT INTO titulos (clube_id, competicao_id, temporada_id) VALUES ($1, $2, $3)",
+        [clubeId, competicaoId, temporada],
+      );
+    await titulo(mandanteId, temporadaId);
+    await titulo(mandanteId, t2028.id);
+    await titulo(visitanteId, t2029.id);
+
+    expect(await titulosPorClube(obterBanco)).toEqual([
+      { clubeId: mandanteId, nome: "Casa FC", titulos: 2, ultimoTituloAno: 2028 },
+      { clubeId: visitanteId, nome: "Fora FC", titulos: 1, ultimoTituloAno: 2029 },
     ]);
   });
 });
