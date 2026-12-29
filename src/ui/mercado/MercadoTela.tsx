@@ -178,7 +178,7 @@ export function MercadoTela({
                         width: "100%",
                         textAlign: "left",
                         padding: "9px 10px",
-                        background: ativo ? "rgba(250,204,21,0.12)" : "transparent",
+                        background: ativo ? TEMA.destaqueSuave : "transparent",
                         border: ativo ? `1px solid ${TEMA.destaque}` : "1px solid transparent",
                         borderRadius: 8,
                         color: TEMA.texto,
@@ -388,7 +388,7 @@ export function MercadoTela({
         </div>
 
         <section style={estiloCard}>
-          <h2 style={{ fontSize: 18, margin: "12px 14px 8px" }}>🆓 Sem clube (livres)</h2>
+          <h2 style={{ fontSize: 18, margin: "12px 14px 8px" }}>Sem clube (livres)</h2>
           <p style={{ margin: "0 14px 8px", color: TEMA.textoSecundario, fontSize: 13 }}>
             Sem custo de transferência — você paga só o salário sugerido.
           </p>

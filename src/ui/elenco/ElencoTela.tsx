@@ -84,7 +84,7 @@ export function ElencoTela({
       />
       <div style={{ display: "grid", gap: 14, padding: "16px 20px" }}>
         <header>
-          <h1 style={{ margin: 0, fontSize: 28 }}>👥 Elenco</h1>
+          <h1 style={{ margin: 0, fontSize: 28 }}>Elenco</h1>
           <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
             Veja todos os jogadores do {nomeClube}.
           </p>
@@ -137,7 +137,7 @@ export function ElencoTela({
                             padding: "7px 10px",
                             borderRadius: 8,
                             border: ativo ? `1px solid ${TEMA.destaque}` : "1px solid transparent",
-                            background: ativo ? "rgba(250,204,21,0.12)" : "transparent",
+                            background: ativo ? TEMA.destaqueSuave : "transparent",
                             color: TEMA.texto,
                             font: "inherit",
                             textAlign: "left",

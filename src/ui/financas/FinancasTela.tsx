@@ -78,7 +78,7 @@ export function FinancasTela({
         {erro && <p style={{ color: TEMA.erro, margin: 0 }}>Erro: {erro}</p>}
 
         <header>
-          <h1 style={{ margin: 0, fontSize: 28 }}>💰 Finanças</h1>
+          <h1 style={{ margin: 0, fontSize: 28 }}>Finanças</h1>
           <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
             Entradas e saídas do {nomeClube}.
           </p>

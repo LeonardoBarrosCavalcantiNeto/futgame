@@ -119,7 +119,7 @@ export function DetalheJogadorTela({
       >
         <header>
           <h1 style={{ margin: 0, fontSize: 28 }}>{jogador.nome}</h1>
-          <p style={{ margin: "4px 0 0", opacity: 0.8 }}>
+          <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
             {jogador.posicao} · {nomeClube} · OVR {detalhe.ovr}
           </p>
         </header>

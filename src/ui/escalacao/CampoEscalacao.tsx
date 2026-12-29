@@ -139,8 +139,8 @@ export function CampoEscalacao({
                 width: 36,
                 height: 36,
                 borderRadius: "10px 10px 14px 14px",
-                background: ehGoleiro ? TEMA.destaque : "#f5f5f5",
-                color: ehGoleiro ? TEMA.destaqueTexto : "#111827",
+                background: ehGoleiro ? TEMA.destaque : TEMA.texto,
+                color: TEMA.destaqueTexto,
                 border: selecionado
                   ? `3px solid ${TEMA.destaque}`
                   : ehGoleiro

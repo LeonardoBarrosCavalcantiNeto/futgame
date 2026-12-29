@@ -120,14 +120,14 @@ function TabelaLateral({ liga }: { liga: LigaParaMostrar }) {
           onClick={() => setAba("artilharia")}
           style={estiloAba(aba === "artilharia")}
         >
-          ⚽ Artilharia
+          Artilharia
         </button>
         <button
           type="button"
           onClick={() => setAba("cartoes")}
           style={estiloAba(aba === "cartoes")}
         >
-          🟨 Cartões
+          Cartões
         </button>
       </div>
 
@@ -176,8 +176,8 @@ function TabelaLateral({ liga }: { liga: LigaParaMostrar }) {
                 {cartonado.nome}{" "}
                 <span style={{ color: TEMA.textoSecundario }}>({cartonado.clube})</span>
               </span>
-              <span style={{ color: TEMA.destaque }}>{cartonado.amarelos}×🟨</span>
-              <span style={{ color: TEMA.erro }}>{cartonado.vermelhos}×🟥</span>
+              <span style={{ color: TEMA.destaque }}>Amarelos: {cartonado.amarelos}</span>
+              <span style={{ color: TEMA.erro }}>Vermelhos: {cartonado.vermelhos}</span>
             </div>
           ))}
         </div>

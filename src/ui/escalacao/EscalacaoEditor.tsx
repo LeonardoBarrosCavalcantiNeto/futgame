@@ -277,13 +277,13 @@ export function EscalacaoEditor({
                         ? `1px solid ${TEMA.destaque}`
                         : "1px solid transparent",
                       background: estaSelecionado({ tipo: "reserva", indice })
-                        ? "rgba(250,204,21,0.12)"
+                        ? TEMA.destaqueSuave
                         : "transparent",
                       color: TEMA.texto,
                       font: "inherit",
                       textAlign: "left",
                       cursor: desabilitado ? "not-allowed" : "pointer",
-                      opacity: desabilitado ? 0.5 : 1,
+                      opacity: desabilitado ? TEMA.opacidadeDesabilitado : 1,
                     }}
                   >
                     <span>
