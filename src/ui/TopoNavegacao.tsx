@@ -17,28 +17,27 @@ interface TopoNavegacaoProps {
   onAvancar: () => void;
 }
 
-const ABAS: { id: AbaPrincipal; rotulo: string; icone: string }[] = [
-  { id: "inicio", rotulo: "Início", icone: "⌂" },
-  { id: "competicao", rotulo: "Competição", icone: "🏆" },
-  { id: "mercado", rotulo: "Mercado", icone: "🤝" },
-  { id: "elenco", rotulo: "Elenco", icone: "👥" },
-  { id: "escalacao", rotulo: "Escalação", icone: "⚽" },
-  { id: "financas", rotulo: "Finanças", icone: "💰" },
+const ABAS: { id: AbaPrincipal; rotulo: string }[] = [
+  { id: "inicio", rotulo: "Início" },
+  { id: "competicao", rotulo: "Competição" },
+  { id: "mercado", rotulo: "Mercado" },
+  { id: "elenco", rotulo: "Elenco" },
+  { id: "escalacao", rotulo: "Escalação" },
+  { id: "financas", rotulo: "Finanças" },
 ];
 
-const estiloAba = (ativa: boolean): CSSProperties => ({
+const estiloAba = (ativa: boolean, desabilitada: boolean): CSSProperties => ({
   display: "flex",
-  flexDirection: "column",
   alignItems: "center",
-  gap: 2,
   padding: "8px 14px",
   borderRadius: 8,
   border: "none",
-  cursor: "pointer",
+  cursor: desabilitada ? "not-allowed" : "pointer",
   background: ativa ? TEMA.destaque : "transparent",
   color: ativa ? TEMA.destaqueTexto : TEMA.textoSecundario,
   fontWeight: ativa ? 700 : 500,
   fontSize: 13,
+  opacity: desabilitada ? TEMA.opacidadeDesabilitado : 1,
 });
 
 /** Barra superior no estilo do esboço: clube/treinador, abas, data e Avançar. */
@@ -100,10 +99,10 @@ export function TopoNavegacao({
             key={aba.id}
             type="button"
             disabled={ocupado}
+            aria-current={aba.id === abaAtiva ? "page" : undefined}
             onClick={() => onAba(aba.id)}
-            style={estiloAba(aba.id === abaAtiva)}
+            style={estiloAba(aba.id === abaAtiva, ocupado)}
           >
-            <span aria-hidden>{aba.icone}</span>
             {aba.rotulo}
           </button>
         ))}

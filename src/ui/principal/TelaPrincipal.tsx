@@ -112,7 +112,7 @@ export function TelaPrincipal({
               padding: "10px 14px",
               border: `1px solid ${TEMA.destaque}`,
               borderRadius: 8,
-              background: "rgba(250,204,21,0.1)",
+              background: TEMA.destaqueSuave,
             }}
           >
             A temporada de {virada.anoAnterior} acabou e já começou {virada.anoNovo}:{" "}
@@ -134,7 +134,7 @@ export function TelaPrincipal({
         >
           <div style={{ display: "grid", gap: 16 }}>
             <section style={estiloCard}>
-              <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>📅 Próximo compromisso</h2>
+              <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>Próximo compromisso</h2>
               {partidaPendente ? (
                 <div>
                   <p style={{ margin: "0 0 12px" }}>
@@ -177,7 +177,7 @@ export function TelaPrincipal({
             </section>
 
             <section style={estiloCard}>
-              <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>📰 Últimos resultados</h2>
+              <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>Últimos resultados</h2>
               <div style={estiloListaRolavel}>
                 {!rodadaAvancada || rodadaAvancada.rodadas.length === 0 ? (
                   <p style={{ margin: 0, color: TEMA.textoSecundario }}>
@@ -216,7 +216,7 @@ export function TelaPrincipal({
           </div>
 
           <section style={estiloCard}>
-            <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>🏆 Classificação</h2>
+            <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>Classificação</h2>
             <div style={estiloListaRolavel}>
               {resumoClassificacao.length === 0 ? (
                 <p style={{ margin: 0, color: TEMA.textoSecundario }}>Sem partidas ainda.</p>
@@ -248,7 +248,7 @@ export function TelaPrincipal({
                         border: linha.ehMeuClube
                           ? `1px solid ${TEMA.destaque}`
                           : "1px solid transparent",
-                        background: linha.ehMeuClube ? "rgba(250,204,21,0.12)" : "transparent",
+                        background: linha.ehMeuClube ? TEMA.destaqueSuave : "transparent",
                         fontWeight: linha.ehMeuClube ? 700 : 400,
                       }}
                     >

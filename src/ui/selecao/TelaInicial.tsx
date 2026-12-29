@@ -28,7 +28,7 @@ export function TelaInicial({
   return (
     <div style={{ display: "grid", gap: 16, maxWidth: 760, margin: "0 auto" }}>
       <header>
-        <h1 style={{ margin: 0, fontSize: 30 }}>🏆 Futgame</h1>
+        <h1 style={{ margin: 0, fontSize: 30 }}>Futgame</h1>
         <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
           Continue sua carreira ou comece uma nova.
         </p>
@@ -78,7 +78,7 @@ export function TelaInicial({
             <div style={{ flex: 1 }}>
               <strong>Slot {slot}</strong>
               {erroDoSlot ? (
-                <p style={{ margin: "3px 0 0", color: TEMA.erro, fontSize: 14 }}>⚠️ {erroDoSlot}</p>
+                <p style={{ margin: "3px 0 0", color: TEMA.erro, fontSize: 14 }}>{erroDoSlot}</p>
               ) : save ? (
                 <p style={{ margin: "3px 0 0", color: TEMA.textoSecundario, fontSize: 14 }}>
                   {save.nomeTreinador} · {formatarData(save.dataJogo)}
@@ -117,8 +117,7 @@ export function TelaInicial({
                     ...estiloBotaoSecundario,
                     color: TEMA.erro,
                     borderColor: TEMA.erro,
-                    background:
-                      confirmandoApagar === slot ? "rgba(248,113,113,0.15)" : "transparent",
+                    background: confirmandoApagar === slot ? TEMA.erroSuave : "transparent",
                     cursor: ocupado ? "wait" : "pointer",
                   }}
                 >

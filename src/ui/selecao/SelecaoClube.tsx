@@ -62,18 +62,18 @@ export function SelecaoClube({
 
   const ficha: { rotulo: string; valor: string }[] = selecionado
     ? [
-        { rotulo: "🏆 Competição", valor: selecionado.competicao ?? "— (sem competição)" },
-        { rotulo: "📍 Cidade", valor: selecionado.cidade ?? "—" },
-        { rotulo: "🏟️ Estádio", valor: selecionado.estadio?.nome ?? "—" },
-        { rotulo: "⭐ Reputação", valor: String(selecionado.reputacao) },
-        { rotulo: "👥 Jogadores", valor: String(selecionado.jogadores.length) },
+        { rotulo: "Competição", valor: selecionado.competicao ?? "— (sem competição)" },
+        { rotulo: "Cidade", valor: selecionado.cidade ?? "—" },
+        { rotulo: "Estádio", valor: selecionado.estadio?.nome ?? "—" },
+        { rotulo: "Reputação", valor: String(selecionado.reputacao) },
+        { rotulo: "Jogadores", valor: String(selecionado.jogadores.length) },
       ]
     : [];
 
   return (
     <div style={{ display: "grid", gap: 16, maxWidth: 1180, margin: "0 auto" }}>
       <header>
-        <h1 style={{ margin: 0, fontSize: 30 }}>🏆 Selecionar Clube</h1>
+        <h1 style={{ margin: 0, fontSize: 30 }}>Selecionar Clube</h1>
         <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
           Escolha o clube com o qual deseja jogar — {pack.clubes.length} clubes, navegue por
           continente, país e divisão.
@@ -113,7 +113,7 @@ export function SelecaoClube({
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             disabled={ocupado}
-            placeholder="🔎 Buscar clube…"
+            placeholder="Buscar clube…"
             style={{
               padding: "9px 12px",
               fontSize: 15,
@@ -139,7 +139,7 @@ export function SelecaoClube({
                   listStyle: "none",
                 }}
               >
-                🌎 {grupo.continente}
+                {grupo.continente}
               </summary>
               {grupo.paises.map((pais, indicePais) => (
                 <details
@@ -148,7 +148,7 @@ export function SelecaoClube({
                   style={{ marginLeft: 14 }}
                 >
                   <summary style={{ cursor: "pointer", fontWeight: 600, padding: "6px 2px" }}>
-                    🌍 {pais.pais}
+                    {pais.pais}
                   </summary>
                   {pais.divisoes.map((divisao, indiceDivisao) => (
                     <details
@@ -160,7 +160,7 @@ export function SelecaoClube({
                       style={{ marginLeft: 14 }}
                     >
                       <summary style={{ cursor: "pointer", padding: "6px 2px" }}>
-                        🏆 {divisao.divisao}{" "}
+                        {divisao.divisao}{" "}
                         <span style={{ color: TEMA.textoSecundario, fontSize: 13 }}>
                           ({divisao.clubes.length})
                         </span>
@@ -183,7 +183,7 @@ export function SelecaoClube({
                                 cursor: ocupado ? "wait" : "pointer",
                                 font: "inherit",
                                 color: TEMA.texto,
-                                background: estaSelecionado ? "rgba(250,204,21,0.12)" : TEMA.painel,
+                                background: estaSelecionado ? TEMA.destaqueSuave : TEMA.painel,
                                 border: `2px solid ${estaSelecionado ? TEMA.destaque : TEMA.borda}`,
                                 borderRadius: 10,
                               }}
@@ -244,7 +244,7 @@ export function SelecaoClube({
                     padding: "9px 2px",
                   }}
                 >
-                  <span style={{ color: TEMA.textoSecundario }}>🎨 Cores</span>
+                  <span style={{ color: TEMA.textoSecundario }}>Cores</span>
                   <span style={{ display: "flex", gap: 6 }}>
                     <span
                       style={{
@@ -305,7 +305,7 @@ export function SelecaoClube({
           style={{
             ...estiloBotaoDestaque,
             fontSize: 16,
-            opacity: podeIniciar ? 1 : 0.5,
+            opacity: podeIniciar ? 1 : TEMA.opacidadeDesabilitado,
             cursor: podeIniciar ? "pointer" : "not-allowed",
           }}
         >

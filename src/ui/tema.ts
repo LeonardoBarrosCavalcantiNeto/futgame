@@ -17,6 +17,8 @@ export const TEMA = {
   energiaMedia: "#eab308",
   energiaBaixa: "#ef4444",
   foco: "#facc15",
+  destaqueSuave: "rgba(250,204,21,0.12)",
+  erroSuave: "rgba(248,113,113,0.15)",
   opacidadeDesabilitado: 0.55,
 } as const;
 
