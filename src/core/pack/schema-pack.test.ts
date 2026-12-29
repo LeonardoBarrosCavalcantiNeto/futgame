@@ -60,6 +60,22 @@ describe("packSchema", () => {
     expect(packSchema.safeParse(pack).success).toBe(false);
   });
 
+  it("rejeita competição com país inexistente (FK do banco)", () => {
+    const pack = {
+      ...criarPack(),
+      competicoes: [{ nome: "Liga Alfa", tipo: "LIGA", nivel: 1, paisId: "pais-fantasma" }],
+    };
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+
+  it("rejeita país com confederação inexistente (FK do banco)", () => {
+    const pack = {
+      ...criarPack(),
+      paises: [{ id: "brasil", nome: "Brasil", confederacaoId: "conf-fantasma" }],
+    };
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+
   it("aceita clube sem competição definida (8.2A: identidade sem divisão)", () => {
     const base = criarPack();
     const clube = base.clubes[0];

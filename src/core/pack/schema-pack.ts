@@ -156,6 +156,34 @@ export const packSchema = z
   .superRefine((pack, ctx) => {
     const nomes = new Set(pack.competicoes.map((c) => c.nome));
     const idsDePais = new Set((pack.paises ?? []).map((p) => p.id));
+    const idsDeConfederacoes = new Set((pack.confederacoes ?? []).map((c) => c.id));
+    // Referências FK do banco validadas aqui: sem isto, país/confederação
+    // pendurada só explode no INSERT (FOREIGN KEY 787) no meio da criação.
+    (pack.paises ?? []).forEach((pais, i) => {
+      if (pais.confederacaoId != null && !idsDeConfederacoes.has(pais.confederacaoId)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `confederação "${pais.confederacaoId}" não existe na lista de confederações do pack`,
+          path: ["paises", i, "confederacaoId"],
+        });
+      }
+    });
+    pack.competicoes.forEach((competicao, i) => {
+      if (competicao.paisId != null && !idsDePais.has(competicao.paisId)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `país "${competicao.paisId}" não existe na lista de países do pack`,
+          path: ["competicoes", i, "paisId"],
+        });
+      }
+      if (competicao.confederacaoId != null && !idsDeConfederacoes.has(competicao.confederacaoId)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `confederação "${competicao.confederacaoId}" não existe na lista de confederações do pack`,
+          path: ["competicoes", i, "confederacaoId"],
+        });
+      }
+    });
     pack.clubes.forEach((clube, i) => {
       if (clube.competicao !== undefined && !nomes.has(clube.competicao)) {
         ctx.addIssue({

@@ -45,6 +45,19 @@ describe("limpeza do slot", () => {
       "normais",
     ]);
 
+    // Regressão (FK 787 ao recomeçar): regra de acesso congelada por temporada
+    // referencia `temporadas` — precisa sair da limpeza antes dela.
+    const competicao = await banco.execute(
+      "INSERT INTO competicoes (nome, tipo, nivel) VALUES ('Liga Teste', 'LIGA', 1)",
+    );
+    const temporada = await banco.execute(
+      "INSERT INTO temporadas (competicao_id, ano) VALUES ($1, 2027)",
+      [competicao.lastInsertId as number],
+    );
+    await banco.execute("INSERT INTO regras_acesso_rebaixamento (temporada_id) VALUES ($1)", [
+      temporada.lastInsertId as number,
+    ]);
+
     for (const tabela of TABELAS_PARA_LIMPAR) {
       await banco.execute(`DELETE FROM ${tabela}`);
     }
