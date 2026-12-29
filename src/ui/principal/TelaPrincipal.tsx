@@ -9,6 +9,7 @@ import {
   estiloListaRolavel,
   TEMA,
 } from "../tema";
+import type { ArtilheiroDaCarreira, TitulosDoClube } from "../../data/estatisticas-jogadores";
 import { TopoNavegacao } from "../TopoNavegacao";
 import { descreverEvento, formatarData } from "./formatacao";
 
@@ -44,6 +45,10 @@ interface TelaPrincipalProps {
   onVerFinancas?: () => void;
   /** Resumo da classificação da minha liga (topo), já resolvido pelo App. */
   resumoClassificacao?: readonly LinhaResumoClassificacao[];
+  /** Maiores artilheiros da carreira (9.12), já resolvido pelo App. */
+  artilhariaCarreira?: readonly ArtilheiroDaCarreira[];
+  /** Ranking de títulos da carreira por clube (9.12), já resolvido pelo App. */
+  titulosCarreira?: readonly TitulosDoClube[];
 }
 
 export function TelaPrincipal({
@@ -67,6 +72,8 @@ export function TelaPrincipal({
   onVerMercado,
   onVerFinancas,
   resumoClassificacao = [],
+  artilhariaCarreira = [],
+  titulosCarreira = [],
 }: TelaPrincipalProps) {
   const nomeClubeDe = (id: number) => nomesDosClubes.get(id) ?? `Clube ${id}`;
   const rodadaAvancada = ultimoAvanco?.evento.tipo === "RODADA" ? ultimoAvanco : null;
@@ -215,52 +222,121 @@ export function TelaPrincipal({
             </section>
           </div>
 
-          <section style={estiloCard}>
-            <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>Classificação</h2>
-            <div style={estiloListaRolavel}>
-              {resumoClassificacao.length === 0 ? (
-                <p style={{ margin: 0, color: TEMA.textoSecundario }}>Sem partidas ainda.</p>
-              ) : (
-                <div>
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "36px 1fr 48px",
-                      gap: 8,
-                      color: TEMA.textoSecundario,
-                      fontSize: 13,
-                      padding: "4px 8px",
-                    }}
-                  >
-                    <span>Pos.</span>
-                    <span>Clube</span>
-                    <span style={{ textAlign: "right" }}>Pts</span>
-                  </div>
-                  {resumoClassificacao.map((linha) => (
+          <div style={{ display: "grid", gap: 16, alignContent: "start" }}>
+            <section style={estiloCard}>
+              <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>Classificação</h2>
+              <div style={estiloListaRolavel}>
+                {resumoClassificacao.length === 0 ? (
+                  <p style={{ margin: 0, color: TEMA.textoSecundario }}>Sem partidas ainda.</p>
+                ) : (
+                  <div>
                     <div
-                      key={linha.posicao}
                       style={{
                         display: "grid",
                         gridTemplateColumns: "36px 1fr 48px",
                         gap: 8,
-                        padding: "6px 8px",
-                        borderRadius: 6,
-                        border: linha.ehMeuClube
-                          ? `1px solid ${TEMA.destaque}`
-                          : "1px solid transparent",
-                        background: linha.ehMeuClube ? TEMA.destaqueSuave : "transparent",
-                        fontWeight: linha.ehMeuClube ? 700 : 400,
+                        color: TEMA.textoSecundario,
+                        fontSize: 13,
+                        padding: "4px 8px",
                       }}
                     >
-                      <span>{linha.posicao}</span>
-                      <span>{linha.clubeNome}</span>
-                      <span style={{ textAlign: "right" }}>{linha.pontos}</span>
+                      <span>Pos.</span>
+                      <span>Clube</span>
+                      <span style={{ textAlign: "right" }}>Pts</span>
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
+                    {resumoClassificacao.map((linha) => (
+                      <div
+                        key={linha.posicao}
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "36px 1fr 48px",
+                          gap: 8,
+                          padding: "6px 8px",
+                          borderRadius: 6,
+                          border: linha.ehMeuClube
+                            ? `1px solid ${TEMA.destaque}`
+                            : "1px solid transparent",
+                          background: linha.ehMeuClube ? TEMA.destaqueSuave : "transparent",
+                          fontWeight: linha.ehMeuClube ? 700 : 400,
+                        }}
+                      >
+                        <span>{linha.posicao}</span>
+                        <span>{linha.clubeNome}</span>
+                        <span style={{ textAlign: "right" }}>{linha.pontos}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {(artilhariaCarreira.length > 0 || titulosCarreira.length > 0) && (
+              <section style={estiloCard}>
+                <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>Recordes da carreira</h2>
+                {artilhariaCarreira.length > 0 && (
+                  <>
+                    <h3
+                      style={{
+                        fontSize: 14,
+                        margin: "0 0 6px",
+                        color: TEMA.textoSecundario,
+                      }}
+                    >
+                      Artilharia histórica
+                    </h3>
+                    {artilhariaCarreira.map((artilheiro) => (
+                      <div
+                        key={artilheiro.jogadorId}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          padding: "3px 0",
+                          fontSize: 14,
+                        }}
+                      >
+                        <span>{artilheiro.nome}</span>
+                        <strong style={{ color: TEMA.destaque }}>
+                          {artilheiro.gols} {artilheiro.gols === 1 ? "gol" : "gols"}
+                        </strong>
+                      </div>
+                    ))}
+                  </>
+                )}
+                {titulosCarreira.length > 0 && (
+                  <>
+                    <h3
+                      style={{
+                        fontSize: 14,
+                        margin: "12px 0 6px",
+                        color: TEMA.textoSecundario,
+                      }}
+                    >
+                      Clubes mais campeões
+                    </h3>
+                    {titulosCarreira.slice(0, 3).map((titulo) => (
+                      <div
+                        key={titulo.clubeId}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          padding: "3px 0",
+                          fontSize: 14,
+                        }}
+                      >
+                        <span>{titulo.nome}</span>
+                        <span>
+                          {titulo.titulos} {titulo.titulos === 1 ? "título" : "títulos"}{" "}
+                          <span style={{ color: TEMA.textoSecundario }}>
+                            (último em {titulo.ultimoTituloAno})
+                          </span>
+                        </span>
+                      </div>
+                    ))}
+                  </>
+                )}
+              </section>
+            )}
+          </div>
         </div>
       </div>
     </div>

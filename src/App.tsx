@@ -8,6 +8,12 @@ import { lesionadosDoClube, suspensosDoClube } from "./data/suspensoes";
 import { fadigaDoElenco } from "./data/fadiga";
 import { moralDoElenco } from "./data/moral";
 import { getDb } from "./data/db";
+import {
+  artilhariaDaCarreira,
+  titulosPorClube,
+  type ArtilheiroDaCarreira,
+  type TitulosDoClube,
+} from "./data/estatisticas-jogadores";
 import { clubeRepositorio } from "./data/repositorios/clube-repositorio";
 import { jogadorRepositorio } from "./data/repositorios/jogador-repositorio";
 import {
@@ -93,6 +99,8 @@ function App() {
   const [historico, setHistorico] = useState<EntradaDeHistoricoContrato[]>([]);
   const [lancamentosFinancas, setLancamentosFinancas] = useState<LancamentoFinanca[]>([]);
   const [resumoClassificacao, setResumoClassificacao] = useState<LinhaResumoClassificacao[]>([]);
+  const [artilhariaCarreira, setArtilhariaCarreira] = useState<ArtilheiroDaCarreira[]>([]);
+  const [titulosCarreira, setTitulosCarreira] = useState<TitulosDoClube[]>([]);
   const [orcamento, setOrcamento] = useState(0);
   const [tela, setTela] = useState<
     "principal" | "escalacao" | "competicoes" | "elenco" | "detalhe" | "mercado" | "financas"
@@ -205,6 +213,11 @@ function App() {
         })),
       );
     }
+
+    // Recordes da carreira (9.12/9.13): agregados sob demanda dos eventos já gravados.
+    const banco = await getDb();
+    setArtilhariaCarreira(await artilhariaDaCarreira(async () => banco, 5));
+    setTitulosCarreira(await titulosPorClube(async () => banco));
   }
 
   /** Aplica uma carreira recém-criada/carregada como a ativa no App. */
@@ -1079,6 +1092,8 @@ function App() {
               void abrirFinancas();
             }}
             resumoClassificacao={resumoClassificacao}
+            artilhariaCarreira={artilhariaCarreira}
+            titulosCarreira={titulosCarreira}
           />
         )
       ) : criandoNovo ? (
