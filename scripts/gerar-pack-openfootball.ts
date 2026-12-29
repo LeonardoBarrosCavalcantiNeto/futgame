@@ -104,6 +104,22 @@ pack.manifesto = {
   id: montarCodigoPack("inglaterra", "piloto-openfootball"),
   versao: "0.1.0",
   nome: pack.nome,
+  fontes: [
+    {
+      nome: "OpenFootball football.json",
+      url: "https://github.com/openfootball/football.json",
+      conjunto: "2025-26/en.1.json",
+      licenca: "CC0-1.0",
+      dataConsulta: "2026-12-29",
+    },
+    {
+      nome: "OpenFootball clubs",
+      url: "https://github.com/openfootball/clubs",
+      conjunto: "europe/england/eng.clubs.txt",
+      licenca: "CC0-1.0",
+      dataConsulta: "2026-12-29",
+    },
+  ],
 };
 for (const clube of pack.clubes) {
   const rec = porNome.get(clube.nome);
@@ -120,5 +136,5 @@ const destino = "src/packs/pack-inglaterra-piloto.json";
 writeFileSync(destino, JSON.stringify(validado, null, 2) + "\n", "utf8");
 console.log(
   `Pack gravado em ${destino}: ${validado.clubes.length} clubes, ` +
-    `${validado.clubes.reduce((soma, c) => soma + c.jogadores.length, 0)} jogadores (seed ${seed}). Fontes: football.json 2025-26/en.1.json + clubs eng.clubs.txt (CC0), consultadas em 28/12/2026.`,
+    `${validado.clubes.reduce((soma, c) => soma + c.jogadores.length, 0)} jogadores (seed ${seed}). Fontes: football.json 2025-26/en.1.json + clubs eng.clubs.txt (CC0), consultadas em 29/12/2026.`,
 );

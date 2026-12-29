@@ -282,6 +282,26 @@ describe("manifesto do pack (8.1a)", () => {
     expect(packSchema.safeParse(pack).success).toBe(true);
   });
 
+  it("aceita manifesto com fontes (IA-2) e rejeita fonte sem nome ou data fora de AAAA-MM-DD", () => {
+    const comFontes = Object.assign(criarPack(), {
+      manifesto: {
+        ...manifesto,
+        fontes: [{ nome: "OpenFootball", licenca: "CC0-1.0", dataConsulta: "2026-12-29" }],
+      },
+    });
+    expect(packSchema.safeParse(comFontes).success).toBe(true);
+
+    const semNome = Object.assign(criarPack(), {
+      manifesto: { ...manifesto, fontes: [{ nome: "" }] },
+    });
+    expect(packSchema.safeParse(semNome).success).toBe(false);
+
+    const dataRuim = Object.assign(criarPack(), {
+      manifesto: { ...manifesto, fontes: [{ nome: "X", dataConsulta: "29/12/2026" }] },
+    });
+    expect(packSchema.safeParse(dataRuim).success).toBe(false);
+  });
+
   it("rejeita manifesto com id fora do formato pack:<pais>:<slug>", () => {
     const pack = Object.assign(criarPack(), {
       manifesto: { ...manifesto, id: "brasil" },

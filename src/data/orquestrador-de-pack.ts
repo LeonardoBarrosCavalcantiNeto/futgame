@@ -4,7 +4,7 @@ import {
   type CatalogoMontado,
 } from "../core/competicoes/catalogo-dados";
 import { normalizarSlug } from "../core/pack/codigo-externo";
-import { manifestoPackSchema } from "../core/pack/manifesto-pack";
+import { manifestoPackSchema, type FonteDoManifesto } from "../core/pack/manifesto-pack";
 import { packSchema, type Pack } from "../core/pack/schema-pack";
 import type { Banco } from "./banco";
 import { importarCatalogoNoBanco } from "./importador-catalogo";
@@ -51,6 +51,8 @@ export class ErroDeImportacao extends Error {
 
 export interface RelatorioDeImportacao extends ResumoImportacao {
   manifesto: { id: string; versao: string } | null;
+  /** Proveniência declarada no manifesto (IA-2), ou null sem fontes/manifesto. */
+  fontes: FonteDoManifesto[] | null;
   /** sha256 do pack (sem o campo checksum do manifesto), hex minúsculo. */
   checksum: string;
   estadios: number;
@@ -232,6 +234,7 @@ export async function importarPackOrquestrado(
   return {
     ...resumo,
     manifesto: pack.manifesto ? { id: pack.manifesto.id, versao: pack.manifesto.versao } : null,
+    fontes: pack.manifesto?.fontes ?? null,
     checksum,
     estadios: estadios.size,
     paises: pack.paises?.length ?? 0,

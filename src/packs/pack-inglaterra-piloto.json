@@ -3,7 +3,23 @@
   "manifesto": {
     "id": "pack:inglaterra:piloto-openfootball",
     "versao": "0.1.0",
-    "nome": "Inglaterra (piloto OpenFootball)"
+    "nome": "Inglaterra (piloto OpenFootball)",
+    "fontes": [
+      {
+        "nome": "OpenFootball football.json",
+        "url": "https://github.com/openfootball/football.json",
+        "conjunto": "2025-26/en.1.json",
+        "licenca": "CC0-1.0",
+        "dataConsulta": "2026-12-29"
+      },
+      {
+        "nome": "OpenFootball clubs",
+        "url": "https://github.com/openfootball/clubs",
+        "conjunto": "europe/england/eng.clubs.txt",
+        "licenca": "CC0-1.0",
+        "dataConsulta": "2026-12-29"
+      }
+    ]
   },
   "nome": "Inglaterra (piloto OpenFootball)",
   "autor": "Gerado do molde \"inglaterra\"",

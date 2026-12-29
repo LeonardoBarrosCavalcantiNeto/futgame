@@ -55,11 +55,39 @@ describe("orquestrador de pack (8.5-1)", () => {
 
     expect(relatorio.manifesto).toEqual({ id: "pack:teste:dev", versao: "1.0.0" });
     expect(relatorio.checksum).toMatch(/^[a-f0-9]{64}$/);
-    expect(relatorio.competicoes).toBe(2);
+    expect(relatorio.competicoes).toBe(3);
     expect(relatorio.clubes).toBe(40);
     expect(relatorio.jogadores).toBeGreaterThan(0);
     expect(await contar(banco, "clubes")).toBe(40);
     expect(await contar(banco, "packs_aplicados")).toBe(1);
+    expect(relatorio.fontes).toBeNull();
+  });
+
+  it("fontes do manifesto (IA-2) voltam no relatório de proveniência", async () => {
+    const banco = await criarBancoDeTeste();
+    const pack = packComManifesto();
+    pack.manifesto = {
+      ...pack.manifesto!,
+      fontes: [
+        {
+          nome: "OpenFootball football.json",
+          url: "https://github.com/openfootball/football.json",
+          conjunto: "2025-26/en.1.json",
+          licenca: "CC0-1.0",
+          dataConsulta: "2026-12-29",
+        },
+      ],
+    };
+    const relatorio = await importarPackOrquestrado(banco, pack);
+    expect(relatorio.fontes).toEqual([
+      {
+        nome: "OpenFootball football.json",
+        url: "https://github.com/openfootball/football.json",
+        conjunto: "2025-26/en.1.json",
+        licenca: "CC0-1.0",
+        dataConsulta: "2026-12-29",
+      },
+    ]);
   });
 
   it("checksum calculado é reproduzível: declará-lo importa; divergir, recusa sem escrever", async () => {
@@ -135,6 +163,7 @@ describe("orquestrador de pack (8.5-1)", () => {
     const banco = await criarBancoDeTeste();
     const relatorio = await importarPackOrquestrado(banco, gerarPackDesenvolvimento(1));
     expect(relatorio.manifesto).toBeNull();
+    expect(relatorio.fontes).toBeNull();
     expect(relatorio.checksum).toMatch(/^[a-f0-9]{64}$/);
     expect(await contar(banco, "packs_aplicados")).toBe(0);
   });
