@@ -16,7 +16,8 @@
     "tauri": "tauri",
     "prepare": "husky",
     "gerar-pack": "tsx scripts/gerar-pack.ts",
-    "validar-pack": "tsx scripts/validar-pack.ts"
+    "validar-pack": "tsx scripts/validar-pack.ts",
+    "gerar-matriz": "tsx scripts/gerar-matriz-cobertura.ts"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
