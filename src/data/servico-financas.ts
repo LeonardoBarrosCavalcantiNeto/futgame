@@ -1,5 +1,5 @@
 import {
-  bilheteriaDoJogo,
+  bilheteriaDoJogoComPublico,
   CUSTO_FIXO_PARTIDA,
   patrocinioMensal,
   premiacaoDoResultado,
@@ -7,6 +7,7 @@ import {
 import type { Banco } from "./banco";
 import { clubeRepositorio } from "./repositorios/clube-repositorio";
 import { criarContratoRepositorio } from "./repositorios/contrato-repositorio";
+import { criarEstadioRepositorio } from "./repositorios/estadio-repositorio";
 import { criarFinancaRepositorio } from "./repositorios/financa-repositorio";
 import type { Partida } from "../core/modelos/partida";
 
@@ -22,13 +23,18 @@ export async function lancarFinancasDaPartida(banco: Banco, partida: Partida): P
   }
   const mandante = await clubeRepositorio.buscarPorId(partida.mandanteId, banco);
   const reputacaoMandante = mandante?.reputacao ?? 50;
+  // Com capacidade declarada, a bilheteria sai do público esperado (9.11);
+  // sem estádio/capacidade, mantém a fórmula por reputação.
+  const estadio = mandante?.estadioId
+    ? await criarEstadioRepositorio(async () => banco).buscarPorId(mandante.estadioId)
+    : null;
 
   await financas.lancar({
     clubeId: partida.mandanteId,
     data: partida.data,
     tipo: "RECEITA",
     categoria: "BILHETERIA",
-    valor: bilheteriaDoJogo(reputacaoMandante),
+    valor: bilheteriaDoJogoComPublico(reputacaoMandante, estadio?.capacidade ?? null),
     descricao: `Bilheteria da partida ${partida.id}`,
   });
   await financas.lancar({

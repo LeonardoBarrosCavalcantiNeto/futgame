@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   bilheteriaDoJogo,
+  bilheteriaDoJogoComPublico,
   CUSTO_FIXO_PARTIDA,
+  publicoEsperado,
   mesesEncerradosEntre,
   patrocinioMensal,
   PREMIO_CAMPEAO_COPA,
@@ -14,6 +16,20 @@ describe("receitas de partida", () => {
   it("clube maior tem bilheteria maior", () => {
     expect(bilheteriaDoJogo(85)).toBeGreaterThan(bilheteriaDoJogo(55));
     expect(bilheteriaDoJogo(50)).toBe(80000);
+  });
+
+  it("com capacidade, a bilheteria sai do público esperado (9.11)", () => {
+    // Rep. 50 ocupa 60% da casa; rep. 85, ~85%.
+    expect(publicoEsperado(20000, 50)).toBe(12000);
+    expect(publicoEsperado(30000, 85)).toBe(25350);
+    expect(bilheteriaDoJogoComPublico(50, 20000)).toBe(108000);
+    expect(bilheteriaDoJogoComPublico(85, 30000)).toBe(228000);
+    expect(bilheteriaDoJogoComPublico(85, 60000)).toBeGreaterThan(
+      bilheteriaDoJogoComPublico(85, 30000),
+    );
+    // Sem capacidade declarada, vale a fórmula histórica.
+    expect(bilheteriaDoJogoComPublico(85, null)).toBe(bilheteriaDoJogo(85));
+    expect(bilheteriaDoJogoComPublico(85, 0)).toBe(bilheteriaDoJogo(85));
   });
 
   it("meses encerrados entre duas datas", () => {

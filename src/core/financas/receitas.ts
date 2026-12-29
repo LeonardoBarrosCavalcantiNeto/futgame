@@ -12,6 +12,30 @@ export function bilheteriaDoJogo(reputacaoDoMandante: number): number {
   return Math.round((BILHETERIA_BASE * Math.max(0.4, fator)) / 1000) * 1000;
 }
 
+/** Preço médio do ingresso (unidades monetárias do jogo). */
+export const PRECO_INGRESSO = 9;
+
+/** Público esperado: a ocupação da casa cresce com a reputação (85 ≈ 85%). */
+export function publicoEsperado(capacidade: number, reputacaoDoMandante: number): number {
+  const ocupacao = Math.min(0.95, Math.max(0.25, 0.25 + reputacaoDoMandante * 0.007));
+  return Math.round(capacidade * ocupacao);
+}
+
+/**
+ * Bilheteria com capacidade declarada: público esperado × ingresso. Sem
+ * capacidade (pack antigo ou estádio sem lotação declarada), vale a fórmula
+ * histórica por reputação — comportamento e calibração ficam intactos.
+ */
+export function bilheteriaDoJogoComPublico(
+  reputacaoDoMandante: number,
+  capacidade: number | null | undefined,
+): number {
+  if (!capacidade || capacidade <= 0) return bilheteriaDoJogo(reputacaoDoMandante);
+  return (
+    Math.round((publicoEsperado(capacidade, reputacaoDoMandante) * PRECO_INGRESSO) / 1000) * 1000
+  );
+}
+
 /**
  * Meses encerrados ao avançar de `dataAnterior` para `dataNova` (YYYY-MM de cada
  * mês que terminou no intervalo). Vazio se continuou no mesmo mês.

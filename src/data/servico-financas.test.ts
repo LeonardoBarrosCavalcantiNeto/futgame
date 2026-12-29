@@ -56,6 +56,25 @@ async function preparar() {
 }
 
 describe("finanças por partida", () => {
+  it("com estádio de capacidade declarada, a bilheteria usa o público (9.11)", async () => {
+    const { banco, mandanteId, partida } = await preparar();
+    await banco.execute(
+      "INSERT INTO estadios (id, nome, cidade, capacidade) VALUES ('stadium:teste:casa', 'Casa Park', 'Cidade', 30000)",
+    );
+    await banco.execute("UPDATE clubes SET estadio_id = 'stadium:teste:casa' WHERE id = $1", [
+      mandanteId,
+    ]);
+
+    await lancarFinancasDaPartida(banco, partida);
+
+    const financas = criarFinancaRepositorio(async () => banco);
+    const bilheteria = (await financas.listarDoClube(mandanteId)).find(
+      (l) => l.categoria === "BILHETERIA",
+    );
+    // Rep. 85 em casa de 30 mil: público de 25.350 × ingresso 9 = 228 mil.
+    expect(bilheteria?.valor).toBe(228000);
+  });
+
   it("lança bilheteria, custos e premiação; folha soma os salários ativos", async () => {
     const { banco, mandanteId, visitanteId, partida } = await preparar();
     const financas = criarFinancaRepositorio(async () => banco);
