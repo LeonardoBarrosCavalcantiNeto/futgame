@@ -394,7 +394,7 @@ export function DetalheJogadorTela({
               style={{
                 padding: "10px 16px",
                 fontSize: 16,
-                background: confirmandoVenda ? "#b91c1c" : "transparent",
+                background: confirmandoVenda ? TEMA.erroForte : "transparent",
                 color: confirmandoVenda ? "#fff" : TEMA.erro,
                 border: `1px solid ${TEMA.erro}`,
                 borderRadius: 8,

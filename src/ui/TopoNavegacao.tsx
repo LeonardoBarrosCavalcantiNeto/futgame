@@ -74,7 +74,7 @@ export function TopoNavegacao({
             width: 40,
             height: 40,
             borderRadius: "50%",
-            background: "#1f2937",
+            background: TEMA.painelClaro,
             border: `2px solid ${TEMA.destaque}`,
             fontWeight: 800,
             fontSize: 11,
@@ -122,7 +122,7 @@ export function TopoNavegacao({
           padding: "9px 16px",
           fontWeight: 800,
           cursor: ocupado || !podeAvancar ? "not-allowed" : "pointer",
-          opacity: ocupado || !podeAvancar ? 0.55 : 1,
+          opacity: ocupado || !podeAvancar ? TEMA.opacidadeDesabilitado : 1,
         }}
       >
         Avançar ›

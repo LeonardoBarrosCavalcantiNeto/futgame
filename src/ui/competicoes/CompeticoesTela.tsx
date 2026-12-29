@@ -176,8 +176,8 @@ function TabelaLateral({ liga }: { liga: LigaParaMostrar }) {
                 {cartonado.nome}{" "}
                 <span style={{ color: TEMA.textoSecundario }}>({cartonado.clube})</span>
               </span>
-              <span style={{ color: "#facc15" }}>{cartonado.amarelos}×🟨</span>
-              <span style={{ color: "#f87171" }}>{cartonado.vermelhos}×🟥</span>
+              <span style={{ color: TEMA.destaque }}>{cartonado.amarelos}×🟨</span>
+              <span style={{ color: TEMA.erro }}>{cartonado.vermelhos}×🟥</span>
             </div>
           ))}
         </div>

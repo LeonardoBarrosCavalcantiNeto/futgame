@@ -5,14 +5,23 @@ export const TEMA = {
   fundo: "#0a0a0a",
   painel: "#141414",
   painelClaro: "#1c1c1c",
-  borda: "#2a2a2a",
+  borda: "#3f3f3f",
   texto: "#f5f5f5",
   textoSecundario: "#a3a3a3",
   destaque: "#facc15",
   destaqueTexto: "#111827",
   erro: "#f87171",
+  erroForte: "#b91c1c",
   sucesso: "#4ade80",
+  energiaAlta: "#22c55e",
+  energiaMedia: "#eab308",
+  energiaBaixa: "#ef4444",
+  foco: "#facc15",
+  opacidadeDesabilitado: 0.55,
 } as const;
+
+/** Fonte única da UI (o corpo da página define em `tema.css`; telas que setam fonte usam este valor). */
+export const fonteUi = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 /** Lista longa com rolagem interna: altura limitada à tela, nunca a página inteira. */
 export const estiloListaRolavel: CSSProperties = {
