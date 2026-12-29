@@ -11,6 +11,7 @@ import type { Banco } from "./banco";
 import { clubeRepositorio } from "./repositorios/clube-repositorio";
 import { criarContratoRepositorio } from "./repositorios/contrato-repositorio";
 import { criarEmprestimoRepositorio } from "./repositorios/emprestimo-repositorio";
+import { garantirEspacoNoElenco } from "./servico-mercado";
 import type { TemporadaIniciada } from "./servico-temporada";
 
 /**
@@ -57,6 +58,10 @@ export async function emprestarJogador(
     dados.dataInicio,
     contratoAnterior.dataFim,
   );
+
+  const destino = await clubeRepositorio.buscarPorId(dados.clubeDestinoId, banco);
+  if (!destino) throw new Error("Clube de destino não encontrado.");
+  await garantirEspacoNoElenco(banco, dados.clubeDestinoId, destino.nome);
 
   const emprestimoId = await emprestimos.criarEmprestimo({
     jogadorId: dados.jogadorId,

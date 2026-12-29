@@ -3,8 +3,16 @@
   "nome": "Pack Mínimo de Teste",
   "autor": "Leonardo",
   "competicoes": [
-    { "nome": "Liga Alfa", "tipo": "LIGA", "nivel": 1 },
-    { "nome": "Liga Beta", "tipo": "LIGA", "nivel": 2 }
+    {
+      "nome": "Liga Alfa",
+      "tipo": "LIGA",
+      "nivel": 1
+    },
+    {
+      "nome": "Liga Beta",
+      "tipo": "LIGA",
+      "nivel": 2
+    }
   ],
   "clubes": [
     {
@@ -706,6 +714,262 @@
             "defesa": 22,
             "fisico": 62
           }
+        },
+        {
+          "nome": "André Coelho (1)",
+          "dataNascimento": "1992-05-30",
+          "nacionalidade": "Brasil",
+          "posicao": "GOL",
+          "pe": "D",
+          "potencial": 66,
+          "atributos": {
+            "elasticidade": 64,
+            "manejo": 63,
+            "chute": 55,
+            "reflexos": 66,
+            "velocidadeGol": 50,
+            "posicionamento": 65
+          }
+        },
+        {
+          "nome": "Gabriel Torres (2)",
+          "dataNascimento": "2003-09-08",
+          "nacionalidade": "Brasil",
+          "posicao": "ATA",
+          "pe": "D",
+          "potencial": 78,
+          "atributos": {
+            "ritmo": 74,
+            "finalizacao": 66,
+            "passe": 55,
+            "drible": 68,
+            "defesa": 22,
+            "fisico": 62
+          }
+        },
+        {
+          "nome": "André Coelho (2)",
+          "dataNascimento": "1992-05-30",
+          "nacionalidade": "Brasil",
+          "posicao": "GOL",
+          "pe": "D",
+          "potencial": 66,
+          "atributos": {
+            "elasticidade": 64,
+            "manejo": 63,
+            "chute": 55,
+            "reflexos": 66,
+            "velocidadeGol": 50,
+            "posicionamento": 65
+          }
+        },
+        {
+          "nome": "Gabriel Torres (3)",
+          "dataNascimento": "2003-09-08",
+          "nacionalidade": "Brasil",
+          "posicao": "ATA",
+          "pe": "D",
+          "potencial": 78,
+          "atributos": {
+            "ritmo": 74,
+            "finalizacao": 66,
+            "passe": 55,
+            "drible": 68,
+            "defesa": 22,
+            "fisico": 62
+          }
+        },
+        {
+          "nome": "André Coelho (3)",
+          "dataNascimento": "1992-05-30",
+          "nacionalidade": "Brasil",
+          "posicao": "GOL",
+          "pe": "D",
+          "potencial": 66,
+          "atributos": {
+            "elasticidade": 64,
+            "manejo": 63,
+            "chute": 55,
+            "reflexos": 66,
+            "velocidadeGol": 50,
+            "posicionamento": 65
+          }
+        },
+        {
+          "nome": "Gabriel Torres (4)",
+          "dataNascimento": "2003-09-08",
+          "nacionalidade": "Brasil",
+          "posicao": "ATA",
+          "pe": "D",
+          "potencial": 78,
+          "atributos": {
+            "ritmo": 74,
+            "finalizacao": 66,
+            "passe": 55,
+            "drible": 68,
+            "defesa": 22,
+            "fisico": 62
+          }
+        },
+        {
+          "nome": "André Coelho (4)",
+          "dataNascimento": "1992-05-30",
+          "nacionalidade": "Brasil",
+          "posicao": "GOL",
+          "pe": "D",
+          "potencial": 66,
+          "atributos": {
+            "elasticidade": 64,
+            "manejo": 63,
+            "chute": 55,
+            "reflexos": 66,
+            "velocidadeGol": 50,
+            "posicionamento": 65
+          }
+        },
+        {
+          "nome": "Gabriel Torres (5)",
+          "dataNascimento": "2003-09-08",
+          "nacionalidade": "Brasil",
+          "posicao": "ATA",
+          "pe": "D",
+          "potencial": 78,
+          "atributos": {
+            "ritmo": 74,
+            "finalizacao": 66,
+            "passe": 55,
+            "drible": 68,
+            "defesa": 22,
+            "fisico": 62
+          }
+        },
+        {
+          "nome": "André Coelho (5)",
+          "dataNascimento": "1992-05-30",
+          "nacionalidade": "Brasil",
+          "posicao": "GOL",
+          "pe": "D",
+          "potencial": 66,
+          "atributos": {
+            "elasticidade": 64,
+            "manejo": 63,
+            "chute": 55,
+            "reflexos": 66,
+            "velocidadeGol": 50,
+            "posicionamento": 65
+          }
+        },
+        {
+          "nome": "Gabriel Torres (6)",
+          "dataNascimento": "2003-09-08",
+          "nacionalidade": "Brasil",
+          "posicao": "ATA",
+          "pe": "D",
+          "potencial": 78,
+          "atributos": {
+            "ritmo": 74,
+            "finalizacao": 66,
+            "passe": 55,
+            "drible": 68,
+            "defesa": 22,
+            "fisico": 62
+          }
+        },
+        {
+          "nome": "André Coelho (6)",
+          "dataNascimento": "1992-05-30",
+          "nacionalidade": "Brasil",
+          "posicao": "GOL",
+          "pe": "D",
+          "potencial": 66,
+          "atributos": {
+            "elasticidade": 64,
+            "manejo": 63,
+            "chute": 55,
+            "reflexos": 66,
+            "velocidadeGol": 50,
+            "posicionamento": 65
+          }
+        },
+        {
+          "nome": "Gabriel Torres (7)",
+          "dataNascimento": "2003-09-08",
+          "nacionalidade": "Brasil",
+          "posicao": "ATA",
+          "pe": "D",
+          "potencial": 78,
+          "atributos": {
+            "ritmo": 74,
+            "finalizacao": 66,
+            "passe": 55,
+            "drible": 68,
+            "defesa": 22,
+            "fisico": 62
+          }
+        },
+        {
+          "nome": "André Coelho (7)",
+          "dataNascimento": "1992-05-30",
+          "nacionalidade": "Brasil",
+          "posicao": "GOL",
+          "pe": "D",
+          "potencial": 66,
+          "atributos": {
+            "elasticidade": 64,
+            "manejo": 63,
+            "chute": 55,
+            "reflexos": 66,
+            "velocidadeGol": 50,
+            "posicionamento": 65
+          }
+        },
+        {
+          "nome": "Gabriel Torres (8)",
+          "dataNascimento": "2003-09-08",
+          "nacionalidade": "Brasil",
+          "posicao": "ATA",
+          "pe": "D",
+          "potencial": 78,
+          "atributos": {
+            "ritmo": 74,
+            "finalizacao": 66,
+            "passe": 55,
+            "drible": 68,
+            "defesa": 22,
+            "fisico": 62
+          }
+        },
+        {
+          "nome": "André Coelho (8)",
+          "dataNascimento": "1992-05-30",
+          "nacionalidade": "Brasil",
+          "posicao": "GOL",
+          "pe": "D",
+          "potencial": 66,
+          "atributos": {
+            "elasticidade": 64,
+            "manejo": 63,
+            "chute": 55,
+            "reflexos": 66,
+            "velocidadeGol": 50,
+            "posicionamento": 65
+          }
+        },
+        {
+          "nome": "Gabriel Torres (9)",
+          "dataNascimento": "2003-09-08",
+          "nacionalidade": "Brasil",
+          "posicao": "ATA",
+          "pe": "D",
+          "potencial": 78,
+          "atributos": {
+            "ritmo": 74,
+            "finalizacao": 66,
+            "passe": 55,
+            "drible": 68,
+            "defesa": 22,
+            "fisico": 62
+          }
         }
       ]
     },
@@ -735,6 +999,262 @@
         },
         {
           "nome": "Diego Faria",
+          "dataNascimento": "1998-12-04",
+          "nacionalidade": "Brasil",
+          "posicao": "ATA",
+          "pe": "A",
+          "potencial": 70,
+          "atributos": {
+            "ritmo": 70,
+            "finalizacao": 68,
+            "passe": 58,
+            "drible": 64,
+            "defesa": 24,
+            "fisico": 67
+          }
+        },
+        {
+          "nome": "Pedro Aragão (1)",
+          "dataNascimento": "1997-02-19",
+          "nacionalidade": "Brasil",
+          "posicao": "GOL",
+          "pe": "D",
+          "potencial": 64,
+          "atributos": {
+            "elasticidade": 62,
+            "manejo": 60,
+            "chute": 54,
+            "reflexos": 64,
+            "velocidadeGol": 48,
+            "posicionamento": 63
+          }
+        },
+        {
+          "nome": "Diego Faria (2)",
+          "dataNascimento": "1998-12-04",
+          "nacionalidade": "Brasil",
+          "posicao": "ATA",
+          "pe": "A",
+          "potencial": 70,
+          "atributos": {
+            "ritmo": 70,
+            "finalizacao": 68,
+            "passe": 58,
+            "drible": 64,
+            "defesa": 24,
+            "fisico": 67
+          }
+        },
+        {
+          "nome": "Pedro Aragão (2)",
+          "dataNascimento": "1997-02-19",
+          "nacionalidade": "Brasil",
+          "posicao": "GOL",
+          "pe": "D",
+          "potencial": 64,
+          "atributos": {
+            "elasticidade": 62,
+            "manejo": 60,
+            "chute": 54,
+            "reflexos": 64,
+            "velocidadeGol": 48,
+            "posicionamento": 63
+          }
+        },
+        {
+          "nome": "Diego Faria (3)",
+          "dataNascimento": "1998-12-04",
+          "nacionalidade": "Brasil",
+          "posicao": "ATA",
+          "pe": "A",
+          "potencial": 70,
+          "atributos": {
+            "ritmo": 70,
+            "finalizacao": 68,
+            "passe": 58,
+            "drible": 64,
+            "defesa": 24,
+            "fisico": 67
+          }
+        },
+        {
+          "nome": "Pedro Aragão (3)",
+          "dataNascimento": "1997-02-19",
+          "nacionalidade": "Brasil",
+          "posicao": "GOL",
+          "pe": "D",
+          "potencial": 64,
+          "atributos": {
+            "elasticidade": 62,
+            "manejo": 60,
+            "chute": 54,
+            "reflexos": 64,
+            "velocidadeGol": 48,
+            "posicionamento": 63
+          }
+        },
+        {
+          "nome": "Diego Faria (4)",
+          "dataNascimento": "1998-12-04",
+          "nacionalidade": "Brasil",
+          "posicao": "ATA",
+          "pe": "A",
+          "potencial": 70,
+          "atributos": {
+            "ritmo": 70,
+            "finalizacao": 68,
+            "passe": 58,
+            "drible": 64,
+            "defesa": 24,
+            "fisico": 67
+          }
+        },
+        {
+          "nome": "Pedro Aragão (4)",
+          "dataNascimento": "1997-02-19",
+          "nacionalidade": "Brasil",
+          "posicao": "GOL",
+          "pe": "D",
+          "potencial": 64,
+          "atributos": {
+            "elasticidade": 62,
+            "manejo": 60,
+            "chute": 54,
+            "reflexos": 64,
+            "velocidadeGol": 48,
+            "posicionamento": 63
+          }
+        },
+        {
+          "nome": "Diego Faria (5)",
+          "dataNascimento": "1998-12-04",
+          "nacionalidade": "Brasil",
+          "posicao": "ATA",
+          "pe": "A",
+          "potencial": 70,
+          "atributos": {
+            "ritmo": 70,
+            "finalizacao": 68,
+            "passe": 58,
+            "drible": 64,
+            "defesa": 24,
+            "fisico": 67
+          }
+        },
+        {
+          "nome": "Pedro Aragão (5)",
+          "dataNascimento": "1997-02-19",
+          "nacionalidade": "Brasil",
+          "posicao": "GOL",
+          "pe": "D",
+          "potencial": 64,
+          "atributos": {
+            "elasticidade": 62,
+            "manejo": 60,
+            "chute": 54,
+            "reflexos": 64,
+            "velocidadeGol": 48,
+            "posicionamento": 63
+          }
+        },
+        {
+          "nome": "Diego Faria (6)",
+          "dataNascimento": "1998-12-04",
+          "nacionalidade": "Brasil",
+          "posicao": "ATA",
+          "pe": "A",
+          "potencial": 70,
+          "atributos": {
+            "ritmo": 70,
+            "finalizacao": 68,
+            "passe": 58,
+            "drible": 64,
+            "defesa": 24,
+            "fisico": 67
+          }
+        },
+        {
+          "nome": "Pedro Aragão (6)",
+          "dataNascimento": "1997-02-19",
+          "nacionalidade": "Brasil",
+          "posicao": "GOL",
+          "pe": "D",
+          "potencial": 64,
+          "atributos": {
+            "elasticidade": 62,
+            "manejo": 60,
+            "chute": 54,
+            "reflexos": 64,
+            "velocidadeGol": 48,
+            "posicionamento": 63
+          }
+        },
+        {
+          "nome": "Diego Faria (7)",
+          "dataNascimento": "1998-12-04",
+          "nacionalidade": "Brasil",
+          "posicao": "ATA",
+          "pe": "A",
+          "potencial": 70,
+          "atributos": {
+            "ritmo": 70,
+            "finalizacao": 68,
+            "passe": 58,
+            "drible": 64,
+            "defesa": 24,
+            "fisico": 67
+          }
+        },
+        {
+          "nome": "Pedro Aragão (7)",
+          "dataNascimento": "1997-02-19",
+          "nacionalidade": "Brasil",
+          "posicao": "GOL",
+          "pe": "D",
+          "potencial": 64,
+          "atributos": {
+            "elasticidade": 62,
+            "manejo": 60,
+            "chute": 54,
+            "reflexos": 64,
+            "velocidadeGol": 48,
+            "posicionamento": 63
+          }
+        },
+        {
+          "nome": "Diego Faria (8)",
+          "dataNascimento": "1998-12-04",
+          "nacionalidade": "Brasil",
+          "posicao": "ATA",
+          "pe": "A",
+          "potencial": 70,
+          "atributos": {
+            "ritmo": 70,
+            "finalizacao": 68,
+            "passe": 58,
+            "drible": 64,
+            "defesa": 24,
+            "fisico": 67
+          }
+        },
+        {
+          "nome": "Pedro Aragão (8)",
+          "dataNascimento": "1997-02-19",
+          "nacionalidade": "Brasil",
+          "posicao": "GOL",
+          "pe": "D",
+          "potencial": 64,
+          "atributos": {
+            "elasticidade": 62,
+            "manejo": 60,
+            "chute": 54,
+            "reflexos": 64,
+            "velocidadeGol": 48,
+            "posicionamento": 63
+          }
+        },
+        {
+          "nome": "Diego Faria (9)",
           "dataNascimento": "1998-12-04",
           "nacionalidade": "Brasil",
           "posicao": "ATA",

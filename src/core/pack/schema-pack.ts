@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CODIGO_CLUBE_REGEX, CODIGO_JOGADOR_REGEX } from "./codigo-externo";
 import { manifestoPackSchema } from "./manifesto-pack";
+import { LIMITE_MAXIMO_ELENCO, LIMITE_MINIMO_ELENCO } from "../mercado/limite-elenco";
 
 const nota = z.number().int().min(0).max(99);
 const cor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "a cor deve estar no formato #rrggbb");
@@ -138,7 +139,10 @@ const clubeSchema = z.strictObject({
   // Grupo fixo na etapa regular da sua competição (9.6): opcional — sem
   // declaração, a abertura sorteia. Tudo-ou-nada por competição (validado abaixo).
   grupo: z.string().min(1).optional(),
-  jogadores: z.array(jogadorSchema),
+  jogadores: z
+    .array(jogadorSchema)
+    .min(LIMITE_MINIMO_ELENCO, `o elenco precisa de pelo menos ${LIMITE_MINIMO_ELENCO} jogadores`)
+    .max(LIMITE_MAXIMO_ELENCO, `o elenco pode ter no máximo ${LIMITE_MAXIMO_ELENCO} jogadores`),
 });
 
 export const packSchema = z

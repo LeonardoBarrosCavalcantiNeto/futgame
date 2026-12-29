@@ -82,6 +82,43 @@ describe("fecharContratacao", () => {
     ]);
   });
 
+  it("recusa contratar com o elenco cheio (teto global de 30), sem mexer em nada", async () => {
+    const { banco, contratos, vendedorId, compradorId, jogadorId, temporadas } = await preparar();
+
+    // Enche o comprador até o teto: jogador + atributos + contrato ativo.
+    for (let i = 0; i < 30; i++) {
+      const j = await banco.execute(
+        `INSERT INTO jogadores (nome, data_nascimento, nacionalidade, posicao, pe, potencial)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [`Reserva ${i}`, "2001-01-01", "Brasil", "VOL", "D", 70],
+      );
+      const id = j.lastInsertId as number;
+      await banco.execute(
+        `INSERT INTO atributos_jogador
+           (jogador_id, ritmo, finalizacao, passe, drible, defesa, fisico)
+         VALUES ($1, 50, 50, 50, 50, 50, 50)`,
+        [id],
+      );
+      await contratos.criarContrato(id, compradorId, 1000, "2027-01-01", "2028-01-01");
+    }
+
+    await expect(
+      fecharContratacao(banco, temporadas, {
+        jogadorId,
+        clubeCompradorId: compradorId,
+        valor: 1000,
+        salario: 1000,
+        dataInicio: "2027-02-01",
+        dataFim: "2029-02-01",
+      }),
+    ).rejects.toThrow(/Elenco cheio/);
+
+    // Nada mudou: o craque segue no vendedor.
+    expect(await contratos.buscarAtivoDoJogador(jogadorId)).toMatchObject({
+      clubeId: vendedorId,
+    });
+  });
+
   it("recusa fora da janela e sem saldo, sem mexer em nada", async () => {
     const { banco, contratos, vendedorId, compradorId, jogadorId, temporadas } = await preparar();
 

@@ -5,12 +5,30 @@ import {
 import { compararDatas } from "../core/calendario/datas";
 import type { Contrato } from "../core/modelos/jogador";
 import { valorDeMercado } from "../core/mercado/valor-jogador";
+import { elencoCheio, LIMITE_MAXIMO_ELENCO } from "../core/mercado/limite-elenco";
 import type { Banco } from "./banco";
 import { clubeRepositorio } from "./repositorios/clube-repositorio";
 import { criarContratoRepositorio } from "./repositorios/contrato-repositorio";
 import { criarEmprestimoRepositorio } from "./repositorios/emprestimo-repositorio";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
 import type { TemporadaIniciada } from "./servico-temporada";
+
+/**
+ * Teto global de elenco (18/12/2026) no destino: cheio, a contratação nem
+ * começa — o jogador precisa vender/emprestar alguém antes.
+ */
+export async function garantirEspacoNoElenco(
+  banco: Banco,
+  clubeId: number,
+  nomeClube: string,
+): Promise<void> {
+  const quantidade = (await jogadorRepositorio.listarPorClube(clubeId, banco)).length;
+  if (elencoCheio(quantidade)) {
+    throw new Error(
+      `Elenco cheio: ${nomeClube} já tem ${quantidade} jogadores (limite de ${LIMITE_MAXIMO_ELENCO}). Venda ou empreste antes de contratar.`,
+    );
+  }
+}
 
 /** Escolhe, entre os clubes informados, quem pode pagar `valor` (maior orçamento primeiro). */
 export function escolherComprador(
@@ -77,6 +95,7 @@ export async function fecharContratacao(
   if (vendedorId === dados.clubeCompradorId) {
     throw new Error("O jogador já pertence ao seu clube.");
   }
+  await garantirEspacoNoElenco(banco, dados.clubeCompradorId, comprador.nome);
 
   // Jogador emprestado não muda de clube no meio do empréstimo: o vínculo de
   // origem comanda (comprar dele apagaria os direitos do clube de origem).
@@ -278,6 +297,8 @@ export async function contratarJogadorLivre(
       `Orçamento insuficiente: ${comprador.nome} tem ${comprador.orcamentoTransferencias}, precisa de ${dados.valor}.`,
     );
   }
+
+  await garantirEspacoNoElenco(banco, dados.clubeId, comprador.nome);
 
   const contratos = criarContratoRepositorio(async () => banco);
   const ativo = await contratos.buscarAtivoDoJogador(dados.jogadorId);

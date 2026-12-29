@@ -14,24 +14,22 @@ function criarPack() {
         corSecundaria: "#ffffff",
         reputacao: 60,
         competicao: "Liga Alfa",
-        jogadores: [
-          {
-            nome: "Fulano da Silva",
-            dataNascimento: "2000-05-10",
-            nacionalidade: "Brasil",
-            posicao: "ATA",
-            pe: "D",
-            potencial: 80,
-            atributos: {
-              ritmo: 75,
-              finalizacao: 78,
-              passe: 60,
-              drible: 70,
-              defesa: 30,
-              fisico: 68,
-            },
+        jogadores: Array.from({ length: 18 }, (_, i) => ({
+          nome: `Fulano da Silva ${i + 1}`,
+          dataNascimento: "2000-05-10",
+          nacionalidade: "Brasil",
+          posicao: "ATA",
+          pe: "D" as const,
+          potencial: 80,
+          atributos: {
+            ritmo: 75,
+            finalizacao: 78,
+            passe: 60,
+            drible: 70,
+            defesa: 30,
+            fisico: 68,
           },
-        ],
+        })),
       },
     ],
   };
@@ -40,6 +38,20 @@ function criarPack() {
 describe("packSchema", () => {
   it("aceita um pack válido", () => {
     expect(packSchema.safeParse(criarPack()).success).toBe(true);
+  });
+
+  it("rejeita elenco fora do limite global (18–30)", () => {
+    const curto = criarPack();
+    curto.clubes[0].jogadores = curto.clubes[0].jogadores.slice(0, 17);
+    expect(packSchema.safeParse(curto).success).toBe(false);
+
+    const longo = criarPack();
+    longo.clubes[0].jogadores = [
+      ...longo.clubes[0].jogadores,
+      ...longo.clubes[0].jogadores.slice(0, 13),
+    ];
+    expect(longo.clubes[0].jogadores).toHaveLength(31);
+    expect(packSchema.safeParse(longo).success).toBe(false);
   });
 
   it("rejeita cor fora do formato #rrggbb", () => {
@@ -312,11 +324,12 @@ describe("códigos externos no pack (8.1a)", () => {
   }
 
   it("aceita pack com código de clube e de jogadores", () => {
+    const jogadores = criarPack().clubes[0].jogadores.map((jogador, indice) =>
+      indice === 0 ? jogadorComCodigo("player:fulano-da-silva") : { ...jogador },
+    ) as Array<Record<string, unknown>>;
     const pack = {
       ...criarPack(),
-      clubes: [
-        clubeComCodigo("club:brasil:clube-exemplo", [jogadorComCodigo("player:fulano-da-silva")]),
-      ],
+      clubes: [clubeComCodigo("club:brasil:clube-exemplo", jogadores)],
     };
     expect(packSchema.safeParse(pack).success).toBe(true);
   });
