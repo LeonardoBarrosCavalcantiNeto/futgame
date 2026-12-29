@@ -16,6 +16,7 @@ import etapaSuico from "../../src-tauri/migrations/014_etapa_suico.sql?raw";
 import titulos from "../../src-tauri/migrations/015_titulos.sql?raw";
 import gruposFixos from "../../src-tauri/migrations/016_grupos_fixos.sql?raw";
 import origemJogador from "../../src-tauri/migrations/017_origem_jogador.sql?raw";
+import propostasCpu from "../../src-tauri/migrations/018_propostas_cpu.sql?raw";
 import type { Banco } from "./banco";
 
 /** Mesmas migrações do app (src-tauri/migrations), na mesma ordem. */
@@ -37,6 +38,7 @@ export const MIGRACOES = [
   titulos,
   gruposFixos,
   origemJogador,
+  propostasCpu,
 ];
 
 /** O plugin do Tauri usa $1, $2...; o SQLite aceita os mesmos números como ?1, ?2. */

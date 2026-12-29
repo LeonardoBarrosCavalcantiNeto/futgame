@@ -12,6 +12,7 @@ interface LinhaJogador {
   potencial: number;
   codigo: string | null;
   origem: OrigemJogador | null;
+  sinalizado_venda: number;
   ritmo: number | null;
   finalizacao: number | null;
   passe: number | null;
@@ -68,6 +69,7 @@ function paraJogador(linha: LinhaJogador): Jogador {
     potencial: linha.potencial,
     codigo: linha.codigo,
     origem: linha.origem,
+    sinalizadoVenda: linha.sinalizado_venda === 1,
     contrato: contratoDaLinha(linha),
   };
 
@@ -100,7 +102,7 @@ function paraJogador(linha: LinhaJogador): Jogador {
   };
 }
 
-const COLUNAS_JOGADOR = `j.id, j.nome, j.data_nascimento, j.nacionalidade, j.posicao, j.pe, j.potencial, j.codigo, j.origem,
+const COLUNAS_JOGADOR = `j.id, j.nome, j.data_nascimento, j.nacionalidade, j.posicao, j.pe, j.potencial, j.codigo, j.origem, j.sinalizado_venda,
       a.ritmo, a.finalizacao, a.passe, a.drible, a.defesa, a.fisico,
       a.elasticidade, a.manejo, a.chute, a.reflexos, a.velocidade_gol, a.posicionamento,
       c.id AS contrato_id, c.clube_id, c.salario, c.data_inicio, c.data_fim`;

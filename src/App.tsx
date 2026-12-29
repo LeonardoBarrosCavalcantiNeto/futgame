@@ -14,6 +14,14 @@ import {
   type ArtilheiroDaCarreira,
   type TitulosDoClube,
 } from "./data/estatisticas-jogadores";
+import {
+  aceitarProposta,
+  gerarPropostasDaJanela,
+  listarPropostasPendentes,
+  recusarProposta,
+  sinalizarVenda,
+  type PropostaParaMostrar,
+} from "./data/servico-propostas";
 import { clubeRepositorio } from "./data/repositorios/clube-repositorio";
 import { jogadorRepositorio } from "./data/repositorios/jogador-repositorio";
 import {
@@ -101,6 +109,7 @@ function App() {
   const [resumoClassificacao, setResumoClassificacao] = useState<LinhaResumoClassificacao[]>([]);
   const [artilhariaCarreira, setArtilhariaCarreira] = useState<ArtilheiroDaCarreira[]>([]);
   const [titulosCarreira, setTitulosCarreira] = useState<TitulosDoClube[]>([]);
+  const [propostas, setPropostas] = useState<PropostaParaMostrar[]>([]);
   const [orcamento, setOrcamento] = useState(0);
   const [tela, setTela] = useState<
     "principal" | "escalacao" | "competicoes" | "elenco" | "detalhe" | "mercado" | "financas"
@@ -548,6 +557,9 @@ function App() {
           salarioAtual: 0,
         })),
       );
+      // Propostas da CPU desta janela (9.14): gerar é idempotente por jogador/janela.
+      await gerarPropostasDaJanela(banco, carreira.clubeId, carreira.save.dataJogo);
+      setPropostas(await listarPropostasPendentes(banco, carreira.clubeId, carreira.save.dataJogo));
       setTela("mercado");
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
@@ -621,6 +633,57 @@ function App() {
         dataFim: dados.dataFim,
         dataAtual: carreira.save.dataJogo,
       });
+      setEscalacao(null);
+      setJogadorSelecionado(null);
+      setTela("elenco");
+      await abrirElenco();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  /** Aceita a proposta da CPU executando transferência/empréstimo (9.14). */
+  async function aceitarPropostaDoMercado(propostaId: number) {
+    if (!carreira) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const banco = await getDb();
+      await aceitarProposta(banco, carreira.temporadas, propostaId, carreira.save.dataJogo);
+      await abrirMercado();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  /** Recusa a proposta da CPU (9.14). */
+  async function recusarPropostaDoMercado(propostaId: number) {
+    if (!carreira) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const banco = await getDb();
+      await recusarProposta(banco, propostaId);
+      await abrirMercado();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  /** Sinaliza/dessinaliza o jogador do detalhe para vender (9.14). */
+  async function sinalizarSelecionado(sinalizado: boolean) {
+    if (!carreira || !jogadorSelecionado) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const banco = await getDb();
+      await sinalizarVenda(banco, jogadorSelecionado.jogador.id, sinalizado);
       setEscalacao(null);
       setJogadorSelecionado(null);
       setTela("elenco");
@@ -1007,6 +1070,13 @@ function App() {
             onEmprestar={(dados) => {
               void emprestarDoMercado(dados);
             }}
+            propostas={propostas}
+            onAceitarProposta={(propostaId) => {
+              void aceitarPropostaDoMercado(propostaId);
+            }}
+            onRecusarProposta={(propostaId) => {
+              void recusarPropostaDoMercado(propostaId);
+            }}
           />
         ) : tela === "detalhe" && jogadorSelecionado ? (
           <DetalheJogadorTela
@@ -1052,6 +1122,9 @@ function App() {
             historico={historico}
             onRenovar={(dados) => {
               void renovarSelecionado(dados);
+            }}
+            onSinalizarVenda={(sinalizado) => {
+              void sinalizarSelecionado(sinalizado);
             }}
           />
         ) : (

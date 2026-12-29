@@ -112,6 +112,12 @@ fn migracoes() -> Vec<Migration> {
             sql: include_str!("../migrations/017_origem_jogador.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 18,
+            description: "propostas_cpu",
+            sql: include_str!("../migrations/018_propostas_cpu.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

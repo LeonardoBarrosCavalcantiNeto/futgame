@@ -4,7 +4,16 @@ import { calcularOvr } from "../../core/ovr/calcular-ovr";
 import { DURACOES_DE_EMPRESTIMO, type DuracaoEmprestimo } from "../../core/mercado/emprestimo";
 import { salarioSugerido } from "../../core/mercado/valor-jogador";
 import { idadeNaData } from "../../core/mercado/valor-jogador";
-import { estiloBotaoDestaque, estiloCard, estiloListaRolavel, formatarMoeda, TEMA } from "../tema";
+import type { PropostaParaMostrar } from "../../data/servico-propostas";
+import { formatarData } from "../principal/formatacao";
+import {
+  estiloBotaoDestaque,
+  estiloBotaoSecundario,
+  estiloCard,
+  estiloListaRolavel,
+  formatarMoeda,
+  TEMA,
+} from "../tema";
 import { TopoNavegacao } from "../TopoNavegacao";
 
 export interface JogadorDoMercado {
@@ -42,6 +51,10 @@ interface MercadoTelaProps {
     opcaoDeCompra: boolean;
     valorOpcao: number | null;
   }) => void;
+  /** Propostas da CPU recebidas nesta janela (9.14), já geradas pelo App. */
+  propostas?: readonly PropostaParaMostrar[];
+  onAceitarProposta?: (propostaId: number) => void;
+  onRecusarProposta?: (propostaId: number) => void;
 }
 
 /**
@@ -70,6 +83,9 @@ export function MercadoTela({
   onContratar,
   onContratarLivre,
   onEmprestar,
+  propostas = [],
+  onAceitarProposta,
+  onRecusarProposta,
 }: MercadoTelaProps) {
   const [selecionadoId, setSelecionadoId] = useState<number | null>(null);
   const [proposta, setProposta] = useState("");
@@ -122,12 +138,67 @@ export function MercadoTela({
       />
       <div style={{ display: "grid", gap: 16, padding: "16px 20px" }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 26 }}>🤝 Mercado de Transferências</h1>
+          <h1 style={{ margin: 0, fontSize: 26 }}>Mercado de Transferências</h1>
           <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
             Encontre novos jogadores para o seu elenco. Orçamento: {formatarMoeda(orcamento)} ·{" "}
             {janelaAberta ? "Janela aberta" : "Janela fechada"}
           </p>
         </div>
+
+        {propostas.length > 0 && (
+          <section style={estiloCard}>
+            <h2 style={{ margin: "0 0 10px", fontSize: 18 }}>
+              Propostas recebidas ({propostas.length})
+            </h2>
+            {propostas.map((proposta) => (
+              <div
+                key={proposta.id}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 12,
+                  padding: "8px 0",
+                  borderBottom: `1px solid ${TEMA.borda}`,
+                }}
+              >
+                <span style={{ fontSize: 14 }}>
+                  <strong>{proposta.jogadorNome}</strong> ·{" "}
+                  {proposta.tipo === "TRANSFERENCIA"
+                    ? `Compra por ${formatarMoeda(proposta.valor)}`
+                    : `Empréstimo de ${proposta.meses} meses${proposta.comOpcao ? ` com opção de ${formatarMoeda(proposta.valorOpcao ?? 0)}` : ""}`}{" "}
+                  · {proposta.clubeProponenteNome} · até {formatarData(proposta.dataExpiracao)}
+                </span>
+                <span style={{ display: "flex", gap: 8, flexShrink: 0 }}>
+                  <button
+                    type="button"
+                    disabled={ocupado || !onAceitarProposta}
+                    onClick={() => onAceitarProposta?.(proposta.id)}
+                    style={{
+                      ...estiloBotaoDestaque,
+                      padding: "6px 12px",
+                      cursor: ocupado ? "wait" : "pointer",
+                    }}
+                  >
+                    Aceitar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={ocupado || !onRecusarProposta}
+                    onClick={() => onRecusarProposta?.(proposta.id)}
+                    style={{
+                      ...estiloBotaoSecundario,
+                      padding: "6px 12px",
+                      cursor: ocupado ? "wait" : "pointer",
+                    }}
+                  >
+                    Recusar
+                  </button>
+                </span>
+              </div>
+            ))}
+          </section>
+        )}
 
         {erro && <p style={{ color: TEMA.erro, margin: 0 }}>Erro: {erro}</p>}
 

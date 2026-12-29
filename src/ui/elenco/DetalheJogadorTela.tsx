@@ -37,6 +37,8 @@ interface DetalheJogadorTelaProps {
   historico?: EntradaDeHistoricoContrato[];
   /** Renova o contrato no próprio clube (salário e novo fim escolhidos na tela). */
   onRenovar?: (dados: { salario: number; dataFim: string }) => void;
+  /** Sinaliza/dessinaliza para vender (9.14): aumenta a chance de proposta da CPU. */
+  onSinalizarVenda?: (sinalizado: boolean) => void;
 }
 
 const estiloLinhaRotuloValor: CSSProperties = {
@@ -68,6 +70,7 @@ export function DetalheJogadorTela({
   onEmprestar,
   historico = [],
   onRenovar,
+  onSinalizarVenda,
 }: DetalheJogadorTelaProps) {
   const [confirmandoVenda, setConfirmandoVenda] = useState(false);
   const [emprestimoAberto, setEmprestimoAberto] = useState(false);
@@ -355,6 +358,21 @@ export function DetalheJogadorTela({
         )}
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {onSinalizarVenda && jogador.contrato && (
+            <button
+              type="button"
+              disabled={ocupado}
+              onClick={() => onSinalizarVenda(!(jogador.sinalizadoVenda ?? false))}
+              style={{
+                ...estiloBotaoSecundario,
+                cursor: ocupado ? "wait" : "pointer",
+                color: jogador.sinalizadoVenda ? TEMA.destaque : undefined,
+                borderColor: jogador.sinalizadoVenda ? TEMA.destaque : undefined,
+              }}
+            >
+              {jogador.sinalizadoVenda ? "Remover sinalização de venda" : "Sinalizar para vender"}
+            </button>
+          )}
           {onRenovar && !renovacaoAberta && jogador.contrato && (
             <button
               type="button"

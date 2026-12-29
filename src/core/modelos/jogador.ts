@@ -42,6 +42,8 @@ interface JogadorBase {
   codigo?: string | null;
   /** Origem declarada no pack (9.10). Nulo em saves/packs antigos = desconhecido. */
   origem?: OrigemJogador | null;
+  /** Treinador sinalizou para vender/emprestar: aumenta chance de proposta (9.14). */
+  sinalizadoVenda?: boolean;
 }
 
 export interface JogadorGoleiro extends JogadorBase {

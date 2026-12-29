@@ -50,6 +50,7 @@ export const TABELAS_PARA_LIMPAR = [
   "financas",
   "contratos",
   "emprestimos",
+  "propostas",
   "escalacoes",
   "taticas",
   "atributos_jogador",

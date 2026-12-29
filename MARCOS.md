@@ -65,7 +65,7 @@ Convenções e estado técnico detalhado: `AGENTS.md`.
 - [x] 1d Tela de mercado mínima + visual preto/amarelo no menu principal (topo com abas) e nas competições (lista de ligas → tabela com meu clube destacado + abas Artilharia/Cartões ao lado); orçamento inicial por reputação na importação
 - [x] 2 Copa do Brasil — **ver pendência abaixo** (núcleo, avanço no calendário e tela da chave feitos; formato com 30 clubes nas oitavas está errado e foi adiado)
 - [x] 3 Venda de jogadores para a CPU pelo valor de mercado (versão simples atual; ver direção do mercado estilo FIFA abaixo)
-- [ ] 3.1 Propostas da CPU na janela (transferência e empréstimo) + sinalizar vender/emprestar aumenta as chances
+- [x] 3.1 Propostas da CPU na janela (transferência e empréstimo) + sinalizar vender/emprestar aumenta as chances ✅ (9.14, 28/12/2026 — `servico-propostas.ts`: geração determinística por seed janela+jogador ao abrir o mercado, sinalizado tem chance 0,85 vs 0,30, valor com fator volátil 0,85–1,15 (3.2 parcial), propostas expiram no fim da janela, aceitar executa pelos serviços de mercado/empréstimo existentes; negociação por mensagens (3.3) segue futura)
 - [ ] 3.2 Valor volátil da proposta (idade, momento atual, tempo de contrato — não só o valor de mercado)
 - [ ] 3.3 Negociação por mensagens com os clubes (contraproposta)
 - [x] 4 Empréstimos (6/12/24 meses, com opção de compra acertada; devolução no vencimento) — metas de contratação obrigatória ficam para o futuro, ver decisões
