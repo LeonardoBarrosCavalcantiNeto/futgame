@@ -2,7 +2,7 @@
 
 Gerada por `scripts/gerar-matriz-cobertura.ts` em 2026-12-29 a partir de `src/packs/` e do catálogo em `data/competitions/countries.csv`. Não editar à mão: regenerar (a fonte de verdade é o pack).
 
-Países no catálogo: 211 · Países com pack: 2 · Sem pack: 209
+Países no catálogo: 211 · Países com pack: 3 · Sem pack: 208
 
 | País | Confederação | Ligas | Copas | Clubes | Estádios | Jogadores (reais/gerados) | Pack/fonte | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ Países no catálogo: 211 · Países com pack: 2 · Sem pack: 209
 | Alemanha | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Andorra | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Armênia | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
-| Áustria | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
+| Áustria | uefa | Bundesliga | — | 12 | 10 | 240 (0/240) | pack:austria:piloto-openfootball | validated |
 | Azerbaijão | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Belarus | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Bélgica | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |

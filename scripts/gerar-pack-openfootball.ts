@@ -11,24 +11,76 @@ import { packSchema } from "../src/core/pack/schema-pack";
 import type { DadosClube } from "../src/core/pack/gerar-pack";
 
 /**
- * OF-3 (piloto OpenFootball): gera o pack da Premier League a partir de
+ * Pilotos OpenFootball (OF-3/IA-3): gera o pack de uma liga a partir de
  * arquivos já baixados para um diretório de staging (nada de rede aqui — o
  * jogo nunca depende de conexão; baixar é passo manual do desenvolvedor):
- *   football.json 2025-26/en.1.json + clubs/europe/england/eng.clubs.txt
- * Uso: npx tsx scripts/gerar-pack-openfootball.ts [dir-staging] [seed]
+ * football.json da temporada + o .txt de clubes do país no repo `clubs`.
+ * Uso: npx tsx scripts/gerar-pack-openfootball.ts [dir-staging] [seed] [piloto]
  * Fontes (CC0 1.0, ver Documentação/INVENTARIO_OPENFOOTBALL.md):
  * football.json + clubs, ambos da organização openfootball no GitHub.
  */
 
+interface ConfigPiloto {
+  arquivoJogos: string;
+  arquivoClubes: string;
+  conjuntoJogos: string;
+  conjuntoClubes: string;
+  paisId: string;
+  paisNome: string;
+  divisaoNome: string;
+  nomeDoPack: string;
+  arquivoSaida: string;
+  reputacaoTopo: number;
+  reputacaoBase: number;
+}
+
+const PILOTOS: Record<string, ConfigPiloto> = {
+  inglaterra: {
+    arquivoJogos: "en.1.json",
+    arquivoClubes: "eng.clubs.txt",
+    conjuntoJogos: "2025-26/en.1.json",
+    conjuntoClubes: "europe/england/eng.clubs.txt",
+    paisId: "inglaterra",
+    paisNome: "Inglaterra",
+    divisaoNome: "Premier League",
+    nomeDoPack: "Inglaterra (piloto OpenFootball)",
+    arquivoSaida: "src/packs/pack-inglaterra-piloto.json",
+    reputacaoTopo: 88,
+    reputacaoBase: 72,
+  },
+  austria: {
+    arquivoJogos: "at.1.json",
+    arquivoClubes: "at.clubs.txt",
+    conjuntoJogos: "2025-26/at.1.json",
+    conjuntoClubes: "europe/austria/at.clubs.txt",
+    paisId: "austria",
+    paisNome: "Áustria",
+    divisaoNome: "Bundesliga",
+    nomeDoPack: "Áustria (piloto OpenFootball)",
+    arquivoSaida: "src/packs/pack-austria-piloto.json",
+    reputacaoTopo: 78,
+    reputacaoBase: 64,
+  },
+};
+
 const diretorioStaging = process.argv[2] ?? "C:/Users/leona/AppData/Local/Temp/opencode/of-staging";
 const seed = Number(process.argv[3] ?? 1);
+const chavePiloto = process.argv[4] ?? "inglaterra";
+const config = PILOTOS[chavePiloto];
+if (!config) {
+  throw new Error(
+    `Piloto desconhecido: ${chavePiloto}. Disponíveis: ${Object.keys(PILOTOS).join(", ")}`,
+  );
+}
 
-const jogosBruto = JSON.parse(readFileSync(join(diretorioStaging, "en.1.json"), "utf8")) as unknown;
+const jogosBruto = JSON.parse(
+  readFileSync(join(diretorioStaging, config.arquivoJogos), "utf8"),
+) as unknown;
 const participantes = extrairParticipantesDoJson(jogosBruto);
 const clubesDaFonte = extrairClubesDaFonte(
-  readFileSync(join(diretorioStaging, "eng.clubs.txt"), "utf8"),
+  readFileSync(join(diretorioStaging, config.arquivoClubes), "utf8"),
 );
-const relatorio = reconciliarParticipantes(participantes.clubes, clubesDaFonte, "inglaterra");
+const relatorio = reconciliarParticipantes(participantes.clubes, clubesDaFonte, config.paisId);
 
 console.log(
   `Reconciliação: ${relatorio.reconciliados.length} encontrados, ` +
@@ -78,17 +130,17 @@ const dadosClubes: DadosClube[] = relatorio.reconciliados.map((rec, indice) => {
 
 const pack = gerarPackDePais(
   {
-    id: "inglaterra",
-    nomeDoPack: "Inglaterra (piloto OpenFootball)",
-    pais: { id: "inglaterra", nome: "Inglaterra" },
+    id: config.paisId,
+    nomeDoPack: config.nomeDoPack,
+    pais: { id: config.paisId, nome: config.paisNome },
     confederacao: { id: "uefa", nome: "UEFA" },
     divisoes: [
       {
-        nome: "Premier League",
+        nome: config.divisaoNome,
         clubes: relatorio.reconciliados.length,
         formato: "turno-returno",
-        reputacaoTopo: 88,
-        reputacaoBase: 72,
+        reputacaoTopo: config.reputacaoTopo,
+        reputacaoBase: config.reputacaoBase,
         sobem: 0,
         descem: 0,
       },
@@ -101,21 +153,21 @@ const pack = gerarPackDePais(
 // Identidade/estádio da fonte por cima do molde (o molde não emite esses campos).
 const porNome = new Map(relatorio.reconciliados.map((rec) => [rec.clube.nome, rec]));
 pack.manifesto = {
-  id: montarCodigoPack("inglaterra", "piloto-openfootball"),
+  id: montarCodigoPack(config.paisId, "piloto-openfootball"),
   versao: "0.1.0",
   nome: pack.nome,
   fontes: [
     {
       nome: "OpenFootball football.json",
       url: "https://github.com/openfootball/football.json",
-      conjunto: "2025-26/en.1.json",
+      conjunto: config.conjuntoJogos,
       licenca: "CC0-1.0",
       dataConsulta: "2026-12-29",
     },
     {
       nome: "OpenFootball clubs",
       url: "https://github.com/openfootball/clubs",
-      conjunto: "europe/england/eng.clubs.txt",
+      conjunto: config.conjuntoClubes,
       licenca: "CC0-1.0",
       dataConsulta: "2026-12-29",
     },
@@ -125,16 +177,16 @@ for (const clube of pack.clubes) {
   const rec = porNome.get(clube.nome);
   if (!rec) continue;
   clube.codigo = rec.codigoClube;
-  clube.paisId = "inglaterra";
+  clube.paisId = config.paisId;
   // A fonte anota "Cidade (estádio) – Condado ceremonial"; fica só a cidade.
   if (rec.clube.cidade) clube.cidade = rec.clube.cidade.split(/\s+(?:[–—›(]|##)/)[0]!.trim();
   if (rec.clube.estadioNome) clube.estadio = { nome: rec.clube.estadioNome };
 }
 
 const validado = packSchema.parse(pack);
-const destino = "src/packs/pack-inglaterra-piloto.json";
+const destino = config.arquivoSaida;
 writeFileSync(destino, JSON.stringify(validado, null, 2) + "\n", "utf8");
 console.log(
   `Pack gravado em ${destino}: ${validado.clubes.length} clubes, ` +
-    `${validado.clubes.reduce((soma, c) => soma + c.jogadores.length, 0)} jogadores (seed ${seed}). Fontes: football.json 2025-26/en.1.json + clubs eng.clubs.txt (CC0), consultadas em 29/12/2026.`,
+    `${validado.clubes.reduce((soma, c) => soma + c.jogadores.length, 0)} jogadores (seed ${seed}). Fontes: football.json ${config.conjuntoJogos} + clubs ${config.conjuntoClubes} (CC0), consultadas em 29/12/2026.`,
 );
