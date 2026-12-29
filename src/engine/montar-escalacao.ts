@@ -11,16 +11,20 @@ function melhoresPrimeiro(elenco: Jogador[]): Jogador[] {
 }
 
 /**
- * Monta a escalação com os melhores jogadores de cada vaga da formação.
- * Titulares na ordem das vagas (goleiro primeiro); reservas por OVR decrescente.
+ * Monta a escalação a partir de uma ordem já decidida (melhores primeiro):
+ * 1ª passada por posição exata, 2ª adaptando (goleiro só por goleiro).
+ * Devolve também quantas vagas foram adaptadas (o assistente explica).
  */
-export function montarEscalacao(elenco: Jogador[], formacao: Formacao, clubeId: number): Escalacao {
+export function montarAPartirDaOrdem(
+  ordenados: Jogador[],
+  formacao: Formacao,
+  clubeId: number,
+): { escalacao: Escalacao; vagasAdaptadas: number } {
   const vagas = FORMACOES[formacao];
-  if (elenco.length < vagas.length) {
-    throw new Error(`Elenco com ${elenco.length} jogadores; são necessários ${vagas.length}.`);
+  if (ordenados.length < vagas.length) {
+    throw new Error(`Elenco com ${ordenados.length} jogadores; são necessários ${vagas.length}.`);
   }
 
-  const ordenados = melhoresPrimeiro(elenco);
   const usados = new Set<number>();
   const titulares: (Jogador | null)[] = vagas.map(() => null);
 
@@ -35,6 +39,7 @@ export function montarEscalacao(elenco: Jogador[], formacao: Formacao, clubeId: 
 
   // 2ª passada: vagas sem jogador da posição recebem o melhor restante
   // (goleiro só por goleiro, jogador de linha só por jogador de linha).
+  let adaptadas = 0;
   vagas.forEach((vaga, i) => {
     if (titulares[i]) return;
     const precisaGoleiro = vaga.posicao === "GOL";
@@ -46,12 +51,24 @@ export function montarEscalacao(elenco: Jogador[], formacao: Formacao, clubeId: 
     }
     titulares[i] = achado;
     usados.add(achado.id);
+    adaptadas++;
   });
 
   return {
-    clubeId,
-    formacao,
-    titulares: titulares.filter((j): j is Jogador => j !== null),
-    reservas: ordenados.filter((j) => !usados.has(j.id)),
+    escalacao: {
+      clubeId,
+      formacao,
+      titulares: titulares.filter((j): j is Jogador => j !== null),
+      reservas: ordenados.filter((j) => !usados.has(j.id)),
+    },
+    vagasAdaptadas: adaptadas,
   };
+}
+
+/**
+ * Monta a escalação com os melhores jogadores de cada vaga da formação.
+ * Titulares na ordem das vagas (goleiro primeiro); reservas por OVR decrescente.
+ */
+export function montarEscalacao(elenco: Jogador[], formacao: Formacao, clubeId: number): Escalacao {
+  return montarAPartirDaOrdem(melhoresPrimeiro(elenco), formacao, clubeId).escalacao;
 }

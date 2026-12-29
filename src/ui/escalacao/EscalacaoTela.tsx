@@ -39,6 +39,10 @@ interface EscalacaoTelaProps {
   onTaticaChange?: (tatica: import("../../engine/tatica").Tatica) => void;
   /** Jogadores indisponíveis agora (suspensos/lesionados), marcados no editor. */
   indisponiveis?: ReadonlySet<number>;
+  /** Aplica a sugestão do assistente de escalação (9.16). */
+  onAplicarSugestao?: () => void;
+  /** Critérios da última sugestão aplicada (explicação do assistente). */
+  criteriosSugestao?: readonly string[];
 }
 
 function Linha({ numero, jogador }: { numero: number; jogador: Jogador }) {
@@ -105,6 +109,8 @@ export function EscalacaoTela({
   tatica,
   onTaticaChange,
   indisponiveis,
+  onAplicarSugestao,
+  criteriosSugestao,
 }: EscalacaoTelaProps) {
   return (
     <div>
@@ -127,7 +133,7 @@ export function EscalacaoTela({
       <div style={{ display: "grid", gap: 14, padding: "16px 20px" }}>
         <header>
           <h1 style={{ margin: 0, fontSize: 28 }}>
-            👕 Escalação{" "}
+            Escalação{" "}
             <span
               style={{
                 fontSize: 15,
@@ -147,6 +153,33 @@ export function EscalacaoTela({
         </header>
 
         {erro && <p style={{ color: TEMA.erro, margin: 0 }}>Erro: {erro}</p>}
+
+        {onAplicarSugestao && (
+          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              disabled={ocupado}
+              onClick={onAplicarSugestao}
+              style={{ ...estiloBotaoSecundario, cursor: ocupado ? "wait" : "pointer" }}
+            >
+              Sugerir escalação (assistente)
+            </button>
+            {criteriosSugestao && criteriosSugestao.length > 0 && (
+              <ul
+                style={{
+                  margin: 0,
+                  paddingLeft: 18,
+                  color: TEMA.textoSecundario,
+                  fontSize: 13,
+                }}
+              >
+                {criteriosSugestao.map((criterio) => (
+                  <li key={criterio}>{criterio}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         {onSalvar ? (
           <EscalacaoEditor

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import { proximoEvento } from "./core/calendario/calendario-temporada";
+import { sugerirEscalacao } from "./engine/assistente-escalacao";
 import type { Jogador } from "./core/modelos/jogador";
 import type { Partida } from "./core/modelos/partida";
 import { validarPack } from "./core/pack/validar-pack";
@@ -112,6 +113,7 @@ function App() {
   const [artilhariaCarreira, setArtilhariaCarreira] = useState<ArtilheiroDaCarreira[]>([]);
   const [titulosCarreira, setTitulosCarreira] = useState<TitulosDoClube[]>([]);
   const [propostas, setPropostas] = useState<PropostaParaMostrar[]>([]);
+  const [criteriosSugestao, setCriteriosSugestao] = useState<string[]>([]);
   const [orcamento, setOrcamento] = useState(0);
   const [tela, setTela] = useState<
     "principal" | "escalacao" | "competicoes" | "elenco" | "detalhe" | "mercado" | "financas"
@@ -649,6 +651,38 @@ function App() {
     }
   }
 
+  /** Aplica a sugestão do assistente de escalação (9.16) e guarda os critérios. */
+  async function aplicarSugestaoDeEscalacao() {
+    if (!carreira || !escalacao) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const temporadaId = carreira.temporadas[0]?.temporada.id;
+      const fadiga = new Map<number, number>();
+      if (temporadaId !== undefined) {
+        const medida = await fadigaDoElenco(
+          repositoriosDoJogo.partidas,
+          temporadaId,
+          carreira.clubeId,
+        );
+        for (const [jogadorId, valor] of medida) fadiga.set(jogadorId, valor);
+      }
+      const sugestao = sugerirEscalacao(
+        elencoDoClube,
+        fadiga,
+        indisponiveis,
+        escalacao.formacao,
+        carreira.clubeId,
+      );
+      setEscalacao(sugestao.escalacao);
+      setCriteriosSugestao(sugestao.criterios);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   /** Aceita a proposta da CPU executando transferência/empréstimo (9.14). */
   async function aceitarPropostaDoMercado(propostaId: number) {
     if (!carreira) return;
@@ -962,6 +996,10 @@ function App() {
             tatica={tatica}
             onTaticaChange={(nova) => setTatica(nova)}
             indisponiveis={indisponiveis}
+            onAplicarSugestao={() => {
+              void aplicarSugestaoDeEscalacao();
+            }}
+            criteriosSugestao={criteriosSugestao}
             onSalvar={() => {
               void salvarEscalacao();
             }}
