@@ -64,7 +64,7 @@ function janelaAtual(dataJogo: string): { inicio: string; fim: string } | null {
   );
 }
 
-function somarMeses(data: string, meses: number): string {
+export function somarMeses(data: string, meses: number): string {
   const ano = Number(data.slice(0, 4));
   const mesTotal = Number(data.slice(5, 7)) + meses;
   const anoAlvo = ano + Math.floor((mesTotal - 1) / 12);

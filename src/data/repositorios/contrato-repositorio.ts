@@ -75,6 +75,41 @@ export function criarContratoRepositorio(obterBanco: () => Promise<Banco>) {
     return resultado.lastInsertId as number;
   }
 
+  /**
+   * Pré-contrato (9.15): contrato FUTURO inativo (ativo = 0) que assume quando
+   * o atual expira — não desliga nada agora. Nota: por ser inativo, ele aparece
+   * no histórico antes da vigência (aceito na v1; a ativação é em
+   * `expirarContratosVencidos`).
+   */
+  async function criarPreContrato(
+    jogadorId: number,
+    clubeId: number,
+    salario: number,
+    dataInicio: string,
+    dataFim: string,
+  ): Promise<number> {
+    const banco = await obterBanco();
+    const resultado = await banco.execute(
+      `INSERT INTO contratos (jogador_id, clube_id, salario, data_inicio, data_fim, ativo)
+       VALUES ($1, $2, $3, $4, $5, 0)`,
+      [jogadorId, clubeId, salario, dataInicio, dataFim],
+    );
+    return resultado.lastInsertId as number;
+  }
+
+  /** Pré-contrato pendente do jogador a partir de `aPartirDe` (início futuro), ou null. */
+  async function buscarPreContrato(jogadorId: number, aPartirDe: string): Promise<Contrato | null> {
+    const banco = await obterBanco();
+    const linhas = await banco.select<LinhaContrato[]>(
+      `SELECT id, jogador_id, clube_id, salario, data_inicio, data_fim
+       FROM contratos
+       WHERE jogador_id = $1 AND ativo = 0 AND data_inicio >= $2
+       ORDER BY data_inicio, id LIMIT 1`,
+      [jogadorId, aPartirDe],
+    );
+    return linhas[0] ? paraContrato(linhas[0]) : null;
+  }
+
   /** Encerra o contrato ativo do jogador (ativo = 0), sem criar outro. */
   async function encerrarContrato(jogadorId: number): Promise<void> {
     const banco = await obterBanco();
@@ -108,6 +143,8 @@ export function criarContratoRepositorio(obterBanco: () => Promise<Banco>) {
     buscarAtivoDoJogador,
     listarAtivosDoClube,
     criarContrato,
+    criarPreContrato,
+    buscarPreContrato,
     encerrarContrato,
     listarHistoricoDoJogador,
   };

@@ -19,6 +19,7 @@ import {
   gerarPropostasDaJanela,
   listarPropostasPendentes,
   recusarProposta,
+  somarMeses,
   sinalizarVenda,
   type PropostaParaMostrar,
 } from "./data/servico-propostas";
@@ -69,6 +70,7 @@ import { financaDoJogo, type LancamentoFinanca } from "./data/repositorios/finan
 import { valorDeMercado, salarioSugerido } from "./core/mercado/valor-jogador";
 import {
   contratarJogadorLivre,
+  assinarPreContrato,
   fecharContratacao,
   renovarContrato,
   valorAtualDoJogador,
@@ -541,6 +543,9 @@ function App() {
             clubeId: clube.id,
             valor: valorDeMercado(jogador, clube.reputacao, carreira.save.dataJogo),
             salarioAtual: jogador.contrato?.salario ?? 0,
+            preContratavel:
+              jogador.contrato !== null &&
+              jogador.contrato.dataFim <= somarMeses(carreira.save.dataJogo, 6),
           });
         }
       }
@@ -688,6 +693,29 @@ function App() {
       setJogadorSelecionado(null);
       setTela("elenco");
       await abrirElenco();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  /** Assina pré-contrato com o jogador do mercado (assume no fim do contrato atual, 9.15). */
+  async function preContratarDoMercado(jogadorId: number) {
+    if (!carreira) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const banco = await getDb();
+      const atual = await valorAtualDoJogador(banco, jogadorId, carreira.save.dataJogo);
+      if (!atual) throw new Error("Jogador não está disponível no mercado.");
+      await assinarPreContrato(banco, {
+        jogadorId,
+        clubeId: carreira.clubeId,
+        salario: salarioSugerido(atual.valor),
+        dataAtual: carreira.save.dataJogo,
+      });
+      await abrirMercado();
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {
@@ -1076,6 +1104,9 @@ function App() {
             }}
             onRecusarProposta={(propostaId) => {
               void recusarPropostaDoMercado(propostaId);
+            }}
+            onPreContratar={(jogadorId) => {
+              void preContratarDoMercado(jogadorId);
             }}
           />
         ) : tela === "detalhe" && jogadorSelecionado ? (

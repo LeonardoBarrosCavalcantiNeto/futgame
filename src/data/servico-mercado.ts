@@ -11,6 +11,7 @@ import { clubeRepositorio } from "./repositorios/clube-repositorio";
 import { criarContratoRepositorio } from "./repositorios/contrato-repositorio";
 import { criarEmprestimoRepositorio } from "./repositorios/emprestimo-repositorio";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
+import { somarMeses } from "./servico-propostas";
 import type { TemporadaIniciada } from "./servico-temporada";
 
 /**
@@ -213,11 +214,69 @@ export async function valorAtualDoJogador(
  * do evento ainda vale — o jogador joga a partida da data e sai depois.
  */
 export async function expirarContratosVencidos(banco: Banco, dataJogo: string): Promise<number> {
+  // Pré-contratos que assumem junto (9.15): quem está vencendo agora pode ter
+  // um pré com início exatamente no fim do contrato atual — ativa só esse.
+  const vencendo = await banco.select<{ jogador_id: number; data_fim: string }[]>(
+    "SELECT jogador_id, data_fim FROM contratos WHERE ativo = 1 AND data_fim < $1",
+    [dataJogo],
+  );
   const resultado = await banco.execute(
     "UPDATE contratos SET ativo = 0 WHERE ativo = 1 AND data_fim < $1",
     [dataJogo],
   );
+  for (const vencido of vencendo) {
+    await banco.execute(
+      "UPDATE contratos SET ativo = 1 WHERE jogador_id = $1 AND ativo = 0 AND data_inicio = $2",
+      [vencido.jogador_id, vencido.data_fim],
+    );
+  }
   return resultado.rowsAffected;
+}
+
+/**
+ * Pré-contrato (9.15): assina hoje, sem custo, um jogador de outro clube cujo
+ * contrato vence em até 6 meses. O vínculo novo nasce inativo com início no
+ * fim do atual e assume na expiração (`expirarContratosVencidos`). Duração
+ * fixa de 2 anos a partir da vigência. Fora de janela é permitido por desenho
+ * (é exatamente para isso que o mecanismo existe).
+ */
+export async function assinarPreContrato(
+  banco: Banco,
+  dados: { jogadorId: number; clubeId: number; salario: number; dataAtual: string },
+): Promise<Contrato> {
+  if (dados.salario < 0) throw new Error("O salário não pode ser negativo.");
+
+  const clube = await clubeRepositorio.buscarPorId(dados.clubeId, banco);
+  if (!clube) throw new Error("Clube de destino não encontrado.");
+
+  const contratos = criarContratoRepositorio(async () => banco);
+  const atual = await contratos.buscarAtivoDoJogador(dados.jogadorId);
+  if (!atual) {
+    throw new Error("O jogador está livre: contrate-o direto, sem pré-contrato.");
+  }
+  if (atual.clubeId === dados.clubeId) {
+    throw new Error("O jogador já pertence ao seu clube.");
+  }
+  if (compararDatas(atual.dataFim, somarMeses(dados.dataAtual, 6)) > 0) {
+    throw new Error(
+      `O contrato do jogador vai até ${atual.dataFim}: pré-contrato só nos últimos 6 meses.`,
+    );
+  }
+  if (await contratos.buscarPreContrato(dados.jogadorId, atual.dataFim)) {
+    throw new Error("O jogador já tem um pré-contrato assinado.");
+  }
+  await garantirEspacoNoElenco(banco, dados.clubeId, clube.nome);
+
+  const dataInicio = atual.dataFim;
+  const dataFim = `${Number(dataInicio.slice(0, 4)) + 2}${dataInicio.slice(4)}`;
+  const contratoId = await contratos.criarPreContrato(
+    dados.jogadorId,
+    dados.clubeId,
+    dados.salario,
+    dataInicio,
+    dataFim,
+  );
+  return { id: contratoId, clubeId: dados.clubeId, salario: dados.salario, dataInicio, dataFim };
 }
 
 /**

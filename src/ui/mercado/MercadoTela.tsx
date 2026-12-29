@@ -22,6 +22,8 @@ export interface JogadorDoMercado {
   clubeId: number;
   valor: number;
   salarioAtual: number;
+  /** Contrato vence em ≤6 meses: pode assinar pré-contrato (9.15). */
+  preContratavel?: boolean;
 }
 
 interface MercadoTelaProps {
@@ -55,6 +57,8 @@ interface MercadoTelaProps {
   propostas?: readonly PropostaParaMostrar[];
   onAceitarProposta?: (propostaId: number) => void;
   onRecusarProposta?: (propostaId: number) => void;
+  /** Assina pré-contrato com o jogador (9.15): assume no fim do contrato atual. */
+  onPreContratar?: (jogadorId: number) => void;
 }
 
 /**
@@ -86,6 +90,7 @@ export function MercadoTela({
   propostas = [],
   onAceitarProposta,
   onRecusarProposta,
+  onPreContratar,
 }: MercadoTelaProps) {
   const [selecionadoId, setSelecionadoId] = useState<number | null>(null);
   const [proposta, setProposta] = useState("");
@@ -362,6 +367,23 @@ export function MercadoTela({
                 >
                   📋 Fazer Proposta
                 </button>
+
+                {selecionado.preContratavel && onPreContratar && (
+                  <>
+                    <p style={{ margin: 0, color: TEMA.textoSecundario, fontSize: 13 }}>
+                      Contrato vence em breve: você pode assinar um pré-contrato agora e o jogador
+                      chega quando o vínculo atual terminar.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={ocupado}
+                      onClick={() => onPreContratar(selecionado.jogador.id)}
+                      style={{ ...estiloBotaoSecundario, cursor: ocupado ? "wait" : "pointer" }}
+                    >
+                      Assinar pré-contrato
+                    </button>
+                  </>
+                )}
 
                 {onEmprestar && (
                   <div
