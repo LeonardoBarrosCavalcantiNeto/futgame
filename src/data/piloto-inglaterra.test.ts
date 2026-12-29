@@ -1,0 +1,115 @@
+import { describe, expect, it } from "vitest";
+import type { Pack } from "../core/pack/schema-pack";
+import { montarEscalacao } from "../engine/montar-escalacao";
+import { simularPartida } from "../engine/partida";
+import { sementeDaPartida } from "../engine/semente-da-partida";
+import packInglaterra from "../packs/pack-inglaterra-piloto.json";
+import { criarBancoDeTeste } from "./banco-de-teste";
+import { importarPackOrquestrado } from "./orquestrador-de-pack";
+import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
+import { avancar, partidaPendenteEmQualquerCompeticao } from "./servico-avanco";
+import { abrirTemporadas } from "./servico-carreira";
+import { gravarResultadoDaPartida, type EscalacaoDoClube } from "./servico-rodada";
+import { criarRepositoriosDaTemporada } from "./servico-temporada";
+import { virarTemporada } from "./servico-virada";
+
+/**
+ * Piloto OpenFootball (OF-3): o pack nasceu das fontes reais (football.json
+ * 2025-26/en.1 + clubs eng.clubs.txt, CC0) via scripts/gerar-pack-openfootball.ts
+ * e entra pelo mesmo caminho de qualquer pack externo — importar do disco,
+ * abrir, jogar o ano inteiro e virar a temporada.
+ */
+describe("piloto Inglaterra ponta a ponta (OF-3)", () => {
+  it("importa os 20 clubes com estádios, joga 380 partidas, vira e recarrega sem duplicar", async () => {
+    const banco = await criarBancoDeTeste();
+    const repositorios = criarRepositoriosDaTemporada(async () => banco);
+    const relatorio = await importarPackOrquestrado(banco, packInglaterra as unknown as Pack);
+    expect(relatorio.clubes).toBe(20);
+    expect(relatorio.jogadores).toBe(400);
+
+    // Estádio/cidade da fonte persistem como identidade do clube (8.2A).
+    const anfield = await banco.select<{ nome: string; cidade: string | null }[]>(
+      `SELECT e.nome, c.cidade FROM clubes c JOIN estadios e ON e.id = c.estadio_id
+       WHERE c.nome = 'Liverpool FC'`,
+    );
+    expect(anfield[0]).toEqual({ nome: "Anfield", cidade: "Liverpool" });
+    const gerados = await banco.select<{ total: number }[]>(
+      "SELECT COUNT(*) AS total FROM jogadores WHERE origem = 'gerado'",
+    );
+    expect(gerados[0]?.total).toBe(400);
+
+    const temporadas = await abrirTemporadas(repositorios, "2027-01-01", 42);
+    expect(temporadas.map((t) => t.competicao.nome)).toEqual(["Premier League"]);
+    const participacoes = await banco.select<{ total: number }[]>(
+      "SELECT COUNT(*) AS total FROM participacoes",
+    );
+    expect(participacoes[0]?.total).toBe(20);
+
+    const escalacaoDoClube: EscalacaoDoClube = async (clubeId) =>
+      montarEscalacao(await jogadorRepositorio.listarPorClube(clubeId, banco), "4-3-3", clubeId);
+    const [clubeDoTreinador] = await repositorios.competicoes.listarIdsDosClubes(
+      temporadas[0]!.competicao.id,
+    );
+
+    const jogarPendente = async (data: string) => {
+      for (;;) {
+        const pendente = await partidaPendenteEmQualquerCompeticao(
+          repositorios,
+          clubeDoTreinador!,
+          data,
+        );
+        if (!pendente) return;
+        const seed = sementeDaPartida(pendente.id);
+        const resultado = simularPartida(
+          await escalacaoDoClube(pendente.mandanteId),
+          await escalacaoDoClube(pendente.visitanteId),
+          seed,
+        );
+        await gravarResultadoDaPartida(repositorios, pendente, resultado, seed);
+      }
+    };
+
+    let data = "2027-01-01";
+    for (let passo = 0; passo < 300; passo++) {
+      await jogarPendente(data);
+      let avanco;
+      try {
+        avanco = await avancar(repositorios, escalacaoDoClube, temporadas, clubeDoTreinador!, data);
+      } catch (e) {
+        if (e instanceof Error && /acabou/.test(e.message)) break;
+        if (e instanceof Error && /Jogue a partida/.test(e.message)) continue;
+        throw e;
+      }
+      data = avanco.data;
+      await jogarPendente(data);
+      if (avanco.evento.tipo === "FIM_TEMPORADA") break;
+    }
+
+    const partidas = await repositorios.partidas.listarDaTemporada(temporadas[0]!.temporada.id);
+    expect(partidas).toHaveLength(380);
+    expect(partidas.filter((p) => p.status === "AGENDADA")).toEqual([]);
+
+    const virada = await virarTemporada(
+      repositorios,
+      repositorios.obterBanco,
+      temporadas,
+      "2027-12-31",
+      42,
+    );
+    expect(virada.anoNovo).toBe(2028);
+    expect(virada.movimentacoes).toEqual([]);
+
+    const titulos = await banco.select<{ total: number }[]>(
+      "SELECT COUNT(*) AS total FROM titulos",
+    );
+    expect(titulos[0]?.total).toBe(1);
+
+    // Recarga de 2028: temporadas/participações novas sem duplicar as de 2027.
+    const de2028 = await abrirTemporadas(repositorios, "2028-01-01", 42);
+    expect(de2028.map((t) => t.competicao.nome)).toEqual(["Premier League"]);
+    const totalParticipacoes = await banco.select<{ total: number }[]>(
+      "SELECT COUNT(*) AS total FROM participacoes",
+    );
+    expect(totalParticipacoes[0]?.total).toBe(40);
+  });
+});
