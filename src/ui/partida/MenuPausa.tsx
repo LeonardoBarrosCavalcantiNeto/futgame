@@ -52,7 +52,6 @@ export function MenuPausa({
     ...(onContinuar
       ? [
           {
-            icone: "▶",
             titulo: "Continuar Partida",
             subtitulo: "Retomar o jogo de onde parou",
             destaque: true,
@@ -61,7 +60,6 @@ export function MenuPausa({
         ]
       : []),
     {
-      icone: "📊",
       titulo: "Estatísticas da Partida",
       subtitulo: "Gols e cartões até aqui",
       destaque: false,
@@ -70,7 +68,6 @@ export function MenuPausa({
     ...(children
       ? [
           {
-            icone: "👕",
             titulo: "Tática e Escalação",
             subtitulo: "Ajustar formação e substituições",
             destaque: false,
@@ -106,14 +103,14 @@ export function MenuPausa({
           style={{
             margin: 0,
             border: `1px solid ${TEMA.erro}`,
-            background: "rgba(248,113,113,0.12)",
+            background: TEMA.erroSuave,
             color: TEMA.erro,
             borderRadius: 8,
             padding: "9px 12px",
             fontWeight: 700,
           }}
         >
-          ⚠️ {aviso}
+          {aviso}
         </p>
       )}
 
@@ -136,7 +133,7 @@ export function MenuPausa({
           }}
         >
           <span style={{ color: TEMA.destaque, fontSize: 12, fontWeight: 800, letterSpacing: 1 }}>
-            ⚽ {tempoRotulo.toUpperCase()}
+            ● {tempoRotulo.toUpperCase()}
           </span>
           <div
             style={{
@@ -166,7 +163,7 @@ export function MenuPausa({
             ) : (
               gols.map((gol, indice) => (
                 <span key={indice} style={{ fontSize: 13 }}>
-                  ⚽ {gol.autor}{" "}
+                  ● {gol.autor}{" "}
                   <span style={{ color: TEMA.destaque, fontWeight: 700 }}>{gol.minuto}&apos;</span>
                 </span>
               ))
@@ -194,15 +191,12 @@ export function MenuPausa({
                     padding: "12px 14px",
                     borderRadius: 10,
                     border: `1px solid ${opcao.destaque ? TEMA.destaque : TEMA.borda}`,
-                    background: opcao.destaque ? "rgba(250,204,21,0.12)" : "transparent",
+                    background: opcao.destaque ? TEMA.destaqueSuave : "transparent",
                     color: TEMA.texto,
                     font: "inherit",
                     cursor: "pointer",
                   }}
                 >
-                  <span aria-hidden style={{ fontSize: 16 }}>
-                    {opcao.icone}
-                  </span>
                   <span style={{ flex: 1 }}>
                     <strong
                       style={{
@@ -236,8 +230,10 @@ export function MenuPausa({
                   }}
                 >
                   <span>{nome}</span>
-                  <span style={{ color: TEMA.textoSecundario }}>
-                    🟨 {cartoes[lado].amarelos} · 🟥 {cartoes[lado].vermelhos}
+                  <span>
+                    <span style={{ color: TEMA.destaque }}>Amarelos: {cartoes[lado].amarelos}</span>
+                    {" · "}
+                    <span style={{ color: TEMA.erro }}>Vermelhos: {cartoes[lado].vermelhos}</span>
                   </span>
                 </div>
               ))}

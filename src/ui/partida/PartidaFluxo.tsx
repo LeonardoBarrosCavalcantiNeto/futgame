@@ -6,7 +6,7 @@ import type { EstiloJogador } from "../campo/PartidaCampo";
 import { GoleiroExpulsoMenu, type EscolhaDoGoleiro } from "./GoleiroExpulsoMenu";
 import { MenuPausa, type GolDoPlacar } from "./MenuPausa";
 import { TEMA } from "../tema";
-import type { TrocaDoIntervalo } from "./IntervaloMenu";
+import type { TrocaDoIntervalo } from "./PainelPausa";
 import { PainelPausa } from "./PainelPausa";
 import { PartidaTela } from "./PartidaTela";
 import { ResultadoTela } from "./ResultadoTela";

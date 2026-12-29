@@ -1,34 +1,39 @@
 import type { TipoEvento } from "../../engine/tipos-partida";
+import { TEMA } from "../tema";
 
 export interface EstiloDoEvento {
   /** Cor do texto no feed. */
   cor: string;
-  /** Ícone curto antes do texto ("" para nenhum). */
+  /** Glifo antes do texto ("" para nenhum): ● vira a cor do evento; ■ marca cartão. */
   icone: string;
   /** Negrito. */
   destaque: boolean;
 }
 
-/** Cor e ícone de cada tipo de evento no feed da partida. */
+/**
+ * Cor e glifo de cada tipo de evento no feed da partida (9.8d: sem emoji —
+ * a cor + o texto do evento carregam o significado; ■ = cartão, na cor dele).
+ * FALTA/ESCANTEIO/DEFESA/CHUTE têm matiz próprio de feed, sem token no tema.
+ */
 export function estiloDoEvento(tipo: TipoEvento): EstiloDoEvento {
   switch (tipo) {
     case "GOL":
-      return { cor: "#4ade80", icone: "⚽", destaque: true };
+      return { cor: TEMA.sucesso, icone: "●", destaque: true };
     case "CARTAO_AMARELO":
-      return { cor: "#facc15", icone: "🟨", destaque: false };
+      return { cor: TEMA.destaque, icone: "■", destaque: false };
     case "CARTAO_VERMELHO":
-      return { cor: "#f87171", icone: "🟥", destaque: true };
+      return { cor: TEMA.erro, icone: "■", destaque: true };
     case "FALTA":
-      return { cor: "#fbbf24", icone: "🚩", destaque: false };
+      return { cor: "#fbbf24", icone: "●", destaque: false };
     case "ESCANTEIO":
-      return { cor: "#60a5fa", icone: "⛳", destaque: false };
+      return { cor: "#60a5fa", icone: "●", destaque: false };
     case "DEFESA_GOLEIRO":
-      return { cor: "#93c5fd", icone: "🧤", destaque: false };
+      return { cor: "#93c5fd", icone: "●", destaque: false };
     case "CHUTE_PARA_FORA":
-      return { cor: "#94a3b8", icone: "↗", destaque: false };
+      return { cor: "#94a3b8", icone: "●", destaque: false };
     case "SUBSTITUICAO":
-      return { cor: "#e5e7eb", icone: "🔄", destaque: false };
+      return { cor: TEMA.texto, icone: "●", destaque: false };
     case "LESAO":
-      return { cor: "#f87171", icone: "🏥", destaque: false };
+      return { cor: TEMA.erro, icone: "●", destaque: false };
   }
 }

@@ -7,7 +7,12 @@ import type { Linhas, Mentalidade, Tatica } from "../../engine/tatica";
 import { BarraEnergia } from "../elenco/BarraEnergia";
 import { escalacaoNaFormacao } from "../escalacao/trocar-jogadores";
 import { estiloBotaoDestaque, estiloBotaoSecundario, TEMA } from "../tema";
-import type { TrocaDoIntervalo } from "./IntervaloMenu";
+
+/** Uma substituição montada no painel (quem sai ↔ quem entra). */
+export interface TrocaDoIntervalo {
+  saiuId: number;
+  entrouId: number;
+}
 
 interface PainelPausaProps {
   escalacao: Escalacao;
@@ -115,7 +120,7 @@ function JogadorNoCampo({
           width: 34,
           height: 34,
           borderRadius: "10px 10px 14px 14px",
-          background: ehGoleiro ? TEMA.destaque : "#f5f5f5",
+          background: ehGoleiro ? TEMA.destaque : TEMA.texto,
           border: selecionado
             ? `3px solid ${TEMA.destaque}`
             : ehGoleiro
@@ -126,7 +131,7 @@ function JogadorNoCampo({
           justifyContent: "center",
           fontSize: 13,
           fontWeight: 800,
-          color: ehGoleiro ? TEMA.destaqueTexto : "#111827",
+          color: TEMA.destaqueTexto,
           textShadow: "0 1px 2px rgba(0,0,0,0.6)",
           boxShadow: "0 2px 6px rgba(0,0,0,0.45)",
           opacity: saindo ? 0.4 : 1,
@@ -414,14 +419,14 @@ export function PainelPausa({
                   width: 30,
                   height: 30,
                   borderRadius: "10px 10px 14px 14px",
-                  background: jogador.posicao === "GOL" ? TEMA.destaque : "#f5f5f5",
+                  background: jogador.posicao === "GOL" ? TEMA.destaque : TEMA.texto,
                   border: "2px solid rgba(0,0,0,0.45)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   fontSize: 11,
                   fontWeight: 800,
-                  color: jogador.posicao === "GOL" ? TEMA.destaqueTexto : "#111827",
+                  color: TEMA.destaqueTexto,
                   boxShadow: "0 1px 4px rgba(0,0,0,0.45)",
                 }}
               >

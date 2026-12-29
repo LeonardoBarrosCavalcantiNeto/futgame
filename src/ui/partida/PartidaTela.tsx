@@ -10,7 +10,7 @@ import {
 } from "../../engine/tipos-partida";
 import { PartidaCampo, type EstiloJogador } from "../campo/PartidaCampo";
 import { estiloDoEvento } from "./feed";
-import { TEMA } from "../tema";
+import { fonteUi, TEMA } from "../tema";
 import { VELOCIDADES, type Velocidade } from "../campo/relogio";
 
 /** Duração do intervalo, em ms de partida (6 s no 1x, menos nas velocidades maiores). */
@@ -54,7 +54,7 @@ const estiloTela: CSSProperties = {
   background: TEMA.fundo,
   color: TEMA.texto,
   borderRadius: 8,
-  fontFamily: "system-ui, sans-serif",
+  fontFamily: fonteUi,
 };
 
 const estiloCabecalho: CSSProperties = {
