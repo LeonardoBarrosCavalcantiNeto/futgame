@@ -17,7 +17,7 @@ import {
 import { promovidosDaSegundaFase } from "./servico-segunda-fase";
 import { abrirCopaDoAno } from "./servico-copa";
 import { premiacaoDeLiga } from "../core/financas/receitas";
-import { lancarPremiacao } from "./servico-financas";
+import { lancarPremiacao, renovarPatrociniosVencidos } from "./servico-financas";
 import { ordenacaoFinalComChave, vencedoresDoPlayoffDeVagas } from "./servico-playoffs-liga";
 import { clubeRepositorio } from "./repositorios/clube-repositorio";
 import { criarTituloRepositorio } from "./repositorios/titulo-repositorio";
@@ -293,8 +293,21 @@ export async function virarTemporada(
       dataAtual,
     );
   }
+  // Patrocínios vencidos (9.19): renovados pela reputação com fator da
+  // posição final na liga do clube. Sem classificação (copa/sem jogos),
+  // fator neutro. Vigência nova: 2 anos a partir de 1/jan do ano novo.
+  const posicaoPorClube = new Map<number, { posicao: number; total: number }>();
+  for (const { classificacaoFinal } of classificacoes) {
+    for (const linha of classificacaoFinal) {
+      posicaoPorClube.set(linha.clubeId, {
+        posicao: linha.posicao,
+        total: classificacaoFinal.length,
+      });
+    }
+  }
+
   // Base (9.18): cada clube recebe seus jovens da temporada nova (guarda por
-  // faixa de nascimento — virada retomada não duplica). Depois do
+  // faixa de nascimento - virada retomada não duplica). Depois do
   // desenvolvimento: os recém-chegados não evoluem no ano que passou.
   const reputacoes = new Map(
     (await clubeRepositorio.listar(banco)).map((clube) => [clube.id, clube.reputacao]),
@@ -304,6 +317,8 @@ export async function virarTemporada(
     [...new Set(clubeIds)].map((id) => ({ id, reputacao: reputacoes.get(id) ?? 50 })),
     anoNovo,
   );
+
+  await renovarPatrociniosVencidos(banco, posicaoPorClube, reputacoes, anoNovo);
 
   for (const movimentacao of movimentacoes) {
     const origem = porCompeticao.get(movimentacao.origemId);

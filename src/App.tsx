@@ -27,6 +27,10 @@ import {
 import { clubeRepositorio } from "./data/repositorios/clube-repositorio";
 import { jogadorRepositorio } from "./data/repositorios/jogador-repositorio";
 import { criarInstrucaoJogadorRepositorio } from "./data/repositorios/instrucao-jogador-repositorio";
+import {
+  criarPatrocinioRepositorio,
+  type ContratoPatrocinio,
+} from "./data/repositorios/patrocinio-repositorio";
 import { dispensarDaBase, listarBaseDoClube, promoverDaBase } from "./data/servico-base";
 import type { InstrucaoIndividual } from "./engine/instrucoes";
 import {
@@ -114,6 +118,7 @@ function App() {
   const [livres, setLivres] = useState<JogadorDoMercado[]>([]);
   const [historico, setHistorico] = useState<EntradaDeHistoricoContrato[]>([]);
   const [lancamentosFinancas, setLancamentosFinancas] = useState<LancamentoFinanca[]>([]);
+  const [patrocinio, setPatrocinio] = useState<ContratoPatrocinio | null>(null);
   const [resumoClassificacao, setResumoClassificacao] = useState<LinhaResumoClassificacao[]>([]);
   const [artilhariaCarreira, setArtilhariaCarreira] = useState<ArtilheiroDaCarreira[]>([]);
   const [titulosCarreira, setTitulosCarreira] = useState<TitulosDoClube[]>([]);
@@ -577,7 +582,11 @@ function App() {
     try {
       const clubes = await clubeRepositorio.listar();
       setOrcamento(clubes.find((c) => c.id === carreira.clubeId)?.orcamentoTransferencias ?? 0);
+      const banco = await getDb();
       setLancamentosFinancas(await financaDoJogo.listarDoClube(carreira.clubeId));
+      setPatrocinio(
+        await criarPatrocinioRepositorio(async () => banco).buscarDoClube(carreira.clubeId, banco),
+      );
       setTela("financas");
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
@@ -1177,6 +1186,7 @@ function App() {
         ) : tela === "financas" ? (
           <FinancasTela
             lancamentos={lancamentosFinancas}
+            patrocinio={patrocinio}
             nomeClube={nomeClube}
             nomeTreinador={carreira.save.nomeTreinador}
             dataJogo={carreira.save.dataJogo}

@@ -67,6 +67,18 @@ export function patrocinioMensal(reputacao: number): number {
   return Math.round((PATROCINIO_BASE * Math.max(0.4, fator)) / 1000) * 1000;
 }
 
+/**
+ * Fator de renovação do patrocínio pela posição final na liga (9.19).
+ * Valores provisórios (mesmo espírito da calibração do Marco 4): bom
+ * resultado valoriza o clube para o patrocinador; fundo de tabela desvaloriza.
+ */
+export function fatorPatrocinioPorPosicao(posicao: number, totalClubes: number): number {
+  if (posicao <= 3) return 1.2;
+  if (posicao <= 6) return 1.1;
+  if (totalClubes > 0 && posicao > totalClubes * 0.75) return 0.9;
+  return 1.0;
+}
+
 /** Prêmios de fim de temporada. Vice = metade do campeão. */
 export const PREMIO_CAMPEAO_SERIE_A = 2000000;
 export const PREMIO_CAMPEAO_SERIE_B = 800000;

@@ -3,6 +3,7 @@ import {
   bilheteriaDoJogo,
   bilheteriaDoJogoComPublico,
   CUSTO_FIXO_PARTIDA,
+  fatorPatrocinioPorPosicao,
   publicoEsperado,
   mesesEncerradosEntre,
   patrocinioMensal,
@@ -30,6 +31,15 @@ describe("receitas de partida", () => {
     // Sem capacidade declarada, vale a fórmula histórica.
     expect(bilheteriaDoJogoComPublico(85, null)).toBe(bilheteriaDoJogo(85));
     expect(bilheteriaDoJogoComPublico(85, 0)).toBe(bilheteriaDoJogo(85));
+  });
+
+  it("fator de patrocínio pela posição: topo valoriza, fundo desvaloriza (9.19)", () => {
+    expect(fatorPatrocinioPorPosicao(1, 20)).toBe(1.2);
+    expect(fatorPatrocinioPorPosicao(5, 20)).toBe(1.1);
+    expect(fatorPatrocinioPorPosicao(10, 20)).toBe(1.0);
+    expect(fatorPatrocinioPorPosicao(18, 20)).toBe(0.9);
+    // Monotônico: campeão nunca recebe menos que a lanterna.
+    expect(fatorPatrocinioPorPosicao(1, 20)).toBeGreaterThan(fatorPatrocinioPorPosicao(20, 20));
   });
 
   it("meses encerrados entre duas datas", () => {

@@ -1,4 +1,5 @@
 import type { LancamentoFinanca } from "../../data/repositorios/financa-repositorio";
+import type { ContratoPatrocinio } from "../../data/repositorios/patrocinio-repositorio";
 import { formatarData } from "../principal/formatacao";
 import { TopoNavegacao } from "../TopoNavegacao";
 import { estiloCard, estiloListaRolavel, formatarMoeda, TEMA } from "../tema";
@@ -6,6 +7,8 @@ import { montarResumoFinancas, ROTULOS_CATEGORIA } from "./resumo-financas";
 
 interface FinancasTelaProps {
   lancamentos: readonly LancamentoFinanca[];
+  /** Contrato de patrocínio vigente (9.19); null = sem contrato (provisório). */
+  patrocinio?: ContratoPatrocinio | null;
   nomeClube: string;
   nomeTreinador: string;
   dataJogo: string;
@@ -32,6 +35,7 @@ function corDoSaldo(valor: number): string {
 /** Finanças do clube: saldo, totais por categoria e lançamentos recentes. */
 export function FinancasTela({
   lancamentos,
+  patrocinio = null,
   nomeClube,
   nomeTreinador,
   dataJogo,
@@ -84,6 +88,9 @@ export function FinancasTela({
           <h1 style={{ margin: 0, fontSize: 28 }}>Finanças</h1>
           <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
             Entradas e saídas do {nomeClube}.
+            {patrocinio
+              ? ` Patrocínio mensal de ${formatarMoeda(patrocinio.valorMensal)} até ${formatarData(patrocinio.dataFim)}.`
+              : " Patrocínio provisório (sem contrato)."}
           </p>
         </header>
 

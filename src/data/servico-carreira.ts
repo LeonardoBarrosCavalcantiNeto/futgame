@@ -17,6 +17,8 @@ import { moralDoElenco } from "./moral";
 import { fadigaDoElenco } from "./fadiga";
 import { lesionadosDoClube, suspensosDaTemporada } from "./suspensoes";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
+import { clubeRepositorio } from "./repositorios/clube-repositorio";
+import { repararPatrocinios } from "./servico-financas";
 import {
   avancar,
   carregarTemporadas,
@@ -153,6 +155,18 @@ export async function abrirTemporadas(
 ): Promise<TemporadaIniciada[]> {
   const ano = anoDaData(dataJogo);
   const ligas = (await repositorios.competicoes.listar()).filter((c) => c.tipo === "LIGA");
+
+  // Backfill de patrocínios (9.19): carreira nova e saves antigos ganham
+  // contrato pela fórmula da reputação (idempotente).
+  {
+    const banco = await repositorios.obterBanco();
+    const todos = await clubeRepositorio.listar(banco);
+    await repararPatrocinios(
+      banco,
+      todos.map((c) => c.id),
+      dataJogo,
+    );
+  }
 
   const existentes: { competicao: Competicao; temporada: Temporada }[] = [];
   for (const liga of ligas) {

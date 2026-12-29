@@ -48,6 +48,7 @@ export const TABELAS_PARA_LIMPAR = [
   "partidas",
   "temporadas",
   "financas",
+  "patrocinios",
   "contratos",
   "emprestimos",
   "propostas",
