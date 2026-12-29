@@ -154,13 +154,15 @@ export const jogadorRepositorio = {
     return linhas[0] ? paraJogador(linhas[0]) : null;
   },
 
-  /** Jogadores livres (8.6): sem contrato ativo — fora de elenco/escalação. */
+  /** Jogadores livres (8.6): sem contrato ativo - fora de elenco/escalação.
+   * Jogadores da base (9.18) não aparecem no mercado — pertencem ao clube. */
   async listarLivres(banco?: Banco): Promise<Jogador[]> {
     const db = banco ?? (await getDb());
     const linhas = await db.select<LinhaJogador[]>(
       `SELECT ${COLUNAS_JOGADOR}
        ${DE_CONTRATO_OPCIONAL}
        WHERE c.id IS NULL
+         AND j.id NOT IN (SELECT jogador_id FROM base)
        ORDER BY j.nome`,
     );
     return linhas.map(paraJogador);

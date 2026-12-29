@@ -39,6 +39,7 @@ interface MercadoTelaProps {
   onElenco: () => void;
   onEscalacao: () => void;
   onFinancas?: () => void;
+  onBase?: () => void;
   orcamento: number;
   janelaAberta: boolean;
   dataJogo: string;
@@ -78,6 +79,7 @@ export function MercadoTela({
   onElenco,
   onEscalacao,
   onFinancas,
+  onBase,
   orcamento,
   janelaAberta,
   dataJogo,
@@ -138,6 +140,7 @@ export function MercadoTela({
           else if (aba === "elenco") onElenco();
           else if (aba === "escalacao") onEscalacao();
           else if (aba === "financas") onFinancas?.();
+          else if (aba === "base") onBase?.();
         }}
         onAvancar={onAvancar}
       />

@@ -25,6 +25,7 @@ interface ElencoTelaProps {
   onMercado: () => void;
   onEscalacao: () => void;
   onFinancas?: () => void;
+  onBase?: () => void;
   onVoltar: () => void;
   /** Abre o detalhe completo do jogador da prévia. */
   onSelecionar?: (jogador: JogadorDoElenco) => void;
@@ -57,6 +58,7 @@ export function ElencoTela({
   onMercado,
   onEscalacao,
   onFinancas,
+  onBase,
   onVoltar,
   onSelecionar,
 }: ElencoTelaProps) {
@@ -79,6 +81,7 @@ export function ElencoTela({
           else if (aba === "mercado") onMercado();
           else if (aba === "escalacao") onEscalacao();
           else if (aba === "financas") onFinancas?.();
+          else if (aba === "base") onBase?.();
         }}
         onAvancar={onAvancar}
       />

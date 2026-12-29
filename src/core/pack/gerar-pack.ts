@@ -193,7 +193,8 @@ function limitar(valor: number, minimo: number, maximo: number): number {
   return Math.min(maximo, Math.max(minimo, valor));
 }
 
-function sortearNome(aleatorio: Aleatorio, usados: Set<string>): string {
+/** Sorteia um nome único contra `usados` (colisões acrescentam sobrenome). */
+export function sortearNome(aleatorio: Aleatorio, usados: Set<string>): string {
   let nome = `${aleatorio.escolher(PRIMEIROS_NOMES)} ${aleatorio.escolher(SOBRENOMES)}`;
   // Sem teto, elencos grandes esgotam as combinações (40×40) e o laço de
   // unicidade trava para sempre (piloto com 164 clubes). Após 50 colisões,
@@ -222,7 +223,8 @@ function sortearNascimento(idade: number, aleatorio: Aleatorio): string {
   return `${ANO_INICIAL - idade}-${mes}-${dia}`;
 }
 
-function sortearPe(posicao: Posicao, aleatorio: Aleatorio): Pe {
+/** Pé dominante pela posição (80% destro; LE canhoto). */
+export function sortearPe(posicao: Posicao, aleatorio: Aleatorio): Pe {
   const sorteio = aleatorio.proximo();
   if (posicao === "LE") return sorteio < 0.8 ? "E" : sorteio < 0.9 ? "A" : "D";
   return sorteio < 0.72 ? "D" : sorteio < 0.94 ? "E" : "A";
@@ -237,7 +239,8 @@ function sortearPotencial(qualidade: number, idade: number, aleatorio: Aleatorio
   return limitar(qualidade + folga, 0, 99);
 }
 
-function gerarAtributosLinha(
+/** Atributos de linha pelo perfil da posição, ao redor da qualidade. */
+export function gerarAtributosLinha(
   posicao: PosicaoLinha,
   qualidade: number,
   aleatorio: Aleatorio,
@@ -255,7 +258,11 @@ function gerarAtributosLinha(
   };
 }
 
-function gerarAtributosGoleiro(qualidade: number, aleatorio: Aleatorio): AtributosGoleiroDoPack {
+/** Atributos de goleiro ao redor da qualidade. */
+export function gerarAtributosGoleiro(
+  qualidade: number,
+  aleatorio: Aleatorio,
+): AtributosGoleiroDoPack {
   const valor = (deslocamento: number): number =>
     limitar(qualidade + deslocamento + aleatorio.inteiro(-4, 4), 20, 95);
   return {
@@ -285,6 +292,7 @@ function criarJogador(
     nacionalidade: aleatorio.chance(0.08) ? aleatorio.escolher(ESTRANGEIROS) : "Brasil",
     pe: sortearPe(posicao, aleatorio),
     potencial: sortearPotencial(qualidade, idade, aleatorio),
+    origem: "gerado" as const,
   };
 
   if (posicao === "GOL") {
@@ -356,6 +364,27 @@ export function gerarPackDesenvolvimento(seed = 1): Pack {
     competicoes: [
       { nome: "Série A", tipo: "LIGA", nivel: 1 },
       { nome: "Série B", tipo: "LIGA", nivel: 2 },
+      // Copa nacional declarada (9.7): 40 clubes, a Série A só na chave de 32.
+      {
+        nome: "Copa do Brasil",
+        tipo: "COPA",
+        nivel: null,
+        formatoId: "copa-nacional",
+        etapas: [
+          {
+            id: "mata-mata",
+            nome: "Mata-mata",
+            tipo: "mata-mata",
+            sequencia: 1,
+            partidasPorConfronto: 1,
+            mandoInvertido: false,
+            quantidadeParticipantes: 40,
+            pontosVitoria: 3,
+            pontosEmpate: 1,
+            pontosDerrota: 0,
+          },
+        ],
+      },
     ],
     clubes: [...serieA, ...serieB],
   };

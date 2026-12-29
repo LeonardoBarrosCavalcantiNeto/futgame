@@ -3,7 +3,7 @@ import { formatarData } from "./principal/formatacao";
 import { TEMA } from "./tema";
 
 export type AbaPrincipal =
-  "inicio" | "competicao" | "mercado" | "elenco" | "escalacao" | "financas";
+  "inicio" | "competicao" | "mercado" | "elenco" | "escalacao" | "financas" | "base";
 
 interface TopoNavegacaoProps {
   nomeClube: string;
@@ -24,6 +24,7 @@ const ABAS: { id: AbaPrincipal; rotulo: string }[] = [
   { id: "elenco", rotulo: "Elenco" },
   { id: "escalacao", rotulo: "Escalação" },
   { id: "financas", rotulo: "Finanças" },
+  { id: "base", rotulo: "Base" },
 ];
 
 const estiloAba = (ativa: boolean, desabilitada: boolean): CSSProperties => ({

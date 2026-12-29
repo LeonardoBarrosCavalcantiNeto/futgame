@@ -43,6 +43,7 @@ interface TelaPrincipalProps {
   onVerElenco: () => void;
   onVerMercado?: () => void;
   onVerFinancas?: () => void;
+  onVerBase?: () => void;
   /** Resumo da classificação da minha liga (topo), já resolvido pelo App. */
   resumoClassificacao?: readonly LinhaResumoClassificacao[];
   /** Maiores artilheiros da carreira (9.12), já resolvido pelo App. */
@@ -71,6 +72,7 @@ export function TelaPrincipal({
   onVerElenco,
   onVerMercado,
   onVerFinancas,
+  onVerBase,
   resumoClassificacao = [],
   artilhariaCarreira = [],
   titulosCarreira = [],
@@ -79,7 +81,7 @@ export function TelaPrincipal({
   const rodadaAvancada = ultimoAvanco?.evento.tipo === "RODADA" ? ultimoAvanco : null;
 
   const abaParaTopo = (
-    aba: "inicio" | "competicao" | "mercado" | "elenco" | "escalacao" | "financas",
+    aba: "inicio" | "competicao" | "mercado" | "elenco" | "escalacao" | "financas" | "base",
   ) => {
     if (aba === "inicio") return;
     if (aba === "competicao") onVerCompeticoes();
@@ -87,6 +89,7 @@ export function TelaPrincipal({
     if (aba === "elenco") onVerElenco();
     if (aba === "escalacao") onVerEscalacao();
     if (aba === "financas") onVerFinancas?.();
+    if (aba === "base") onVerBase?.();
   };
 
   return (

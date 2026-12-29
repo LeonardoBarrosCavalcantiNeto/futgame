@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import type { Jogador } from "../../core/modelos/jogador";
+import type { InstrucaoIndividual } from "../../engine/instrucoes";
 import type { EntradaDeHistoricoContrato } from "../../data/repositorios/contrato-repositorio";
 import { formatarData } from "../principal/formatacao";
 import { estiloBotaoDestaque, estiloBotaoSecundario, TEMA } from "../tema";
@@ -24,6 +25,7 @@ interface DetalheJogadorTelaProps {
   onMercado: () => void;
   onEscalacao: () => void;
   onFinancas?: () => void;
+  onBase?: () => void;
   onVoltar: () => void;
   /** Vende o jogador para a CPU pelo valor de mercado. */
   onVender?: () => void;
@@ -39,6 +41,9 @@ interface DetalheJogadorTelaProps {
   onRenovar?: (dados: { salario: number; dataFim: string }) => void;
   /** Sinaliza/dessinaliza para vender (9.14): aumenta a chance de proposta da CPU. */
   onSinalizarVenda?: (sinalizado: boolean) => void;
+  /** Instrução individual vigente (9.17) e mudança dela (null = nenhuma). */
+  instrucao?: InstrucaoIndividual | null;
+  onInstrucao?: (instrucao: InstrucaoIndividual | null) => void;
 }
 
 const estiloLinhaRotuloValor: CSSProperties = {
@@ -65,12 +70,15 @@ export function DetalheJogadorTela({
   onMercado,
   onEscalacao,
   onFinancas,
+  onBase,
   onVoltar,
   onVender,
   onEmprestar,
   historico = [],
   onRenovar,
   onSinalizarVenda,
+  instrucao,
+  onInstrucao,
 }: DetalheJogadorTelaProps) {
   const [confirmandoVenda, setConfirmandoVenda] = useState(false);
   const [emprestimoAberto, setEmprestimoAberto] = useState(false);
@@ -108,6 +116,7 @@ export function DetalheJogadorTela({
           else if (aba === "mercado") onMercado();
           else if (aba === "escalacao") onEscalacao();
           else if (aba === "financas") onFinancas?.();
+          else if (aba === "base") onBase?.();
         }}
         onAvancar={onAvancar}
       />
@@ -382,6 +391,40 @@ export function DetalheJogadorTela({
             >
               Renovar contrato
             </button>
+          )}
+          {onInstrucao && jogador.contrato && (
+            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+              <span style={{ fontSize: 13, color: TEMA.textoSecundario }}>Instrução:</span>
+              {(
+                [
+                  [null, "Nenhuma"],
+                  ["adiantado", "Adiantado"],
+                  ["segurado", "Segurar"],
+                ] as [InstrucaoIndividual | null, string][]
+              ).map(([valor, rotulo]) => {
+                const ativa = (instrucao ?? null) === valor;
+                return (
+                  <button
+                    key={rotulo}
+                    type="button"
+                    disabled={ocupado}
+                    onClick={() => onInstrucao(valor)}
+                    style={{
+                      padding: "6px 12px",
+                      borderRadius: 8,
+                      border: `1px solid ${ativa ? TEMA.destaque : TEMA.borda}`,
+                      background: ativa ? TEMA.destaque : "transparent",
+                      color: ativa ? TEMA.destaqueTexto : TEMA.textoSecundario,
+                      fontWeight: ativa ? 700 : 500,
+                      fontSize: 13,
+                      cursor: ocupado ? "wait" : "pointer",
+                    }}
+                  >
+                    {rotulo}
+                  </button>
+                );
+              })}
+            </div>
           )}
           {onEmprestar && !emprestimoAberto && (
             <button

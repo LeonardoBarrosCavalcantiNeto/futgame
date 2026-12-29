@@ -20,6 +20,7 @@ interface FinancasTelaProps {
   onMercado: () => void;
   onElenco: () => void;
   onEscalacao: () => void;
+  onBase?: () => void;
 }
 
 function corDoSaldo(valor: number): string {
@@ -44,6 +45,7 @@ export function FinancasTela({
   onMercado,
   onElenco,
   onEscalacao,
+  onBase,
 }: FinancasTelaProps) {
   const resumo = montarResumoFinancas(lancamentos);
   const recentes = [...lancamentos].reverse();
@@ -70,6 +72,7 @@ export function FinancasTela({
           else if (aba === "mercado") onMercado();
           else if (aba === "elenco") onElenco();
           else if (aba === "escalacao") onEscalacao();
+          else if (aba === "base") onBase?.();
         }}
         onAvancar={onAvancar}
       />

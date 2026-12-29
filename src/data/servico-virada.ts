@@ -19,7 +19,9 @@ import { abrirCopaDoAno } from "./servico-copa";
 import { premiacaoDeLiga } from "../core/financas/receitas";
 import { lancarPremiacao } from "./servico-financas";
 import { ordenacaoFinalComChave, vencedoresDoPlayoffDeVagas } from "./servico-playoffs-liga";
+import { clubeRepositorio } from "./repositorios/clube-repositorio";
 import { criarTituloRepositorio } from "./repositorios/titulo-repositorio";
+import { gerarBaseDoAno } from "./servico-base";
 
 export interface ResultadoDaVirada {
   /** Ano da temporada que acabou. */
@@ -291,6 +293,18 @@ export async function virarTemporada(
       dataAtual,
     );
   }
+  // Base (9.18): cada clube recebe seus jovens da temporada nova (guarda por
+  // faixa de nascimento — virada retomada não duplica). Depois do
+  // desenvolvimento: os recém-chegados não evoluem no ano que passou.
+  const reputacoes = new Map(
+    (await clubeRepositorio.listar(banco)).map((clube) => [clube.id, clube.reputacao]),
+  );
+  await gerarBaseDoAno(
+    banco,
+    [...new Set(clubeIds)].map((id) => ({ id, reputacao: reputacoes.get(id) ?? 50 })),
+    anoNovo,
+  );
+
   for (const movimentacao of movimentacoes) {
     const origem = porCompeticao.get(movimentacao.origemId);
     if (origem) {

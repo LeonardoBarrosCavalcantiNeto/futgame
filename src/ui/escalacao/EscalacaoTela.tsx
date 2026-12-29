@@ -22,6 +22,7 @@ interface EscalacaoTelaProps {
   onMercado: () => void;
   onElenco: () => void;
   onFinancas?: () => void;
+  onBase?: () => void;
   escalacao: Escalacao;
   /** Elenco completo do clube (para montar a escalação em outra formação). */
   elenco: Jogador[];
@@ -98,6 +99,7 @@ export function EscalacaoTela({
   onMercado,
   onElenco,
   onFinancas,
+  onBase,
   escalacao,
   elenco,
   ocupado,
@@ -127,6 +129,7 @@ export function EscalacaoTela({
           else if (aba === "mercado") onMercado();
           else if (aba === "elenco") onElenco();
           else if (aba === "financas") onFinancas?.();
+          else if (aba === "base") onBase?.();
         }}
         onAvancar={onAvancar}
       />

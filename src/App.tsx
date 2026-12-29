@@ -26,6 +26,9 @@ import {
 } from "./data/servico-propostas";
 import { clubeRepositorio } from "./data/repositorios/clube-repositorio";
 import { jogadorRepositorio } from "./data/repositorios/jogador-repositorio";
+import { criarInstrucaoJogadorRepositorio } from "./data/repositorios/instrucao-jogador-repositorio";
+import { dispensarDaBase, listarBaseDoClube, promoverDaBase } from "./data/servico-base";
+import type { InstrucaoIndividual } from "./engine/instrucoes";
 import {
   anoDaData,
   avancarCarreira,
@@ -56,6 +59,7 @@ import { montarDetalhe } from "./ui/elenco/detalhe-jogador";
 import { DetalheJogadorTela } from "./ui/elenco/DetalheJogadorTela";
 import { ElencoTela } from "./ui/elenco/ElencoTela";
 import { EscalacaoTela } from "./ui/escalacao/EscalacaoTela";
+import { BaseTela } from "./ui/base/BaseTela";
 import { PartidaFluxo } from "./ui/partida/PartidaFluxo";
 import { prepararPartida, type PartidaPronta } from "./ui/partida/preparar-partida";
 import { TelaPrincipal, type LinhaResumoClassificacao } from "./ui/principal/TelaPrincipal";
@@ -99,6 +103,7 @@ function App() {
   const [tatica, setTatica] = useState<Tatica>({ ...TATICA_PADRAO });
   const [indisponiveis, setIndisponiveis] = useState<ReadonlySet<number>>(new Set());
   const [elencoDoClube, setElencoDoClube] = useState<Jogador[]>([]);
+  const [baseJogadores, setBaseJogadores] = useState<Jogador[]>([]);
   const [resumosCompeticoes, setResumosCompeticoes] = useState<ResumoCompeticao[]>([]);
   const [detalhesCompeticoes, setDetalhesCompeticoes] = useState<
     ReadonlyMap<string, LigaParaMostrar>
@@ -114,9 +119,19 @@ function App() {
   const [titulosCarreira, setTitulosCarreira] = useState<TitulosDoClube[]>([]);
   const [propostas, setPropostas] = useState<PropostaParaMostrar[]>([]);
   const [criteriosSugestao, setCriteriosSugestao] = useState<string[]>([]);
+  const [instrucaoSelecionado, setInstrucaoSelecionado] = useState<InstrucaoIndividual | null>(
+    null,
+  );
   const [orcamento, setOrcamento] = useState(0);
   const [tela, setTela] = useState<
-    "principal" | "escalacao" | "competicoes" | "elenco" | "detalhe" | "mercado" | "financas"
+    | "principal"
+    | "escalacao"
+    | "competicoes"
+    | "elenco"
+    | "detalhe"
+    | "mercado"
+    | "financas"
+    | "base"
   >("principal");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -439,6 +454,52 @@ function App() {
   }
 
   /** Carrega o elenco do banco, marca quem está na escalação e abre a tela de elenco. */
+  /** Base do clube (9.18): jovens separados do elenco. */
+  async function abrirBase() {
+    if (!carreira) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const banco = await getDb();
+      setBaseJogadores(await listarBaseDoClube(banco, carreira.clubeId));
+      setTela("base");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function promoverDaBaseSelecionado(jogadorId: number) {
+    if (!carreira) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const banco = await getDb();
+      await promoverDaBase(banco, carreira.clubeId, jogadorId, carreira.save.dataJogo);
+      setBaseJogadores(await listarBaseDoClube(banco, carreira.clubeId));
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function dispensarDaBaseSelecionado(jogadorId: number) {
+    if (!carreira) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const banco = await getDb();
+      await dispensarDaBase(banco, jogadorId);
+      setBaseJogadores(await listarBaseDoClube(banco, carreira.clubeId));
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   async function abrirElenco() {
     if (!carreira) return;
     setOcupado(true);
@@ -644,6 +705,33 @@ function App() {
       setJogadorSelecionado(null);
       setTela("elenco");
       await abrirElenco();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  /** Instrução individual do jogador no detalhe (9.17). */
+  async function carregarInstrucao(jogadorId: number) {
+    const banco = await getDb();
+    setInstrucaoSelecionado(
+      await criarInstrucaoJogadorRepositorio(async () => banco).buscarDoJogador(jogadorId, banco),
+    );
+  }
+
+  async function definirInstrucao(instrucao: InstrucaoIndividual | null) {
+    if (!carreira || !jogadorSelecionado) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const banco = await getDb();
+      await criarInstrucaoJogadorRepositorio(async () => banco).definir(
+        jogadorSelecionado.jogador.id,
+        instrucao,
+        banco,
+      );
+      setInstrucaoSelecionado(instrucao);
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {
@@ -871,6 +959,7 @@ function App() {
     setOcupado(true);
     setErro(null);
     try {
+      const banco = await getDb();
       const escalacaoAtual =
         escalacao ?? (await escalacaoDoTreinadorNoBanco(carreira.clubeId, carreira));
       const temporadaId = carreira.temporadas[0]?.temporada.id;
@@ -885,7 +974,13 @@ function App() {
         temporadaId !== undefined
           ? await fadigaDoElenco(repositoriosDoJogo.partidas, temporadaId, carreira.clubeId)
           : undefined;
-      setPartida(await prepararPartida(partidaPendente, escalacaoAtual, tatica, moral, fadiga));
+      const instrucoes = await criarInstrucaoJogadorRepositorio(async () => banco).listarDoClube(
+        carreira.clubeId,
+        banco,
+      );
+      setPartida(
+        await prepararPartida(partidaPendente, escalacaoAtual, tatica, moral, fadiga, instrucoes),
+      );
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {
@@ -955,6 +1050,7 @@ function App() {
             ladoDoTreinador={partida.ladoDoTreinador}
             semente={partida.semente}
             taticaDoTreinador={partida.taticaDoTreinador}
+            instrucoesDoTreinador={partida.instrucoesDoTreinador}
             moralDoTreinador={partida.moralDoTreinador}
             fadigaDoTreinador={partida.fadigaDoTreinador}
             onTerminar={gravarAoTerminar}
@@ -984,6 +1080,9 @@ function App() {
             onFinancas={() => {
               void abrirFinancas();
             }}
+            onBase={() => {
+              void abrirBase();
+            }}
             escalacao={escalacao}
             elenco={elencoDoClube}
             ocupado={ocupado}
@@ -1002,6 +1101,41 @@ function App() {
             criteriosSugestao={criteriosSugestao}
             onSalvar={() => {
               void salvarEscalacao();
+            }}
+          />
+        ) : tela === "base" ? (
+          <BaseTela
+            nomeClube={nomeClube}
+            nomeTreinador={carreira.save.nomeTreinador}
+            dataJogo={carreira.save.dataJogo}
+            base={baseJogadores}
+            ocupado={ocupado}
+            erro={erro}
+            podeAvancar={proximo !== null && !partidaPendente}
+            onAvancar={() => {
+              void avancar();
+            }}
+            onInicio={() => setTela("principal")}
+            onCompeticao={() => {
+              void abrirCompeticoes();
+            }}
+            onMercado={() => {
+              void abrirMercado();
+            }}
+            onElenco={() => {
+              void abrirElenco();
+            }}
+            onEscalacao={() => {
+              void abrirEscalacao();
+            }}
+            onFinancas={() => {
+              void abrirFinancas();
+            }}
+            onPromover={(jogadorId) => {
+              void promoverDaBaseSelecionado(jogadorId);
+            }}
+            onDispensar={(jogadorId) => {
+              void dispensarDaBaseSelecionado(jogadorId);
             }}
           />
         ) : tela === "competicoes" ? (
@@ -1036,6 +1170,9 @@ function App() {
             onFinancas={() => {
               void abrirFinancas();
             }}
+            onBase={() => {
+              void abrirBase();
+            }}
           />
         ) : tela === "financas" ? (
           <FinancasTela
@@ -1063,6 +1200,9 @@ function App() {
             onEscalacao={() => {
               void abrirEscalacao();
             }}
+            onBase={() => {
+              void abrirBase();
+            }}
           />
         ) : tela === "elenco" ? (
           <ElencoTela
@@ -1086,6 +1226,9 @@ function App() {
             onFinancas={() => {
               void abrirFinancas();
             }}
+            onBase={() => {
+              void abrirBase();
+            }}
             grupos={elenco}
             ocupado={ocupado}
             erro={erro}
@@ -1093,6 +1236,7 @@ function App() {
             onSelecionar={(item) => {
               setJogadorSelecionado(item);
               setTela("detalhe");
+              void carregarInstrucao(item.jogador.id);
             }}
           />
         ) : tela === "mercado" ? (
@@ -1118,6 +1262,9 @@ function App() {
             }}
             onFinancas={() => {
               void abrirFinancas();
+            }}
+            onBase={() => {
+              void abrirBase();
             }}
             orcamento={orcamento}
             janelaAberta={janelaDeTransferenciasAberta(
@@ -1179,6 +1326,9 @@ function App() {
             onFinancas={() => {
               void abrirFinancas();
             }}
+            onBase={() => {
+              void abrirBase();
+            }}
             ocupado={ocupado}
             erro={erro}
             onVoltar={() => setTela("elenco")}
@@ -1194,6 +1344,10 @@ function App() {
             }}
             onSinalizarVenda={(sinalizado) => {
               void sinalizarSelecionado(sinalizado);
+            }}
+            instrucao={instrucaoSelecionado}
+            onInstrucao={(instrucao) => {
+              void definirInstrucao(instrucao);
             }}
           />
         ) : (
