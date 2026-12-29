@@ -54,6 +54,14 @@ describe("packSchema", () => {
     expect(packSchema.safeParse(longo).success).toBe(false);
   });
 
+  it("aceita origem real/gerado do jogador e rejeita valor fora do enum (9.10)", () => {
+    const pack = criarPack();
+    Object.assign(pack.clubes[0].jogadores[0], { origem: "real" });
+    expect(packSchema.safeParse(pack).success).toBe(true);
+    Object.assign(pack.clubes[0].jogadores[0], { origem: "inventado" });
+    expect(packSchema.safeParse(pack).success).toBe(false);
+  });
+
   it("rejeita cor fora do formato #rrggbb", () => {
     const pack = criarPack();
     pack.clubes[0].corPrimaria = "vermelho";

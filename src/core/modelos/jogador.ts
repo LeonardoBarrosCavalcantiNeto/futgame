@@ -1,6 +1,8 @@
 ﻿export type PosicaoLinha = "ZAG" | "LD" | "LE" | "VOL" | "MC" | "MEI" | "PON" | "ATA";
 export type Posicao = "GOL" | PosicaoLinha;
 export type Pe = "D" | "E" | "A";
+/** Origem do jogador no pack (9.10): real (fonte verificada) ou gerado (procedural). */
+export type OrigemJogador = "real" | "gerado";
 
 export interface AtributosLinha {
   ritmo: number;
@@ -38,6 +40,8 @@ interface JogadorBase {
   contrato: Contrato | null;
   /** Código externo estável do pack (8.1): player:<slug>. Nulo em saves/packs antigos. */
   codigo?: string | null;
+  /** Origem declarada no pack (9.10). Nulo em saves/packs antigos = desconhecido. */
+  origem?: OrigemJogador | null;
 }
 
 export interface JogadorGoleiro extends JogadorBase {

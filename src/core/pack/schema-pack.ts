@@ -31,6 +31,8 @@ const jogadorSchema = z
       .string()
       .regex(CODIGO_JOGADOR_REGEX, "o código do jogador deve ter o formato player:<slug>")
       .optional(),
+    // Origem (9.10): real = fonte verificada; gerado = procedural. Ausente em packs antigos.
+    origem: z.enum(["real", "gerado"]).optional(),
     nome: z.string().min(1),
     dataNascimento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "use o formato AAAA-MM-DD"),
     nacionalidade: z.string().min(1),

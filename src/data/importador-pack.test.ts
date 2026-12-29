@@ -99,10 +99,10 @@ function packComCodigos(nomeLiga1: string, nomeLiga2: string): Pack {
 }
 
 describe("importarPackNoBanco com o pack de desenvolvimento", () => {
-  it("importa 2 competições, 40 clubes e 800 jogadores com atributos e contratos", async () => {
+  it("importa 3 competições, 40 clubes e 800 jogadores com atributos e contratos", async () => {
     const { banco, resumo } = await importar();
-    expect(resumo).toEqual({ competicoes: 2, clubes: 40, jogadores: 800 });
-    expect(await contar(banco, "SELECT COUNT(*) AS total FROM competicoes")).toBe(2);
+    expect(resumo).toEqual({ competicoes: 3, clubes: 40, jogadores: 800 });
+    expect(await contar(banco, "SELECT COUNT(*) AS total FROM competicoes")).toBe(3);
     expect(await contar(banco, "SELECT COUNT(*) AS total FROM clubes")).toBe(40);
     expect(await contar(banco, "SELECT COUNT(*) AS total FROM jogadores")).toBe(800);
     expect(await contar(banco, "SELECT COUNT(*) AS total FROM atributos_jogador")).toBe(800);
@@ -182,6 +182,18 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
       "Fulano da Silva",
     );
     expect(await jogadorRepositorio.buscarPorCodigo("player:inexistente", banco)).toBeNull();
+  });
+
+  it("grava a origem do jogador (9.10) e volta na leitura; ausente fica nula", async () => {
+    const banco = await criarBancoDeTeste();
+    const pack = packComCodigos("Liga A", "Liga B");
+    Object.assign(pack.clubes[0]!.jogadores[0]!, { origem: "gerado" });
+    await importarPackNoBanco(banco, pack);
+
+    const elenco = await jogadorRepositorio.listarPorClube(1, banco);
+    expect(elenco[0]?.origem).toBe("gerado");
+    const elencoB = await jogadorRepositorio.listarPorClube(2, banco);
+    expect(elencoB[0]?.origem).toBeNull();
   });
 
   it("pack antigo sem códigos (formato 1/2) deixa as colunas nulas", async () => {

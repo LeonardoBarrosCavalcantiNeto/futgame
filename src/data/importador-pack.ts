@@ -146,8 +146,8 @@ export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<Resumo
 
     for (const jogador of clube.jogadores) {
       const rj = await db.execute(
-        `INSERT INTO jogadores (nome, data_nascimento, nacionalidade, posicao, pe, potencial, codigo)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        `INSERT INTO jogadores (nome, data_nascimento, nacionalidade, posicao, pe, potencial, codigo, origem)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
         [
           jogador.nome,
           jogador.dataNascimento,
@@ -156,6 +156,7 @@ export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<Resumo
           jogador.pe,
           jogador.potencial,
           jogador.codigo ?? null,
+          jogador.origem ?? null,
         ],
       );
       const jogadorId = rj.lastInsertId as number;
