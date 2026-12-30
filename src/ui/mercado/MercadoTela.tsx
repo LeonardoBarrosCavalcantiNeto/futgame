@@ -58,6 +58,8 @@ interface MercadoTelaProps {
   propostas?: readonly PropostaParaMostrar[];
   onAceitarProposta?: (propostaId: number) => void;
   onRecusarProposta?: (propostaId: number) => void;
+  /** Contrapropõe valor maior numa proposta de compra (9.24); devolve a resposta da CPU em texto. */
+  onContrapropor?: (propostaId: number, valor: number) => Promise<string>;
   /** Assina pré-contrato com o jogador (9.15): assume no fim do contrato atual. */
   onPreContratar?: (jogadorId: number) => void;
 }
@@ -92,8 +94,11 @@ export function MercadoTela({
   propostas = [],
   onAceitarProposta,
   onRecusarProposta,
+  onContrapropor,
   onPreContratar,
 }: MercadoTelaProps) {
+  const [contraValores, setContraValores] = useState<Readonly<Record<number, string>>>({});
+  const [respostaContraproposta, setRespostaContraproposta] = useState<string | null>(null);
   const [selecionadoId, setSelecionadoId] = useState<number | null>(null);
   const [proposta, setProposta] = useState("");
   const [meses, setMeses] = useState<DuracaoEmprestimo>(12);
@@ -202,9 +207,75 @@ export function MercadoTela({
                   >
                     Recusar
                   </button>
+                  {proposta.tipo === "TRANSFERENCIA" && onContrapropor && (
+                    <>
+                      <input
+                        type="number"
+                        aria-label={`Contraproposta para ${proposta.jogadorNome}`}
+                        value={
+                          contraValores[proposta.id] ??
+                          String(Math.round((proposta.valor * 1.1) / 1000) * 1000)
+                        }
+                        min={proposta.valor + 1}
+                        disabled={ocupado}
+                        onChange={(e) =>
+                          setContraValores((anterior) => ({
+                            ...anterior,
+                            [proposta.id]: e.target.value,
+                          }))
+                        }
+                        style={{
+                          width: 120,
+                          padding: "6px 8px",
+                          borderRadius: 8,
+                          border: `1px solid ${TEMA.borda}`,
+                          background: TEMA.painelClaro,
+                          color: TEMA.texto,
+                        }}
+                      />
+                      <button
+                        type="button"
+                        disabled={
+                          ocupado ||
+                          !Number.isInteger(
+                            Number(
+                              contraValores[proposta.id] ??
+                                Math.round((proposta.valor * 1.1) / 1000) * 1000,
+                            ),
+                          ) ||
+                          Number(
+                            contraValores[proposta.id] ??
+                              Math.round((proposta.valor * 1.1) / 1000) * 1000,
+                          ) <= proposta.valor
+                        }
+                        onClick={() => {
+                          void (async () => {
+                            const valor = Number(
+                              contraValores[proposta.id] ??
+                                Math.round((proposta.valor * 1.1) / 1000) * 1000,
+                            );
+                            const mensagem = await onContrapropor(proposta.id, valor);
+                            if (mensagem) setRespostaContraproposta(mensagem);
+                          })();
+                        }}
+                        style={{
+                          ...estiloBotaoSecundario,
+                          padding: "6px 12px",
+                          cursor: ocupado ? "wait" : "pointer",
+                        }}
+                      >
+                        Contrapropor
+                      </button>
+                    </>
+                  )}
                 </span>
               </div>
             ))}
+            {respostaContraproposta && (
+              <p style={{ margin: "10px 0 0", color: TEMA.destaqueTexto, fontSize: 14 }}>
+                {respostaContraproposta}
+              </p>
+            )}
           </section>
         )}
 

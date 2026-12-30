@@ -19,6 +19,7 @@ import {
 } from "./data/estatisticas-jogadores";
 import {
   aceitarProposta,
+  contrapropor,
   gerarPropostasDaJanela,
   listarPropostasPendentes,
   recusarProposta,
@@ -83,7 +84,7 @@ import { mensagemAmigavelDeSave } from "./data/servico-jogo";
 import type { InfoSlot } from "./core/modelos/save";
 import { MercadoTela, type JogadorDoMercado } from "./ui/mercado/MercadoTela";
 import { FinancasTela } from "./ui/financas/FinancasTela";
-import { TEMA } from "./ui/tema";
+import { formatarMoeda, TEMA } from "./ui/tema";
 import { financaDoJogo, type LancamentoFinanca } from "./data/repositorios/financa-repositorio";
 import { valorDeMercado, salarioSugerido } from "./core/mercado/valor-jogador";
 import {
@@ -852,6 +853,27 @@ function App() {
     }
   }
 
+  /** Contrapropõe valor maior à proposta da CPU (9.24) e devolve a resposta em texto. */
+  async function contraproporDoMercado(propostaId: number, valor: number): Promise<string> {
+    if (!carreira) return "";
+    setOcupado(true);
+    setErro(null);
+    try {
+      const banco = await getDb();
+      const resultado = await contrapropor(banco, propostaId, valor, carreira.save.dataJogo);
+      const proposta = propostas.find((p) => p.id === propostaId);
+      await abrirMercado();
+      return resultado.aceita
+        ? `${proposta?.clubeProponenteNome ?? "O clube"} aceitou ${formatarMoeda(valor)} por ${proposta?.jogadorNome ?? "o jogador"} — aceite a proposta para fechar.`
+        : `${proposta?.clubeProponenteNome ?? "O clube"} recusou ${formatarMoeda(valor)} e manteve a proposta original.`;
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+      return "";
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   /** Recusa a proposta da CPU (9.14). */
   async function recusarPropostaDoMercado(propostaId: number) {
     if (!carreira) return;
@@ -1361,6 +1383,7 @@ function App() {
             onRecusarProposta={(propostaId) => {
               void recusarPropostaDoMercado(propostaId);
             }}
+            onContrapropor={contraproporDoMercado}
             onPreContratar={(jogadorId) => {
               void preContratarDoMercado(jogadorId);
             }}
