@@ -82,7 +82,7 @@ Países no catálogo: 211 · Países com pack: 7 · Sem pack: 204
 | Irlanda | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Islândia | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Israel | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
-| Itália | uefa | Serie A | — | 20 | 0 | 400 (0/400) | pack:italia:piloto-openfootball | validated |
+| Itália | uefa | Serie A, Serie B | — | 40 | 0 | 800 (0/800) | pack:italia:piloto-openfootball | validated |
 | Kosovo | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Letônia | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Liechtenstein | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |

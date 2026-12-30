@@ -20,6 +20,16 @@ import type { DadosClube } from "../src/core/pack/gerar-pack";
  * football.json + clubs, ambos da organização openfootball no GitHub.
  */
 
+/** Divisão abaixo da principal (mesma fonte de clubes do país). */
+interface DivisaoExtra {
+  arquivoJogos: string;
+  nome: string;
+  sobem: number;
+  descem: number;
+  reputacaoTopo: number;
+  reputacaoBase: number;
+}
+
 interface ConfigPiloto {
   arquivoJogos: string;
   arquivoClubes: string;
@@ -34,6 +44,10 @@ interface ConfigPiloto {
   arquivoSaida: string;
   reputacaoTopo: number;
   reputacaoBase: number;
+  /** Cota de rebaixamento da divisão principal (0 = divisão única). */
+  descem?: number;
+  /** Divisões abaixo da principal, na ordem (a escada fecha entre vizinhas). */
+  divisoesExtras?: DivisaoExtra[];
 }
 
 const PILOTOS: Record<string, ConfigPiloto> = {
@@ -106,7 +120,7 @@ const PILOTOS: Record<string, ConfigPiloto> = {
   italia: {
     arquivoJogos: "it.1.json",
     arquivoClubes: "it.clubs.txt",
-    conjuntoJogos: "2025-26/it.1.json",
+    conjuntoJogos: "2025-26/it.1.json + 2025-26/it.2.json",
     conjuntoClubes: "europe/italy/it.clubs.txt",
     paisId: "italia",
     paisNome: "Itália",
@@ -115,6 +129,21 @@ const PILOTOS: Record<string, ConfigPiloto> = {
     arquivoSaida: "src/packs/pack-italia-piloto.json",
     reputacaoTopo: 84,
     reputacaoBase: 66,
+    // Real: Serie A rebaixa 3; Serie B sobe 2 diretos + 1 por playoff.
+    // O piloto modela 3/3 diretos (sem playoff) — divergência registrada.
+    // 20 clubes por divisão: 38 rodadas cabem no calendário anual (limite 39;
+    // divisões de 24 clubes, como o Championship, não cabem no modelo 1/jan–31/dez).
+    descem: 3,
+    divisoesExtras: [
+      {
+        arquivoJogos: "it.2.json",
+        nome: "Serie B",
+        sobem: 3,
+        descem: 0,
+        reputacaoTopo: 66,
+        reputacaoBase: 52,
+      },
+    ],
   },
 };
 
@@ -128,30 +157,60 @@ if (!config) {
   );
 }
 
-const jogosBruto = JSON.parse(
-  readFileSync(join(diretorioStaging, config.arquivoJogos), "utf8"),
-) as unknown;
-const participantes = extrairParticipantesDoJson(jogosBruto);
 const textoClubes = [config.arquivoClubes, ...(config.arquivosClubesExtras ?? [])]
   .map((arquivo) => readFileSync(join(diretorioStaging, arquivo), "utf8"))
   .join("\n");
 const clubesDaFonte = extrairClubesDaFonte(textoClubes);
-const relatorio = reconciliarParticipantes(participantes.clubes, clubesDaFonte, config.paisId);
 
-console.log(
-  `Reconciliação: ${relatorio.reconciliados.length} encontrados, ` +
-    `${relatorio.naoEncontrados.length} não encontrados, ` +
-    `${relatorio.duplicadosNaFonte.length} slugs duplicados na fonte.`,
-);
-if (relatorio.naoEncontrados.length > 0) {
-  console.log(`Não encontrados: ${relatorio.naoEncontrados.join(", ")}`);
+/** Reconcilia os participantes de uma divisão contra a fonte de clubes do país. */
+function reconciliarDivisao(arquivoJogos: string, rotulo: string) {
+  const jogosBruto = JSON.parse(
+    readFileSync(join(diretorioStaging, arquivoJogos), "utf8"),
+  ) as unknown;
+  const participantes = extrairParticipantesDoJson(jogosBruto);
+  const relatorio = reconciliarParticipantes(participantes.clubes, clubesDaFonte, config.paisId);
+  console.log(
+    `[${rotulo}] Reconciliação: ${relatorio.reconciliados.length} encontrados, ` +
+      `${relatorio.naoEncontrados.length} não encontrados, ` +
+      `${relatorio.duplicadosNaFonte.length} slugs duplicados na fonte.`,
+  );
+  if (relatorio.naoEncontrados.length > 0) {
+    console.log(`Não encontrados: ${relatorio.naoEncontrados.join(", ")}`);
+  }
+  if (relatorio.duplicadosNaFonte.length > 0) {
+    console.log(`Duplicados na fonte: ${relatorio.duplicadosNaFonte.join(", ")}`);
+  }
+  if (relatorio.reconciliados.length === 0) {
+    throw new Error(`Nenhum clube reconciliado em ${rotulo} — nada para gerar.`);
+  }
+  return relatorio;
 }
-if (relatorio.duplicadosNaFonte.length > 0) {
-  console.log(`Duplicados na fonte: ${relatorio.duplicadosNaFonte.join(", ")}`);
+
+interface DivisaoParaGerar {
+  nome: string;
+  arquivoJogos: string;
+  sobem: number;
+  descem: number;
+  reputacaoTopo: number;
+  reputacaoBase: number;
 }
-if (relatorio.reconciliados.length === 0) {
-  throw new Error("Nenhum clube reconciliado — nada para gerar.");
-}
+
+const configuracoesDeDivisao: DivisaoParaGerar[] = [
+  {
+    nome: config.divisaoNome,
+    arquivoJogos: config.arquivoJogos,
+    sobem: 0,
+    descem: config.descem ?? 0,
+    reputacaoTopo: config.reputacaoTopo,
+    reputacaoBase: config.reputacaoBase,
+  },
+  ...(config.divisoesExtras ?? []),
+];
+
+const divisoes = configuracoesDeDivisao.map((divisao) => ({
+  ...divisao,
+  reconciliados: reconciliarDivisao(divisao.arquivoJogos, divisao.nome).reconciliados,
+}));
 
 // Sigla/cores são placeholders determinísticos do piloto (a fonte não os traz):
 // sigla = iniciais do nome; cores ciclam uma paleta simples por posição.
@@ -179,10 +238,12 @@ function siglaDe(nome: string): string {
   return normalizarSlug(nome).replaceAll("-", "").toUpperCase().slice(0, 3);
 }
 
-const dadosClubes: DadosClube[] = relatorio.reconciliados.map((rec, indice) => {
-  const [corPrimaria, corSecundaria] = PALETA[indice % PALETA.length]!;
-  return [rec.clube.nome, siglaDe(rec.clube.nome), corPrimaria, corSecundaria];
-});
+const dadosClubesPorDivisao: DadosClube[][] = divisoes.map((divisao) =>
+  divisao.reconciliados.map((rec, indice) => {
+    const [corPrimaria, corSecundaria] = PALETA[indice % PALETA.length]!;
+    return [rec.clube.nome, siglaDe(rec.clube.nome), corPrimaria, corSecundaria];
+  }),
+);
 
 const pack = gerarPackDePais(
   {
@@ -190,24 +251,24 @@ const pack = gerarPackDePais(
     nomeDoPack: config.nomeDoPack,
     pais: { id: config.paisId, nome: config.paisNome },
     confederacao: { id: "uefa", nome: "UEFA" },
-    divisoes: [
-      {
-        nome: config.divisaoNome,
-        clubes: relatorio.reconciliados.length,
-        formato: "turno-returno",
-        reputacaoTopo: config.reputacaoTopo,
-        reputacaoBase: config.reputacaoBase,
-        sobem: 0,
-        descem: 0,
-      },
-    ],
-    clubesPorDivisao: [dadosClubes],
+    divisoes: divisoes.map((divisao) => ({
+      nome: divisao.nome,
+      clubes: divisao.reconciliados.length,
+      formato: "turno-returno" as const,
+      reputacaoTopo: divisao.reputacaoTopo,
+      reputacaoBase: divisao.reputacaoBase,
+      sobem: divisao.sobem,
+      descem: divisao.descem,
+    })),
+    clubesPorDivisao: dadosClubesPorDivisao,
   },
   seed,
 );
 
 // Identidade/estádio da fonte por cima do molde (o molde não emite esses campos).
-const porNome = new Map(relatorio.reconciliados.map((rec) => [rec.clube.nome, rec]));
+const porNome = new Map(
+  divisoes.flatMap((divisao) => divisao.reconciliados).map((rec) => [rec.clube.nome, rec]),
+);
 pack.manifesto = {
   id: montarCodigoPack(config.paisId, "piloto-openfootball"),
   versao: "0.1.0",
