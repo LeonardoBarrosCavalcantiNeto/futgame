@@ -1,4 +1,4 @@
-export type TipoCompeticao = "LIGA" | "COPA";
+export type TipoCompeticao = "LIGA" | "COPA" | "ESTADUAL";
 
 export interface Competicao {
   id: number;
@@ -19,4 +19,9 @@ export interface Competicao {
    */
   sobem?: number | null;
   descem?: number | null;
+  /**
+   * Estadual (9.27): nome da liga de destino das vagas para clubes sem
+   * divisão (quantidade no `sobem`). Nulo fora dos estaduais declarados.
+   */
+  classificaPara?: string | null;
 }

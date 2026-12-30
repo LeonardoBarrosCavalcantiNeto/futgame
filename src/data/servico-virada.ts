@@ -1,6 +1,10 @@
 import { criarCalendarioDaTemporada } from "../core/calendario/calendario-temporada";
 import { clubesNaSemifinal } from "../core/competicoes/eliminatorias";
-import { movimentacoesDasTemporadas, type MovimentacaoDeClube } from "./acesso-rebaixamento";
+import {
+  calcularVagasDoEstadual,
+  movimentacoesDasTemporadas,
+  type MovimentacaoDeClube,
+} from "./acesso-rebaixamento";
 import { classificacaoDaTemporada, clubeIdsDaTemporada } from "./classificacao-da-temporada";
 import type { Banco } from "./banco";
 import { atualizarDesenvolvimentoDaTemporada } from "./desenvolvimento";
@@ -231,6 +235,46 @@ export async function virarTemporada(
     }
   }
 
+  // Vagas do estadual (9.27): os primeiros sem divisão na classificação do
+  // estadual ganham vaga na liga declarada (`classificaPara`, quantidade no
+  // `sobem`). Clube com divisão não consome vaga; quem ganha a vaga segue no
+  // estadual do ano seguinte (a aplicação não tira o clube da origem
+  // estadual — guarda no loop de movimentações abaixo).
+  for (const entrada of classificacoes) {
+    const { competicao } = entrada;
+    if (competicao.tipo !== "ESTADUAL" || !competicao.classificaPara || !competicao.sobem) {
+      continue;
+    }
+    const destino = classificacoes.find(
+      (e) => e.competicao.tipo === "LIGA" && e.competicao.nome === competicao.classificaPara,
+    );
+    if (!destino) {
+      throw new Error(
+        `O estadual ${competicao.nome} classifica para "${competicao.classificaPara}", que não está entre as ligas da temporada.`,
+      );
+    }
+    const clubesComDivisao = new Set<number>();
+    for (const t of temporadasAtuais.filter((t) => t.competicao.tipo === "LIGA")) {
+      for (const clubeId of await clubeIdsDaTemporada(
+        repositorios.competicoes,
+        repositorios.participacoes,
+        t.competicao.id,
+        t.temporada.id,
+      )) {
+        clubesComDivisao.add(clubeId);
+      }
+    }
+    movimentacoes.push(
+      ...calcularVagasDoEstadual(
+        entrada.classificacaoFinal,
+        clubesComDivisao,
+        competicao.sobem,
+        competicao.id,
+        destino.competicao.id,
+      ),
+    );
+  }
+
   const banco = await obterBanco();
 
   // Premiação por posição (8.2B-4): todos os clubes recebem pela faixa da
@@ -243,7 +287,10 @@ export async function virarTemporada(
   // lançamento e PK do título) impedem duplicidade.
   const titulos = criarTituloRepositorio(obterBanco);
   for (const { competicao, temporada, classificacaoFinal } of classificacoes) {
-    for (const linha of classificacaoFinal) {
+    // Estadual tem campeão (título abaixo), mas premiação própria é outra
+    // fatia — a de liga por nível não vale para ele (9.27).
+    const linhasDePremiacao = competicao.tipo === "ESTADUAL" ? [] : classificacaoFinal;
+    for (const linha of linhasDePremiacao) {
       const valor = premiacaoDeLiga(competicao.nivel ?? 99, linha.posicao);
       if (valor <= 0) continue;
       const titulo =
@@ -297,7 +344,9 @@ export async function virarTemporada(
   // posição final na liga do clube. Sem classificação (copa/sem jogos),
   // fator neutro. Vigência nova: 2 anos a partir de 1/jan do ano novo.
   const posicaoPorClube = new Map<number, { posicao: number; total: number }>();
-  for (const { classificacaoFinal } of classificacoes) {
+  for (const { competicao, classificacaoFinal } of classificacoes) {
+    // Fator de patrocínio lê a posição na LIGA do clube; estadual não sobrescreve (9.27).
+    if (competicao.tipo === "ESTADUAL") continue;
     for (const linha of classificacaoFinal) {
       posicaoPorClube.set(linha.clubeId, {
         posicao: linha.posicao,
@@ -320,15 +369,27 @@ export async function virarTemporada(
 
   await renovarPatrociniosVencidos(banco, posicaoPorClube, reputacoes, anoNovo);
 
+  const tipoPorCompeticao = new Map(
+    temporadasAtuais.map((t) => [t.competicao.id, t.competicao.tipo]),
+  );
   for (const movimentacao of movimentacoes) {
     const origem = porCompeticao.get(movimentacao.origemId);
-    if (origem) {
+    // Quem ganha vaga vindo do estadual continua nele no ano seguinte (9.27):
+    // só a escada de ligas tira o clube da competição de origem.
+    if (origem && tipoPorCompeticao.get(movimentacao.origemId) !== "ESTADUAL") {
       const indice = origem.indexOf(movimentacao.clubeId);
       if (indice >= 0) origem.splice(indice, 1);
     }
     porCompeticao.get(movimentacao.destinoId)?.push(movimentacao.clubeId);
-    // Fallback legado: só onde a participação não é a fonte (formato 1).
-    if (!viaParticipacoes.get(movimentacao.origemId)) {
+    // Fallback legado: só onde a participação não é a fonte (formato 1) — e
+    // nunca para vaga de estadual (9.27): o atalho único do formato 1 é a
+    // própria lista do estadual, e o promovido continua nele; a liga do ano
+    // novo o recebe pelo override acima (no formato 2, participações nas
+    // duas competições convivem sem atalho).
+    if (
+      !viaParticipacoes.get(movimentacao.origemId) &&
+      tipoPorCompeticao.get(movimentacao.origemId) !== "ESTADUAL"
+    ) {
       await banco.execute("UPDATE clubes SET competicao_id = $1 WHERE id = $2", [
         movimentacao.destinoId,
         movimentacao.clubeId,

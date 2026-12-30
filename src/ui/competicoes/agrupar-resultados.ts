@@ -4,12 +4,13 @@ import {
   type ResultadoJogo,
 } from "../../core/competicoes/classificacao";
 import type { Partida } from "../../core/modelos/partida";
+import type { TipoCompeticao } from "../../core/modelos/competicao";
 
 /** Seção principal da tela de competições conforme o formato da competição. */
 export type SecaoDaCompeticao = "tabela" | "grupos" | "playoffs" | "chave" | "suico";
 
 export function secaoDaCompeticao(
-  tipo: "LIGA" | "COPA",
+  tipo: TipoCompeticao,
   formatoId: string | null | undefined,
 ): SecaoDaCompeticao {
   const formato = formatoId ?? "";

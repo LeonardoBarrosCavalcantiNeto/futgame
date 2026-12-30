@@ -792,7 +792,11 @@ export async function iniciarTemporada(
 ): Promise<TemporadaIniciada[]> {
   const { competicoes, temporadas, partidas } = repositorios;
 
-  const ligas = (await competicoes.listar()).filter((competicao) => competicao.tipo === "LIGA");
+  // Estaduais (9.27) abrem como campeonato anual junto das ligas (rodadas por
+  // formato/etapas do pack); a escada de acesso segue só entre LIGA.
+  const ligas = (await competicoes.listar()).filter(
+    (competicao) => competicao.tipo === "LIGA" || competicao.tipo === "ESTADUAL",
+  );
   if (ligas.length === 0) throw new Error("Não há ligas para iniciar a temporada.");
 
   for (const liga of ligas) {
@@ -836,7 +840,10 @@ export async function iniciarTemporada(
       temporada.id,
       plano.gruposSorteados,
     );
-    await materializarRegraDeAcesso(await repositorios.obterBanco(), competicao, temporada.id);
+    // Estadual não entra na escada: a vaga dele é a regra própria da virada (9.27).
+    if (competicao.tipo === "LIGA") {
+      await materializarRegraDeAcesso(await repositorios.obterBanco(), competicao, temporada.id);
+    }
     await registrarParticipacoes(
       await repositorios.obterBanco(),
       temporada.id,

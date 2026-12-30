@@ -13,6 +13,7 @@ interface LinhaCompeticao {
   etapas_json?: string | null;
   sobem?: number | null;
   descem?: number | null;
+  classifica_para?: string | null;
 }
 
 function paraCompeticao(linha: LinhaCompeticao): Competicao {
@@ -28,6 +29,7 @@ function paraCompeticao(linha: LinhaCompeticao): Competicao {
     etapasJson: linha.etapas_json ?? null,
     sobem: linha.sobem ?? null,
     descem: linha.descem ?? null,
+    classificaPara: linha.classifica_para ?? null,
   };
 }
 

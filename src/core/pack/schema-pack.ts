@@ -89,7 +89,7 @@ const etapaSchema = z.strictObject({
 
 const competicaoSchema = z.strictObject({
   nome: z.string().min(1),
-  tipo: z.enum(["LIGA", "COPA"]),
+  tipo: z.enum(["LIGA", "COPA", "ESTADUAL"]),
   nivel: z.number().int().min(1).nullable().optional(),
   // Campos do formato 2 (sistema mundial): opcionais para o formato 1 continuar válido.
   id: z.string().min(1).optional(),
@@ -101,6 +101,10 @@ const competicaoSchema = z.strictObject({
   // na abertura; opcional — packs legados seguem no caminho fixo do código.
   sobem: z.number().int().min(0).optional(),
   descem: z.number().int().min(0).optional(),
+  // Estadual (9.27): nome da divisão de destino das vagas — a quantidade é o
+  // `sobem` acima. O estadual é um campeonato (não uma divisão): clubes de
+  // qualquer divisão podem jogar; a vaga vale só para quem está sem divisão.
+  classificaPara: z.string().min(1).optional(),
   etapas: z.array(etapaSchema).optional(),
 });
 
@@ -188,6 +192,22 @@ export const packSchema = z
           message: `confederação "${competicao.confederacaoId}" não existe na lista de confederações do pack`,
           path: ["competicoes", i, "confederacaoId"],
         });
+      }
+      if (competicao.classificaPara != null) {
+        const destino = pack.competicoes.find((c) => c.nome === competicao.classificaPara);
+        if (!destino) {
+          ctx.addIssue({
+            code: "custom",
+            message: `a competição de destino "${competicao.classificaPara}" não existe na lista de competições do pack`,
+            path: ["competicoes", i, "classificaPara"],
+          });
+        } else if (destino.tipo !== "LIGA" || destino.nome === competicao.nome) {
+          ctx.addIssue({
+            code: "custom",
+            message: `classificaPara precisa ser outra liga do pack (recebeu "${destino.nome}", tipo ${destino.tipo})`,
+            path: ["competicoes", i, "classificaPara"],
+          });
+        }
       }
     });
     pack.clubes.forEach((clube, i) => {

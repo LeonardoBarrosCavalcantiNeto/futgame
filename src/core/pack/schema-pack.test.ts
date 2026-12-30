@@ -36,6 +36,36 @@ function criarPack() {
 }
 
 describe("packSchema", () => {
+  it("estadual com classificaPara para uma liga do pack é aceito (9.27)", () => {
+    const pack = {
+      ...criarPack(),
+      competicoes: [
+        { nome: "Liga Alfa", tipo: "LIGA", nivel: 1 },
+        { nome: "Estadual Alfa", tipo: "ESTADUAL", sobem: 2, classificaPara: "Liga Alfa" },
+      ],
+    };
+    expect(packSchema.safeParse(pack).success).toBe(true);
+  });
+
+  it("classificaPara inexistente, para não-liga ou para si mesmo é recusado (9.27)", () => {
+    const base = criarPack();
+    const comEstadual = (classificaPara: string, extra: object[] = []) => ({
+      ...base,
+      competicoes: [
+        { nome: "Liga Alfa", tipo: "LIGA", nivel: 1 },
+        { nome: "Estadual Alfa", tipo: "ESTADUAL", sobem: 1, classificaPara },
+        ...extra,
+      ],
+    });
+    expect(packSchema.safeParse(comEstadual("Liga Inexistente")).success).toBe(false);
+    expect(
+      packSchema.safeParse(
+        comEstadual("Copa Alfa", [{ nome: "Copa Alfa", tipo: "COPA", nivel: null }]),
+      ).success,
+    ).toBe(false);
+    expect(packSchema.safeParse(comEstadual("Estadual Alfa")).success).toBe(false);
+  });
+
   it("aceita um pack válido", () => {
     expect(packSchema.safeParse(criarPack()).success).toBe(true);
   });

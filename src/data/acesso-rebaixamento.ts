@@ -88,6 +88,31 @@ export function calcularMovimentacoes(
 }
 
 /**
+ * Vagas do estadual (9.27): os primeiros colocados **sem divisão** (fora de
+ * qualquer liga na temporada que vira) ganham vaga na liga de destino.
+ * Clube com divisão não consome vaga nem sai do estadual — o estadual não é
+ * uma divisão inferior, é um campeonato paralelo. Sem elegíveis, sem vagas.
+ */
+export function calcularVagasDoEstadual(
+  classificacao: readonly LinhaClassificacao[],
+  clubesComDivisao: ReadonlySet<number>,
+  vagas: number,
+  origemId: number,
+  destinoId: number,
+): MovimentacaoDeClube[] {
+  if (!Number.isInteger(vagas) || vagas < 0) {
+    throw new Error("A quantidade de vagas do estadual precisa ser um inteiro ≥ 0.");
+  }
+  const movimentacoes: MovimentacaoDeClube[] = [];
+  for (const linha of classificacao) {
+    if (movimentacoes.length >= vagas) break;
+    if (clubesComDivisao.has(linha.clubeId)) continue;
+    movimentacoes.push({ clubeId: linha.clubeId, origemId, destinoId });
+  }
+  return movimentacoes;
+}
+
+/**
  * Acesso/rebaixamento da temporada lendo as regras congeladas de
  * `regras_acesso_rebaixamento` (8.3). Temporada sem regra materializada
  * (packs formato 1, legado) cai no fallback com a cota fixa do código.
@@ -103,6 +128,9 @@ export async function movimentacoesDasTemporadas(
   const regras = criarRegraAcessoRepositorio(obterBanco);
   const entradas: EntradaDeLiga[] = [];
   for (const { competicao, classificacao } of classificacoes) {
+    // A escada é só entre ligas: estadual é campeonato à parte, com a vaga
+    // própria de `calcularVagasDoEstadual` (9.27) — nunca sobe/desce pela escada.
+    if (competicao.tipo !== "LIGA") continue;
     const temporada = temporadasAtuais.find((t) => t.competicao.id === competicao.id);
     const regra = temporada ? await regras.buscar(temporada.temporada.id) : null;
     entradas.push({

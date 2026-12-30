@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { LinhaClassificacao } from "../core/competicoes/classificacao";
 import type { Competicao } from "../core/modelos/competicao";
 import { criarBancoDeTeste } from "./banco-de-teste";
-import { calcularMovimentacoes, movimentacoesDasTemporadas } from "./acesso-rebaixamento";
+import {
+  calcularMovimentacoes,
+  calcularVagasDoEstadual,
+  movimentacoesDasTemporadas,
+} from "./acesso-rebaixamento";
 
 function competicao(id: number, nome: string, nivel: number): Competicao {
   return { id, nome, tipo: "LIGA", nivel };
@@ -159,5 +163,46 @@ describe("calcularMovimentacoes", () => {
     const sobem = movimentacoes.filter((m) => m.origemId === serieB.id);
     expect(descem.map((m) => m.clubeId)).toEqual([19, 20]);
     expect(sobem.map((m) => m.clubeId)).toEqual([21, 22, 23, 24]);
+  });
+});
+
+describe("calcularVagasDoEstadual (9.27)", () => {
+  it("só os primeiros sem divisão ganham vaga; quem tem divisão é pulado sem consumir vaga", () => {
+    // Classificação: 1º e 2º têm divisão (pulados), 3º/4º sem divisão pegam as 2 vagas.
+    const movimentacoes = calcularVagasDoEstadual(
+      classificacao([10, 11, 12, 13, 14]),
+      new Set([10, 11]),
+      2,
+      99,
+      4,
+    );
+    expect(movimentacoes).toEqual([
+      { clubeId: 12, origemId: 99, destinoId: 4 },
+      { clubeId: 13, origemId: 99, destinoId: 4 },
+    ]);
+  });
+
+  it("sem elegíveis ou sem vagas: ninguém se move; vagas inválidas recusam", () => {
+    expect(calcularVagasDoEstadual(classificacao([1, 2]), new Set([1, 2]), 2, 99, 4)).toEqual([]);
+    expect(calcularVagasDoEstadual(classificacao([1, 2]), new Set(), 0, 99, 4)).toEqual([]);
+    expect(() => calcularVagasDoEstadual([], new Set(), -1, 99, 4)).toThrow(/vagas/);
+  });
+
+  it("estadual não entra na escada de ligas do wrapper", async () => {
+    const banco = await criarBancoDeTeste();
+    const estadual: Competicao = { id: 9, nome: "Estadual", tipo: "ESTADUAL", nivel: null };
+    const movimentacoes = await movimentacoesDasTemporadas(
+      async () => banco,
+      [
+        { competicao: serieA, temporada: { id: 1 } },
+        { competicao: estadual, temporada: { id: 9 } },
+      ],
+      [
+        { competicao: serieA, classificacao: classificacao([1, 2, 3, 4]) },
+        { competicao: estadual, classificacao: classificacao([5, 6, 7, 8]) },
+      ],
+    );
+    // Liga única: sem movimentação — e nada sai do estadual pela escada.
+    expect(movimentacoes).toEqual([]);
   });
 });

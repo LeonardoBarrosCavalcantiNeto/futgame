@@ -155,7 +155,9 @@ export async function abrirTemporadas(
   seed: number,
 ): Promise<TemporadaIniciada[]> {
   const ano = anoDaData(dataJogo);
-  const ligas = (await repositorios.competicoes.listar()).filter((c) => c.tipo === "LIGA");
+  const ligas = (await repositorios.competicoes.listar()).filter(
+    (c) => c.tipo === "LIGA" || c.tipo === "ESTADUAL",
+  );
 
   // Backfill de patrocínios (9.19): carreira nova e saves antigos ganham
   // contrato pela fórmula da reputação (idempotente).
