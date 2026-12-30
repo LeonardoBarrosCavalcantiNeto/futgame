@@ -60,6 +60,8 @@ import type { ResultadoDaVirada } from "./data/servico-virada";
 import type { Escalacao } from "./engine/tipos-partida";
 import packBrasil from "./packs/pack-brasil.json";
 import packDesenvolvimento from "./packs/pack-desenvolvimento.json";
+import packInglaterra from "./packs/pack-inglaterra-piloto.json";
+import packAustria from "./packs/pack-austria-piloto.json";
 import { analisarPack, type ResultadoAnaliseDePack } from "./data/analisar-pack";
 import { type LigaParaMostrar, type ResumoCompeticao } from "./ui/competicoes/agrupar-resultados";
 import { CompeticoesTela } from "./ui/competicoes/CompeticoesTela";
@@ -102,8 +104,10 @@ import { janelaDeTransferenciasAberta } from "./core/calendario/calendario-tempo
 
 const validacao = validarPack(JSON.stringify(packBrasil));
 const validacaoDesenvolvimento = validarPack(JSON.stringify(packDesenvolvimento));
+const validacaoInglaterra = validarPack(JSON.stringify(packInglaterra));
+const validacaoAustria = validarPack(JSON.stringify(packAustria));
 
-type OrigemPack = "brasil" | "desenvolvimento" | "arquivo";
+type OrigemPack = "brasil" | "desenvolvimento" | "inglaterra" | "austria" | "arquivo";
 
 function App() {
   const [carreira, setCarreira] = useState<Carreira | null>(null);
@@ -229,7 +233,11 @@ function App() {
   const packEmbutido =
     origemPack === "desenvolvimento" && validacaoDesenvolvimento.ok
       ? validacaoDesenvolvimento.pack
-      : pack;
+      : origemPack === "inglaterra" && validacaoInglaterra.ok
+        ? validacaoInglaterra.pack
+        : origemPack === "austria" && validacaoAustria.ok
+          ? validacaoAustria.pack
+          : pack;
   const packNovoJogo =
     origemPack === "arquivo" ? (analiseArquivo?.ok ? analiseArquivo.pack : null) : packEmbutido;
 
@@ -1511,6 +1519,8 @@ function App() {
               >
                 <option value="brasil">Brasil (embutido)</option>
                 <option value="desenvolvimento">Desenvolvimento (embutido)</option>
+                <option value="inglaterra">Inglaterra (piloto OpenFootball, embutido)</option>
+                <option value="austria">Áustria (piloto OpenFootball, embutido)</option>
                 <option value="arquivo">Arquivo do disco (.json)…</option>
               </select>
             </label>
