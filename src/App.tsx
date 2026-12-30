@@ -62,6 +62,7 @@ import packBrasil from "./packs/pack-brasil.json";
 import packDesenvolvimento from "./packs/pack-desenvolvimento.json";
 import packInglaterra from "./packs/pack-inglaterra-piloto.json";
 import packAustria from "./packs/pack-austria-piloto.json";
+import packEspanha from "./packs/pack-espanha-piloto.json";
 import { analisarPack, type ResultadoAnaliseDePack } from "./data/analisar-pack";
 import { type LigaParaMostrar, type ResumoCompeticao } from "./ui/competicoes/agrupar-resultados";
 import { CompeticoesTela } from "./ui/competicoes/CompeticoesTela";
@@ -106,8 +107,9 @@ const validacao = validarPack(JSON.stringify(packBrasil));
 const validacaoDesenvolvimento = validarPack(JSON.stringify(packDesenvolvimento));
 const validacaoInglaterra = validarPack(JSON.stringify(packInglaterra));
 const validacaoAustria = validarPack(JSON.stringify(packAustria));
+const validacaoEspanha = validarPack(JSON.stringify(packEspanha));
 
-type OrigemPack = "brasil" | "desenvolvimento" | "inglaterra" | "austria" | "arquivo";
+type OrigemPack = "brasil" | "desenvolvimento" | "inglaterra" | "austria" | "espanha" | "arquivo";
 
 function App() {
   const [carreira, setCarreira] = useState<Carreira | null>(null);
@@ -237,7 +239,9 @@ function App() {
         ? validacaoInglaterra.pack
         : origemPack === "austria" && validacaoAustria.ok
           ? validacaoAustria.pack
-          : pack;
+          : origemPack === "espanha" && validacaoEspanha.ok
+            ? validacaoEspanha.pack
+            : pack;
   const packNovoJogo =
     origemPack === "arquivo" ? (analiseArquivo?.ok ? analiseArquivo.pack : null) : packEmbutido;
 
@@ -1521,6 +1525,7 @@ function App() {
                 <option value="desenvolvimento">Desenvolvimento (embutido)</option>
                 <option value="inglaterra">Inglaterra (piloto OpenFootball, embutido)</option>
                 <option value="austria">Áustria (piloto OpenFootball, embutido)</option>
+                <option value="espanha">Espanha (piloto OpenFootball, embutido)</option>
                 <option value="arquivo">Arquivo do disco (.json)…</option>
               </select>
             </label>

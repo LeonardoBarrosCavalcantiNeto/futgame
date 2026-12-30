@@ -61,6 +61,19 @@ const PILOTOS: Record<string, ConfigPiloto> = {
     reputacaoTopo: 78,
     reputacaoBase: 64,
   },
+  espanha: {
+    arquivoJogos: "es.1.json",
+    arquivoClubes: "es.clubs.txt",
+    conjuntoJogos: "2025-26/es.1.json",
+    conjuntoClubes: "europe/spain/es.clubs.txt",
+    paisId: "espanha",
+    paisNome: "Espanha",
+    divisaoNome: "La Liga",
+    nomeDoPack: "Espanha (piloto OpenFootball)",
+    arquivoSaida: "src/packs/pack-espanha-piloto.json",
+    reputacaoTopo: 85,
+    reputacaoBase: 68,
+  },
 };
 
 const diretorioStaging = process.argv[2] ?? "C:/Users/leona/AppData/Local/Temp/opencode/of-staging";

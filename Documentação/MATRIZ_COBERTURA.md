@@ -1,8 +1,8 @@
 # Matriz de cobertura mundial (gerada — IA-1)
 
-Gerada por `scripts/gerar-matriz-cobertura.ts` em 2026-12-29 a partir de `src/packs/` e do catálogo em `data/competitions/countries.csv`. Não editar à mão: regenerar (a fonte de verdade é o pack).
+Gerada por `scripts/gerar-matriz-cobertura.ts` em 2026-12-30 a partir de `src/packs/` e do catálogo em `data/competitions/countries.csv`. Não editar à mão: regenerar (a fonte de verdade é o pack).
 
-Países no catálogo: 211 · Países com pack: 3 · Sem pack: 208
+Países no catálogo: 211 · Países com pack: 4 · Sem pack: 207
 
 | País | Confederação | Ligas | Copas | Clubes | Estádios | Jogadores (reais/gerados) | Pack/fonte | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -68,7 +68,7 @@ Países no catálogo: 211 · Países com pack: 3 · Sem pack: 208
 | Escócia | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Eslováquia | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Eslovênia | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
-| Espanha | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
+| Espanha | uefa | La Liga | — | 20 | 5 | 400 (0/400) | pack:espanha:piloto-openfootball | validated |
 | Estônia | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Ilhas Faroé | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Finlândia | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
