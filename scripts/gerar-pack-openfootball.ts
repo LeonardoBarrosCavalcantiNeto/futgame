@@ -23,6 +23,8 @@ import type { DadosClube } from "../src/core/pack/gerar-pack";
 interface ConfigPiloto {
   arquivoJogos: string;
   arquivoClubes: string;
+  /** Arquivos extras de clubes do staging concatenados ao principal (ex.: Mônaco fora do txt da França). */
+  arquivosClubesExtras?: string[];
   conjuntoJogos: string;
   conjuntoClubes: string;
   paisId: string;
@@ -87,6 +89,20 @@ const PILOTOS: Record<string, ConfigPiloto> = {
     reputacaoTopo: 85,
     reputacaoBase: 66,
   },
+  franca: {
+    arquivoJogos: "fr.1.json",
+    arquivoClubes: "fr.clubs.txt",
+    arquivosClubesExtras: ["mc.clubs.txt"],
+    conjuntoJogos: "2025-26/fr.1.json",
+    conjuntoClubes: "europe/france/fr.clubs.txt + europe/monaco/mc.clubs.txt",
+    paisId: "franca",
+    paisNome: "França",
+    divisaoNome: "Ligue 1",
+    nomeDoPack: "França (piloto OpenFootball)",
+    arquivoSaida: "src/packs/pack-franca-piloto.json",
+    reputacaoTopo: 84,
+    reputacaoBase: 65,
+  },
 };
 
 const diretorioStaging = process.argv[2] ?? "C:/Users/leona/AppData/Local/Temp/opencode/of-staging";
@@ -103,9 +119,10 @@ const jogosBruto = JSON.parse(
   readFileSync(join(diretorioStaging, config.arquivoJogos), "utf8"),
 ) as unknown;
 const participantes = extrairParticipantesDoJson(jogosBruto);
-const clubesDaFonte = extrairClubesDaFonte(
-  readFileSync(join(diretorioStaging, config.arquivoClubes), "utf8"),
-);
+const textoClubes = [config.arquivoClubes, ...(config.arquivosClubesExtras ?? [])]
+  .map((arquivo) => readFileSync(join(diretorioStaging, arquivo), "utf8"))
+  .join("\n");
+const clubesDaFonte = extrairClubesDaFonte(textoClubes);
 const relatorio = reconciliarParticipantes(participantes.clubes, clubesDaFonte, config.paisId);
 
 console.log(

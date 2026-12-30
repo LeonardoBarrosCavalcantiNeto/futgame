@@ -64,6 +64,7 @@ import packInglaterra from "./packs/pack-inglaterra-piloto.json";
 import packAustria from "./packs/pack-austria-piloto.json";
 import packEspanha from "./packs/pack-espanha-piloto.json";
 import packAlemanha from "./packs/pack-alemanha-piloto.json";
+import packFranca from "./packs/pack-franca-piloto.json";
 import { analisarPack, type ResultadoAnaliseDePack } from "./data/analisar-pack";
 import { type LigaParaMostrar, type ResumoCompeticao } from "./ui/competicoes/agrupar-resultados";
 import { CompeticoesTela } from "./ui/competicoes/CompeticoesTela";
@@ -110,9 +111,17 @@ const validacaoInglaterra = validarPack(JSON.stringify(packInglaterra));
 const validacaoAustria = validarPack(JSON.stringify(packAustria));
 const validacaoEspanha = validarPack(JSON.stringify(packEspanha));
 const validacaoAlemanha = validarPack(JSON.stringify(packAlemanha));
+const validacaoFranca = validarPack(JSON.stringify(packFranca));
 
 type OrigemPack =
-  "brasil" | "desenvolvimento" | "inglaterra" | "austria" | "espanha" | "alemanha" | "arquivo";
+  | "brasil"
+  | "desenvolvimento"
+  | "inglaterra"
+  | "austria"
+  | "espanha"
+  | "alemanha"
+  | "franca"
+  | "arquivo";
 
 function App() {
   const [carreira, setCarreira] = useState<Carreira | null>(null);
@@ -246,7 +255,9 @@ function App() {
             ? validacaoEspanha.pack
             : origemPack === "alemanha" && validacaoAlemanha.ok
               ? validacaoAlemanha.pack
-              : pack;
+              : origemPack === "franca" && validacaoFranca.ok
+                ? validacaoFranca.pack
+                : pack;
   const packNovoJogo =
     origemPack === "arquivo" ? (analiseArquivo?.ok ? analiseArquivo.pack : null) : packEmbutido;
 
@@ -1532,6 +1543,7 @@ function App() {
                 <option value="austria">Áustria (piloto OpenFootball, embutido)</option>
                 <option value="espanha">Espanha (piloto OpenFootball, embutido)</option>
                 <option value="alemanha">Alemanha (piloto OpenFootball, embutido)</option>
+                <option value="franca">França (piloto OpenFootball, embutido)</option>
                 <option value="arquivo">Arquivo do disco (.json)…</option>
               </select>
             </label>

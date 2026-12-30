@@ -2,7 +2,7 @@
 
 Gerada por `scripts/gerar-matriz-cobertura.ts` em 2026-12-30 a partir de `src/packs/` e do catálogo em `data/competitions/countries.csv`. Não editar à mão: regenerar (a fonte de verdade é o pack).
 
-Países no catálogo: 211 · Países com pack: 5 · Sem pack: 206
+Países no catálogo: 211 · Países com pack: 6 · Sem pack: 205
 
 | País | Confederação | Ligas | Copas | Clubes | Estádios | Jogadores (reais/gerados) | Pack/fonte | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -72,7 +72,7 @@ Países no catálogo: 211 · Países com pack: 5 · Sem pack: 206
 | Estônia | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Ilhas Faroé | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Finlândia | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
-| França | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
+| França | uefa | Ligue 1 | — | 18 | 15 | 360 (0/360) | pack:franca:piloto-openfootball | validated |
 | Geórgia | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Gibraltar | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Grécia | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
