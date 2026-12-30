@@ -67,10 +67,24 @@ describe("gerarPackDesenvolvimento", () => {
     expect(resultado.success).toBe(true);
   });
 
-  it("tem a Série A e a Série B com 20 clubes cada", () => {
-    expect(pack.competicoes.map((c) => c.nome)).toEqual(["Série A", "Série B", "Copa do Brasil"]);
+  it("tem as duas ligas, 4 estaduais e a copa, com 20 clubes por liga", () => {
+    expect(pack.competicoes.map((c) => c.nome)).toEqual([
+      "Série A",
+      "Série B",
+      "Estadual Leste",
+      "Estadual Oeste",
+      "Estadual Norte",
+      "Estadual Sul",
+      "Copa do Brasil",
+    ]);
     expect(serieA).toHaveLength(20);
     expect(serieB).toHaveLength(20);
+    // Os 40 clubes distribuídos, 10 por estadual (9.40b).
+    const porEstadual = new Map<string, number>();
+    for (const clube of pack.clubes) {
+      porEstadual.set(clube.estadual!, (porEstadual.get(clube.estadual!) ?? 0) + 1);
+    }
+    expect([...porEstadual.values()]).toEqual([10, 10, 10, 10]);
   });
 
   it("não repete nome nem sigla de clube", () => {

@@ -76,11 +76,18 @@ function packGruposFixos() {
 }
 
 describe("iniciarTemporada", () => {
-  it("cria a temporada de 2027 da Série A e da Série B, ainda não iniciadas", async () => {
+  it("cria a temporada de 2027 das duas ligas e dos 4 estaduais, ainda não iniciadas", async () => {
     const repositorios = await prepararBanco();
     const iniciadas = await iniciarTemporada(repositorios, 2027, 1);
 
-    expect(iniciadas.map((i) => i.competicao.nome)).toEqual(["Série A", "Série B"]);
+    expect(iniciadas.map((i) => i.competicao.nome)).toEqual([
+      "Série A",
+      "Série B",
+      "Estadual Leste",
+      "Estadual Oeste",
+      "Estadual Norte",
+      "Estadual Sul",
+    ]);
     for (const { competicao, temporada } of iniciadas) {
       expect(temporada).toMatchObject({
         competicaoId: competicao.id,
@@ -90,15 +97,19 @@ describe("iniciarTemporada", () => {
     }
   });
 
-  it("grava 380 partidas agendadas por liga, 10 por rodada, nas datas do calendário", async () => {
+  it("grava 380 partidas por liga (90 por estadual) agendadas, nas datas do calendário", async () => {
     const repositorios = await prepararBanco();
     const iniciadas = await iniciarTemporada(repositorios, 2027, 1);
 
-    for (const { temporada, calendario } of iniciadas) {
+    for (const { competicao, temporada, calendario } of iniciadas) {
+      const porRodada = competicao.tipo === "LIGA" ? 10 : 5;
+      const rodadas = competicao.tipo === "LIGA" ? 38 : 18;
       const partidas = await repositorios.partidas.listarDaTemporada(temporada.id);
-      expect(partidas).toHaveLength(380);
+      expect(partidas).toHaveLength(rodadas * porRodada);
       expect(partidas.every((p) => p.status === "AGENDADA")).toBe(true);
-      expect(await repositorios.partidas.listarDaRodada(temporada.id, 38)).toHaveLength(10);
+      expect(await repositorios.partidas.listarDaRodada(temporada.id, rodadas)).toHaveLength(
+        porRodada,
+      );
       expect(partidas[0]?.data).toBe("2027-04-04");
       for (const partida of partidas) {
         expect(partida.data).toBe(calendario.datasDasRodadas[partida.rodada - 1]);
@@ -107,7 +118,7 @@ describe("iniciarTemporada", () => {
     }
   });
 
-  it("faz cada clube jogar 19 vezes em casa e 19 fora, só contra clubes da própria liga", async () => {
+  it("faz cada clube jogar turno e returno, só contra clubes da própria competição", async () => {
     const repositorios = await prepararBanco();
     const iniciadas = await iniciarTemporada(repositorios, 2027, 1);
 
@@ -115,8 +126,8 @@ describe("iniciarTemporada", () => {
       const clubes = await repositorios.competicoes.listarIdsDosClubes(competicao.id);
       const partidas = await repositorios.partidas.listarDaTemporada(temporada.id);
       for (const clube of clubes) {
-        expect(partidas.filter((p) => p.mandanteId === clube)).toHaveLength(19);
-        expect(partidas.filter((p) => p.visitanteId === clube)).toHaveLength(19);
+        expect(partidas.filter((p) => p.mandanteId === clube)).toHaveLength(clubes.length - 1);
+        expect(partidas.filter((p) => p.visitanteId === clube)).toHaveLength(clubes.length - 1);
       }
       for (const partida of partidas) {
         expect(clubes).toContain(partida.mandanteId);

@@ -55,7 +55,8 @@ describe("orquestrador de pack (8.5-1)", () => {
 
     expect(relatorio.manifesto).toEqual({ id: "pack:teste:dev", versao: "1.0.0" });
     expect(relatorio.checksum).toMatch(/^[a-f0-9]{64}$/);
-    expect(relatorio.competicoes).toBe(3);
+    // 2 ligas + 4 estaduais + copa (9.40b).
+    expect(relatorio.competicoes).toBe(7);
     expect(relatorio.clubes).toBe(40);
     expect(relatorio.jogadores).toBeGreaterThan(0);
     expect(await contar(banco, "clubes")).toBe(40);

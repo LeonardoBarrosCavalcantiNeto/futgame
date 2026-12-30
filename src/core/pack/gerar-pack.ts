@@ -332,7 +332,9 @@ export function reputacaoDoClube(
 
 /**
  * Pack de desenvolvimento: Série A e Série B com 20 clubes fictícios cada,
- * todos com elenco completo. Determinístico pela seed.
+ * todos com elenco completo, e 4 estaduais com os mesmos clubes (9.40b —
+ * exercita o motor de estaduais no fixture; sem clubes sem divisão, as vagas
+ * de acesso não têm elegíveis). Determinístico pela seed.
  */
 export function gerarPackDesenvolvimento(seed = 1): Pack {
   const aleatorio = new Aleatorio(seed);
@@ -357,6 +359,16 @@ export function gerarPackDesenvolvimento(seed = 1): Pack {
     ),
   );
 
+  // Estaduais (9.40b): os 40 clubes divididos em 4 campeonatos de 10
+  // (18 rodadas cada, dentro do calendário anual) pelo índice — metade da
+  // Série A + metade da Série B por estadual, como rivais regionais.
+  const ESTADUAIS = ["Estadual Leste", "Estadual Oeste", "Estadual Norte", "Estadual Sul"];
+  const comEstadual = (clube: ClubeDoPack, indiceGlobal: number): ClubeDoPack => ({
+    ...clube,
+    estadual: ESTADUAIS[Math.floor(indiceGlobal / 10)]!,
+  });
+  const clubes = [...serieA, ...serieB].map(comEstadual);
+
   return {
     formato: 1,
     nome: "Pack de Desenvolvimento (clubes fictícios)",
@@ -364,6 +376,7 @@ export function gerarPackDesenvolvimento(seed = 1): Pack {
     competicoes: [
       { nome: "Série A", tipo: "LIGA", nivel: 1 },
       { nome: "Série B", tipo: "LIGA", nivel: 2 },
+      ...ESTADUAIS.map((nome) => ({ nome, tipo: "ESTADUAL" as const, nivel: null })),
       // Copa nacional declarada (9.7): 40 clubes, a Série A só na chave de 32.
       {
         nome: "Copa do Brasil",
@@ -386,6 +399,6 @@ export function gerarPackDesenvolvimento(seed = 1): Pack {
         ],
       },
     ],
-    clubes: [...serieA, ...serieB],
+    clubes,
   };
 }

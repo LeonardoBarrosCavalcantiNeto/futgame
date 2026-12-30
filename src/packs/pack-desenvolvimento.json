@@ -14,6 +14,26 @@
       "nivel": 2
     },
     {
+      "nome": "Estadual Leste",
+      "tipo": "ESTADUAL",
+      "nivel": null
+    },
+    {
+      "nome": "Estadual Oeste",
+      "tipo": "ESTADUAL",
+      "nivel": null
+    },
+    {
+      "nome": "Estadual Norte",
+      "tipo": "ESTADUAL",
+      "nivel": null
+    },
+    {
+      "nome": "Estadual Sul",
+      "tipo": "ESTADUAL",
+      "nivel": null
+    },
+    {
       "nome": "Copa do Brasil",
       "tipo": "COPA",
       "nivel": null,
@@ -42,6 +62,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 85,
       "competicao": "Série A",
+      "estadual": "Estadual Leste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -392,6 +413,7 @@
       "corSecundaria": "#ffd600",
       "reputacao": 84,
       "competicao": "Série A",
+      "estadual": "Estadual Leste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -742,6 +764,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 84,
       "competicao": "Série A",
+      "estadual": "Estadual Leste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -1092,6 +1115,7 @@
       "corSecundaria": "#ff6f00",
       "reputacao": 80,
       "competicao": "Série A",
+      "estadual": "Estadual Leste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -1442,6 +1466,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 79,
       "competicao": "Série A",
+      "estadual": "Estadual Leste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -1792,6 +1817,7 @@
       "corSecundaria": "#e3f2fd",
       "reputacao": 79,
       "competicao": "Série A",
+      "estadual": "Estadual Leste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -2142,6 +2168,7 @@
       "corSecundaria": "#ffeb3b",
       "reputacao": 77,
       "competicao": "Série A",
+      "estadual": "Estadual Leste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -2492,6 +2519,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 77,
       "competicao": "Série A",
+      "estadual": "Estadual Leste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -2842,6 +2870,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 76,
       "competicao": "Série A",
+      "estadual": "Estadual Leste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -3192,6 +3221,7 @@
       "corSecundaria": "#212121",
       "reputacao": 75,
       "competicao": "Série A",
+      "estadual": "Estadual Leste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -3542,6 +3572,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 72,
       "competicao": "Série A",
+      "estadual": "Estadual Oeste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -3892,6 +3923,7 @@
       "corSecundaria": "#000000",
       "reputacao": 73,
       "competicao": "Série A",
+      "estadual": "Estadual Oeste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -4242,6 +4274,7 @@
       "corSecundaria": "#ffcc80",
       "reputacao": 69,
       "competicao": "Série A",
+      "estadual": "Estadual Oeste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -4592,6 +4625,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 69,
       "competicao": "Série A",
+      "estadual": "Estadual Oeste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -4942,6 +4976,7 @@
       "corSecundaria": "#1a237e",
       "reputacao": 67,
       "competicao": "Série A",
+      "estadual": "Estadual Oeste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -5292,6 +5327,7 @@
       "corSecundaria": "#006b3c",
       "reputacao": 66,
       "competicao": "Série A",
+      "estadual": "Estadual Oeste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -5642,6 +5678,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 67,
       "competicao": "Série A",
+      "estadual": "Estadual Oeste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -5992,6 +6029,7 @@
       "corSecundaria": "#212121",
       "reputacao": 63,
       "competicao": "Série A",
+      "estadual": "Estadual Oeste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -6342,6 +6380,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 64,
       "competicao": "Série A",
+      "estadual": "Estadual Oeste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -6692,6 +6731,7 @@
       "corSecundaria": "#b71c1c",
       "reputacao": 63,
       "competicao": "Série A",
+      "estadual": "Estadual Oeste",
       "jogadores": [
         {
           "origem": "gerado",
@@ -7042,6 +7082,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 72,
       "competicao": "Série B",
+      "estadual": "Estadual Norte",
       "jogadores": [
         {
           "origem": "gerado",
@@ -7392,6 +7433,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 72,
       "competicao": "Série B",
+      "estadual": "Estadual Norte",
       "jogadores": [
         {
           "origem": "gerado",
@@ -7742,6 +7784,7 @@
       "corSecundaria": "#f48fb1",
       "reputacao": 70,
       "competicao": "Série B",
+      "estadual": "Estadual Norte",
       "jogadores": [
         {
           "origem": "gerado",
@@ -8092,6 +8135,7 @@
       "corSecundaria": "#000000",
       "reputacao": 70,
       "competicao": "Série B",
+      "estadual": "Estadual Norte",
       "jogadores": [
         {
           "origem": "gerado",
@@ -8442,6 +8486,7 @@
       "corSecundaria": "#000000",
       "reputacao": 68,
       "competicao": "Série B",
+      "estadual": "Estadual Norte",
       "jogadores": [
         {
           "origem": "gerado",
@@ -8792,6 +8837,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 68,
       "competicao": "Série B",
+      "estadual": "Estadual Norte",
       "jogadores": [
         {
           "origem": "gerado",
@@ -9142,6 +9188,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 67,
       "competicao": "Série B",
+      "estadual": "Estadual Norte",
       "jogadores": [
         {
           "origem": "gerado",
@@ -9492,6 +9539,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 66,
       "competicao": "Série B",
+      "estadual": "Estadual Norte",
       "jogadores": [
         {
           "origem": "gerado",
@@ -9842,6 +9890,7 @@
       "corSecundaria": "#212121",
       "reputacao": 64,
       "competicao": "Série B",
+      "estadual": "Estadual Norte",
       "jogadores": [
         {
           "origem": "gerado",
@@ -10192,6 +10241,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 62,
       "competicao": "Série B",
+      "estadual": "Estadual Norte",
       "jogadores": [
         {
           "origem": "gerado",
@@ -10542,6 +10592,7 @@
       "corSecundaria": "#ffeb3b",
       "reputacao": 62,
       "competicao": "Série B",
+      "estadual": "Estadual Sul",
       "jogadores": [
         {
           "origem": "gerado",
@@ -10892,6 +10943,7 @@
       "corSecundaria": "#1b5e20",
       "reputacao": 61,
       "competicao": "Série B",
+      "estadual": "Estadual Sul",
       "jogadores": [
         {
           "origem": "gerado",
@@ -11242,6 +11294,7 @@
       "corSecundaria": "#c62828",
       "reputacao": 60,
       "competicao": "Série B",
+      "estadual": "Estadual Sul",
       "jogadores": [
         {
           "origem": "gerado",
@@ -11592,6 +11645,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 59,
       "competicao": "Série B",
+      "estadual": "Estadual Sul",
       "jogadores": [
         {
           "origem": "gerado",
@@ -11942,6 +11996,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 58,
       "competicao": "Série B",
+      "estadual": "Estadual Sul",
       "jogadores": [
         {
           "origem": "gerado",
@@ -12292,6 +12347,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 58,
       "competicao": "Série B",
+      "estadual": "Estadual Sul",
       "jogadores": [
         {
           "origem": "gerado",
@@ -12642,6 +12698,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 58,
       "competicao": "Série B",
+      "estadual": "Estadual Sul",
       "jogadores": [
         {
           "origem": "gerado",
@@ -12992,6 +13049,7 @@
       "corSecundaria": "#ff5252",
       "reputacao": 56,
       "competicao": "Série B",
+      "estadual": "Estadual Sul",
       "jogadores": [
         {
           "origem": "gerado",
@@ -13342,6 +13400,7 @@
       "corSecundaria": "#ffffff",
       "reputacao": 54,
       "competicao": "Série B",
+      "estadual": "Estadual Sul",
       "jogadores": [
         {
           "origem": "gerado",
@@ -13692,6 +13751,7 @@
       "corSecundaria": "#fff176",
       "reputacao": 55,
       "competicao": "Série B",
+      "estadual": "Estadual Sul",
       "jogadores": [
         {
           "origem": "gerado",

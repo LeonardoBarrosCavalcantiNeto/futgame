@@ -99,10 +99,10 @@ function packComCodigos(nomeLiga1: string, nomeLiga2: string): Pack {
 }
 
 describe("importarPackNoBanco com o pack de desenvolvimento", () => {
-  it("importa 3 competições, 40 clubes e 800 jogadores com atributos e contratos", async () => {
+  it("importa 7 competições, 40 clubes e 800 jogadores com atributos e contratos", async () => {
     const { banco, resumo } = await importar();
-    expect(resumo).toEqual({ competicoes: 3, clubes: 40, jogadores: 800 });
-    expect(await contar(banco, "SELECT COUNT(*) AS total FROM competicoes")).toBe(3);
+    expect(resumo).toEqual({ competicoes: 7, clubes: 40, jogadores: 800 });
+    expect(await contar(banco, "SELECT COUNT(*) AS total FROM competicoes")).toBe(7);
     expect(await contar(banco, "SELECT COUNT(*) AS total FROM clubes")).toBe(40);
     expect(await contar(banco, "SELECT COUNT(*) AS total FROM jogadores")).toBe(800);
     expect(await contar(banco, "SELECT COUNT(*) AS total FROM atributos_jogador")).toBe(800);

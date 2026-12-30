@@ -71,16 +71,22 @@ describe("avancar", () => {
     expect(avanco.partidaDoTreinador).toBeNull();
   });
 
-  it("na rodada 1, joga as duas ligas menos a partida do clube do jogador", async () => {
+  it("na rodada 1, joga as ligas e os estaduais menos a partida do clube do jogador", async () => {
     const { repositorios, escalacaoDoClube, temporadas, clubeId } = await preparar();
     const janela = await avancar(repositorios, escalacaoDoClube, temporadas, clubeId, DATA_INICIAL);
     const avanco = await avancar(repositorios, escalacaoDoClube, temporadas, clubeId, janela.data);
 
     expect(avanco.data).toBe("2027-04-04");
     expect(avanco.evento).toMatchObject({ tipo: "RODADA", rodada: 1 });
+    // Ligas (20 clubes: 9 resumos sem a partida do treinador) + estaduais
+    // (10 clubes: 5 resumos cada, o clube do treinador está num deles).
     expect(avanco.rodadas.map((r) => [r.competicao.nome, r.resumos.length])).toEqual([
       ["Série A", 9],
       ["Série B", 10],
+      ["Estadual Leste", 4],
+      ["Estadual Oeste", 5],
+      ["Estadual Norte", 5],
+      ["Estadual Sul", 5],
     ]);
     expect(avanco.partidaDoTreinador).toMatchObject({ rodada: 1, status: "AGENDADA" });
     const partida = avanco.partidaDoTreinador;
@@ -102,6 +108,16 @@ describe("avancar", () => {
     ).rejects.toThrow();
 
     await jogarPartidaDoTreinador(rodada1.partidaDoTreinador);
+    // O treinador também joga estadual na mesma data (9.40b): limpa as demais.
+    for (;;) {
+      const pendente = await partidaPendenteEmQualquerCompeticao(
+        repositorios,
+        clubeId,
+        rodada1.data,
+      );
+      if (!pendente) break;
+      await jogarPartidaDoTreinador(pendente);
+    }
     const rodada2 = await avancar(
       repositorios,
       escalacaoDoClube,
@@ -153,14 +169,24 @@ describe("avancar", () => {
     ).rejects.toThrow(/partida do seu clube/);
   });
 
-  it("percorre a temporada inteira: 42 avanços, 380 jogos por liga, temporadas encerradas", async () => {
+  it("percorre a temporada inteira: 42 avanços, turno e returno em todas as competições", async () => {
     const { repositorios, escalacaoDoClube, temporadas, clubeId, jogarPartidaDoTreinador } =
       await preparar();
+
+    /** Joga TODAS as pendências do treinador até a data (liga + estadual). */
+    const jogarPendencias = async (data: string) => {
+      for (;;) {
+        const pendente = await partidaPendenteEmQualquerCompeticao(repositorios, clubeId, data);
+        if (!pendente) return;
+        await jogarPartidaDoTreinador(pendente);
+      }
+    };
 
     let data = DATA_INICIAL;
     let passos = 0;
     let rodadasJogadas = 0;
     for (;;) {
+      await jogarPendencias(data);
       let avanco;
       try {
         avanco = await avancar(repositorios, escalacaoDoClube, temporadas, clubeId, data);
@@ -169,13 +195,12 @@ describe("avancar", () => {
       }
       passos += 1;
       data = avanco.data;
-      if (avanco.partidaDoTreinador) {
-        rodadasJogadas += 1;
-        await jogarPartidaDoTreinador(avanco.partidaDoTreinador);
-      }
+      if (avanco.evento.tipo === "RODADA") rodadasJogadas += 1;
+      await jogarPendencias(data);
     }
 
     expect(passos).toBe(42);
+    // O clube do treinador disputa liga (38) E estadual (18).
     expect(rodadasJogadas).toBe(38);
     expect(data).toBe("2027-12-31");
 
@@ -187,7 +212,9 @@ describe("avancar", () => {
         competicao.id,
         temporada.id,
       );
-      expect(tabela.every((linha) => linha.jogos === 38)).toBe(true);
+      expect(tabela.every((linha) => linha.jogos === (competicao.tipo === "LIGA" ? 38 : 18))).toBe(
+        true,
+      );
     }
   }, 180000);
 
@@ -203,6 +230,11 @@ describe("avancar", () => {
     let data = DATA_INICIAL;
     let passos = 0;
     for (;;) {
+      for (;;) {
+        const pendente = await partidaPendenteEmQualquerCompeticao(repositorios, clubeId, data);
+        if (!pendente) break;
+        await jogarPartidaDoTreinador(pendente);
+      }
       let avanco;
       try {
         avanco = await avancar(repositorios, contada, temporadas, clubeId, data);
@@ -211,20 +243,22 @@ describe("avancar", () => {
       }
       passos += 1;
       data = avanco.data;
-      if (avanco.partidaDoTreinador) {
-        await jogarPartidaDoTreinador(avanco.partidaDoTreinador);
+      for (;;) {
+        const pendente = await partidaPendenteEmQualquerCompeticao(repositorios, clubeId, data);
+        if (!pendente) break;
+        await jogarPartidaDoTreinador(pendente);
       }
     }
     // O orçamento só vale se o ano foi de fato percorrido até o fim.
     expect(passos).toBeGreaterThan(0);
     expect(data).toBe("2027-12-31");
 
-    // Baseline medida: 38 rodadas × (18 da Série A sem a do treinador + 20 da
-    // Série B) = 1.444 leituras no ano. O teto dá folga e trava regressão
-    // (ex.: voltar a ler por partida nas pernas da copa estouraria aqui via
+    // Baseline medida com as 4 estaduais (9.40b): por passo, cada clube é lido
+    // uma vez (cache), teto 1.800. O teto trava regressão (ex.: voltar a ler
+    // por partida nas pernas da copa estouraria aqui via
     // servico-copa-generica.test, e reler por partida da liga dobraria isto).
     console.log("Leituras de elenco no avanço do ano (2 ligas):", leituras);
-    expect(leituras).toBeLessThanOrEqual(1500);
+    expect(leituras).toBeLessThanOrEqual(1800);
   }, 180000);
 
   it("união dos calendários: divisão menor acabando não órfã a maior (9.36)", async () => {

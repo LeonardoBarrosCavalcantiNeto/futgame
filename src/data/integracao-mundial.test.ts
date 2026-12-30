@@ -89,12 +89,12 @@ describe("integração mundial: liga + copa genérica na mesma temporada", () =>
     }
     expect(dataAtual).toBe("2027-12-31");
 
-    // Ligas encerradas com tabela completa.
+    // Ligas encerradas com tabela completa (e estaduais com a delas, 9.40b).
     for (const { competicao, temporada } of temporadas) {
-      expect(competicao.tipo).toBe("LIGA");
+      expect(["LIGA", "ESTADUAL"]).toContain(competicao.tipo);
       const partidas = await repositorios.partidas.listarDaTemporada(temporada.id);
       expect(partidas.every((p) => p.status === "FINALIZADA")).toBe(true);
-      expect(partidas).toHaveLength(380);
+      expect(partidas).toHaveLength(competicao.tipo === "LIGA" ? 380 : 90);
     }
 
     // Copa genérica encerrada: todas as rodadas jogadas, exatamente um campeão

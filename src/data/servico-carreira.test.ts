@@ -21,15 +21,26 @@ describe("anoDaData", () => {
 });
 
 describe("abrirTemporadas", () => {
-  it("em jogo novo, cria as temporadas das duas ligas no ano da data do save", async () => {
+  it("em jogo novo, cria as temporadas das duas ligas e dos 4 estaduais no ano da data do save", async () => {
     const { repositorios } = await preparar();
     const temporadas = await abrirTemporadas(repositorios, "2027-01-01", 1);
 
-    expect(temporadas.map((t) => t.competicao.nome)).toEqual(["Série A", "Série B"]);
-    for (const { temporada, calendario } of temporadas) {
+    // Ligas primeiro (por nível), estaduais depois (nível nulo, por id).
+    expect(temporadas.map((t) => t.competicao.nome)).toEqual([
+      "Série A",
+      "Série B",
+      "Estadual Leste",
+      "Estadual Oeste",
+      "Estadual Norte",
+      "Estadual Sul",
+    ]);
+    for (const { competicao, temporada, calendario } of temporadas) {
       expect(temporada.ano).toBe(2027);
       expect(calendario.ano).toBe(2027);
-      expect(await repositorios.partidas.listarDaTemporada(temporada.id)).toHaveLength(380);
+      // Ligas com 20 clubes (380 jogos); estaduais com 10 (90 jogos).
+      expect(await repositorios.partidas.listarDaTemporada(temporada.id)).toHaveLength(
+        competicao.tipo === "LIGA" ? 380 : 90,
+      );
     }
   });
 
@@ -39,8 +50,10 @@ describe("abrirTemporadas", () => {
     const carregadas = await abrirTemporadas(repositorios, "2027-06-15", 2);
 
     expect(carregadas.map((t) => t.temporada.id)).toEqual(criadas.map((t) => t.temporada.id));
-    for (const { temporada } of carregadas) {
-      expect(await repositorios.partidas.listarDaTemporada(temporada.id)).toHaveLength(380);
+    for (const { competicao, temporada } of carregadas) {
+      expect(await repositorios.partidas.listarDaTemporada(temporada.id)).toHaveLength(
+        competicao.tipo === "LIGA" ? 380 : 90,
+      );
     }
   });
 
@@ -55,6 +68,6 @@ describe("abrirTemporadas", () => {
       "SELECT COUNT(*) AS total FROM temporadas",
     );
     // 2 anos x (Série A + Série B + Copa do Brasil)
-    expect(total[0]?.total).toBe(6);
+    expect(total[0]?.total).toBe(14);
   });
 });

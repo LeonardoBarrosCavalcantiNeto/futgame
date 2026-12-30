@@ -22,8 +22,11 @@ describe("integração: temporada completa com virada", () => {
       montarEscalacao(await jogadorRepositorio.listarPorClube(clubeId, banco), "4-3-3", clubeId);
 
     const temporadas = await iniciarTemporada(repositorios, 2027, 1);
-    const [serieA, serieB] = temporadas;
+    const serieA = temporadas.find((t) => t.competicao.nome === "Série A")!;
+    const serieB = temporadas.find((t) => t.competicao.nome === "Série B")!;
     if (!serieA || !serieB) throw new Error("Ligas não criadas.");
+    // 4 estaduais (9.40b) fecham o lote de 6 campeonatos anuais.
+    expect(temporadas).toHaveLength(6);
 
     // Clube do treinador: o primeiro da Série A (id determinístico do pack).
     const clubeDoTreinador = (
@@ -120,11 +123,11 @@ describe("integração: temporada completa com virada", () => {
     for (const clubeId of descem) expect(idsA2028).not.toContain(clubeId);
     for (const clubeId of sobem) expect(idsB2028).not.toContain(clubeId);
 
-    expect(virada.temporadas).toHaveLength(2);
+    expect(virada.temporadas).toHaveLength(6);
     for (const temporada of virada.temporadas) {
       expect(temporada.temporada.ano).toBe(2028);
       expect(await repositorios.partidas.listarDaTemporada(temporada.temporada.id)).toHaveLength(
-        380,
+        temporada.competicao.tipo === "LIGA" ? 380 : 90,
       );
     }
 
