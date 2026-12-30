@@ -293,14 +293,19 @@ export function simularPartida(
         aplicarTrocasAgendadas(tick);
       }
       switch (chute.resultado) {
-        case "GOL":
+        case "GOL": {
           if (atacante === "CASA") {
             placar.casa += 1;
           } else {
             placar.fora += 1;
           }
-          eventos.push(criarEvento(tick, atacante, "GOL", chutadorId));
+          const eventoGol = criarEvento(tick, atacante, "GOL", chutadorId);
+          if (inicio.posse === atacante && inicio.jogadorComBolaId !== chutadorId) {
+            eventoGol.assistId = inicio.jogadorComBolaId;
+          }
+          eventos.push(eventoGol);
           break;
+        }
         case "DEFESA":
           eventos.push(criarEvento(tick, defensor, "DEFESA_GOLEIRO", goleiroId));
           break;

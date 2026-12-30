@@ -1,7 +1,11 @@
 import type { EventoGravado, ResultadoParaGravar } from "../core/modelos/resultado-partida";
 import type { EventoPartida, ResultadoPartida } from "./tipos-partida";
 
-/** Fica só com gols, cartões, substituições e lesões, trocando CASA/FORA pelo id do clube. */
+/**
+ * Fica só com gols (e a assistência deles), cartões, substituições e lesões,
+ * trocando CASA/FORA pelo id do clube. A assistência vira linha própria
+ * `ASSISTENCIA` no mesmo minuto/clube do gol (9.23).
+ */
 export function eventosParaGravar(
   eventos: readonly EventoPartida[],
   mandanteId: number,
@@ -29,6 +33,14 @@ export function eventosParaGravar(
       gravado.diasLesao = evento.diasLesao;
     }
     gravados.push(gravado);
+    if (evento.tipo === "GOL" && evento.assistId !== undefined) {
+      gravados.push({
+        minuto: evento.minuto,
+        tipo: "ASSISTENCIA",
+        jogadorId: evento.assistId,
+        clubeId: gravado.clubeId,
+      });
+    }
   }
   return gravados;
 }

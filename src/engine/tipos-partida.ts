@@ -39,6 +39,8 @@ export interface EventoPartida {
   time: Lado;
   tipo: TipoEvento;
   jogadorId: number | null;
+  /** Só nos gols: quem detinha a bola no início do tick da finalização (o passe para o chute), quando é outro jogador do mesmo time. */
+  assistId?: number;
   /** Só nas substituições: quem saiu para dar lugar ao `jogadorId`. */
   jogadorSaiuId?: number;
   /** Só quando o goleiro foi expulso: quem assumiu o gol (e quem saiu, se foi o reserva). */

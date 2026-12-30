@@ -15,9 +15,10 @@ function jogar(seed: number) {
 }
 
 describe("eventosParaGravar", () => {
-  it("guarda só gols, cartões, substituições e lesões, na mesma quantidade dos eventos da partida", () => {
+  it("guarda só gols, assistência de gol, cartões, substituições e lesões, na mesma quantidade dos eventos da partida", () => {
     for (let seed = 1; seed <= 30; seed++) {
       const { eventos } = jogar(seed);
+      const assistencias = eventos.filter((e) => e.tipo === "GOL" && e.assistId !== undefined);
       const esperados = eventos.filter(
         (e) =>
           e.tipo === "GOL" ||
@@ -27,13 +28,38 @@ describe("eventosParaGravar", () => {
           e.tipo === "LESAO",
       );
       const gravados = eventosParaGravar(eventos, MANDANTE, VISITANTE);
-      expect(gravados).toHaveLength(esperados.length);
+      expect(gravados).toHaveLength(esperados.length + assistencias.length);
+      expect(gravados.filter((e) => e.tipo === "ASSISTENCIA")).toHaveLength(assistencias.length);
       for (const gravado of gravados) {
-        expect(["GOL", "CARTAO_AMARELO", "CARTAO_VERMELHO", "SUBSTITUICAO", "LESAO"]).toContain(
-          gravado.tipo,
-        );
+        expect([
+          "GOL",
+          "ASSISTENCIA",
+          "CARTAO_AMARELO",
+          "CARTAO_VERMELHO",
+          "SUBSTITUICAO",
+          "LESAO",
+        ]).toContain(gravado.tipo);
       }
     }
+  });
+
+  it("gol com assistId vira linha ASSISTENCIA do mesmo minuto/clube; sem assistId, não (9.23)", () => {
+    const eventos = [
+      {
+        tick: 100,
+        minuto: 16,
+        time: "CASA" as const,
+        tipo: "GOL" as const,
+        jogadorId: 9,
+        assistId: 7,
+      },
+      { tick: 200, minuto: 33, time: "FORA" as const, tipo: "GOL" as const, jogadorId: 109 },
+    ];
+    expect(eventosParaGravar(eventos, MANDANTE, VISITANTE)).toEqual([
+      { minuto: 16, tipo: "GOL", jogadorId: 9, clubeId: MANDANTE },
+      { minuto: 16, tipo: "ASSISTENCIA", jogadorId: 7, clubeId: MANDANTE },
+      { minuto: 33, tipo: "GOL", jogadorId: 109, clubeId: VISITANTE },
+    ]);
   });
 
   it("troca CASA por mandante e FORA por visitante, e os gols fecham com o placar", () => {

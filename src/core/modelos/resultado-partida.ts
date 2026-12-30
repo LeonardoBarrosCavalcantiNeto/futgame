@@ -1,6 +1,6 @@
 /** Eventos que viram linhas no banco: servem para a artilharia, suspensões e lesões. */
 export type TipoEventoGravado =
-  "GOL" | "CARTAO_AMARELO" | "CARTAO_VERMELHO" | "SUBSTITUICAO" | "LESAO";
+  "GOL" | "ASSISTENCIA" | "CARTAO_AMARELO" | "CARTAO_VERMELHO" | "SUBSTITUICAO" | "LESAO";
 
 export interface EventoGravado {
   minuto: number;

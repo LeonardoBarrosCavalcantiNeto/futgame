@@ -11,8 +11,10 @@ import { moralDoElenco } from "./data/moral";
 import { getDb } from "./data/db";
 import {
   artilhariaDaCarreira,
+  assistenciasDaCarreira,
   titulosPorClube,
   type ArtilheiroDaCarreira,
+  type AssistenteDaCarreira,
   type TitulosDoClube,
 } from "./data/estatisticas-jogadores";
 import {
@@ -132,6 +134,7 @@ function App() {
   } | null>(null);
   const [resumoClassificacao, setResumoClassificacao] = useState<LinhaResumoClassificacao[]>([]);
   const [artilhariaCarreira, setArtilhariaCarreira] = useState<ArtilheiroDaCarreira[]>([]);
+  const [assistenciasCarreira, setAssistenciasCarreira] = useState<AssistenteDaCarreira[]>([]);
   const [titulosCarreira, setTitulosCarreira] = useState<TitulosDoClube[]>([]);
   const [clubesParaAssumir, setClubesParaAssumir] = useState<ClubeParaAssumir[]>([]);
   const [propostas, setPropostas] = useState<PropostaParaMostrar[]>([]);
@@ -267,6 +270,7 @@ function App() {
     // Recordes da carreira (9.12/9.13): agregados sob demanda dos eventos já gravados.
     const banco = await getDb();
     setArtilhariaCarreira(await artilhariaDaCarreira(async () => banco, 5));
+    setAssistenciasCarreira(await assistenciasDaCarreira(async () => banco, 5));
     setTitulosCarreira(await titulosPorClube(async () => banco));
   }
 
@@ -1456,6 +1460,7 @@ function App() {
             }}
             resumoClassificacao={resumoClassificacao}
             artilhariaCarreira={artilhariaCarreira}
+            assistenciasCarreira={assistenciasCarreira}
             titulosCarreira={titulosCarreira}
             clubesParaAssumir={clubesParaAssumir}
             onTrocarClube={(clubeId) => {

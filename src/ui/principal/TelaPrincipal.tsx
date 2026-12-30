@@ -9,7 +9,11 @@ import {
   estiloListaRolavel,
   TEMA,
 } from "../tema";
-import type { ArtilheiroDaCarreira, TitulosDoClube } from "../../data/estatisticas-jogadores";
+import type {
+  ArtilheiroDaCarreira,
+  AssistenteDaCarreira,
+  TitulosDoClube,
+} from "../../data/estatisticas-jogadores";
 import { TopoNavegacao } from "../TopoNavegacao";
 import { descreverEvento, formatarData } from "./formatacao";
 
@@ -55,6 +59,8 @@ interface TelaPrincipalProps {
   resumoClassificacao?: readonly LinhaResumoClassificacao[];
   /** Maiores artilheiros da carreira (9.12), já resolvido pelo App. */
   artilhariaCarreira?: readonly ArtilheiroDaCarreira[];
+  /** Maiores assistentes da carreira (9.23), já resolvido pelo App. */
+  assistenciasCarreira?: readonly AssistenteDaCarreira[];
   /** Ranking de títulos da carreira por clube (9.12), já resolvido pelo App. */
   titulosCarreira?: readonly TitulosDoClube[];
   /** Outros clubes assumíveis na troca de clube (9.21); vazio = card oculto. */
@@ -85,6 +91,7 @@ export function TelaPrincipal({
   onVerBase,
   resumoClassificacao = [],
   artilhariaCarreira = [],
+  assistenciasCarreira = [],
   titulosCarreira = [],
   clubesParaAssumir = [],
   onTrocarClube,
@@ -330,7 +337,9 @@ export function TelaPrincipal({
               </section>
             )}
 
-            {(artilhariaCarreira.length > 0 || titulosCarreira.length > 0) && (
+            {(artilhariaCarreira.length > 0 ||
+              assistenciasCarreira.length > 0 ||
+              titulosCarreira.length > 0) && (
               <section style={estiloCard}>
                 <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>Recordes da carreira</h2>
                 {artilhariaCarreira.length > 0 && (
@@ -357,6 +366,36 @@ export function TelaPrincipal({
                         <span>{artilheiro.nome}</span>
                         <strong style={{ color: TEMA.destaque }}>
                           {artilheiro.gols} {artilheiro.gols === 1 ? "gol" : "gols"}
+                        </strong>
+                      </div>
+                    ))}
+                  </>
+                )}
+                {assistenciasCarreira.length > 0 && (
+                  <>
+                    <h3
+                      style={{
+                        fontSize: 14,
+                        margin: "12px 0 6px",
+                        color: TEMA.textoSecundario,
+                      }}
+                    >
+                      Assistências históricas
+                    </h3>
+                    {assistenciasCarreira.map((assistente) => (
+                      <div
+                        key={assistente.jogadorId}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          padding: "3px 0",
+                          fontSize: 14,
+                        }}
+                      >
+                        <span>{assistente.nome}</span>
+                        <strong style={{ color: TEMA.destaque }}>
+                          {assistente.assistencias}{" "}
+                          {assistente.assistencias === 1 ? "assistência" : "assistências"}
                         </strong>
                       </div>
                     ))}

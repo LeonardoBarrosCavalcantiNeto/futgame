@@ -3,6 +3,7 @@ import type { Banco } from "./banco";
 import { criarBancoDeTeste } from "./banco-de-teste";
 import {
   artilhariaDaCarreira,
+  assistenciasDaCarreira,
   artilhariaDaTemporada,
   estatisticasDosJogadores,
   titulosPorClube,
@@ -205,6 +206,24 @@ describe("recordes da carreira (9.12)", () => {
     ]);
     expect(await artilhariaDaCarreira(obterBanco, 1)).toEqual([
       { jogadorId: 1, nome: "Zé", gols: 3 },
+    ]);
+  });
+
+  it("assistências da carreira somam os eventos ASSISTENCIA (9.23)", async () => {
+    const { obterBanco, primeira, segunda, mandanteId, visitanteId } = await preparar();
+    const banco = await obterBanco();
+    const assistencia = (partidaId: number, jogadorId: number, clubeId: number) =>
+      banco.execute(
+        "INSERT INTO eventos_partida (partida_id, minuto, tipo, jogador_id, clube_id) VALUES ($1, 10, 'ASSISTENCIA', $2, $3)",
+        [partidaId, jogadorId, clubeId],
+      );
+    await assistencia(primeira.id, 2, visitanteId);
+    await assistencia(segunda.id, 2, visitanteId);
+    await assistencia(segunda.id, 1, mandanteId);
+
+    expect(await assistenciasDaCarreira(obterBanco)).toEqual([
+      { jogadorId: 2, nome: "Ana", assistencias: 2 },
+      { jogadorId: 1, nome: "Zé", assistencias: 1 },
     ]);
   });
 

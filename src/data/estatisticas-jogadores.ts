@@ -78,31 +78,62 @@ export interface ArtilheiroDaCarreira {
   gols: number;
 }
 
+async function contarEventosDaCarreira(
+  obterBanco: () => Promise<import("./banco").Banco>,
+  tipo: "GOL" | "ASSISTENCIA",
+  limite: number,
+): Promise<{ jogadorId: number; nome: string; quantidade: number }[]> {
+  const banco = await obterBanco();
+  const linhas = await banco.select<{ jogador_id: number; nome: string; quantidade: number }[]>(
+    `SELECT e.jogador_id, j.nome, COUNT(*) AS quantidade
+     FROM eventos_partida e
+     JOIN jogadores j ON j.id = e.jogador_id
+     WHERE e.tipo = $1 AND e.jogador_id IS NOT NULL
+     GROUP BY e.jogador_id
+     ORDER BY quantidade DESC, j.nome ASC
+     LIMIT $2`,
+    [tipo, limite],
+  );
+  return linhas.map((linha) => ({
+    jogadorId: linha.jogador_id,
+    nome: linha.nome,
+    quantidade: linha.quantidade,
+  }));
+}
+
 /**
  * Recordes da carreira (9.12): maiores artilheiros somando todas as temporadas
  * já jogadas no save, a partir dos eventos de gol persistidos. Consulta
  * agregada sob demanda — nenhuma tela carrega o histórico inteiro.
- * Assistências ficam para quando esse tipo de evento for persistido.
  */
 export async function artilhariaDaCarreira(
   obterBanco: () => Promise<import("./banco").Banco>,
   limite = 20,
 ): Promise<ArtilheiroDaCarreira[]> {
-  const banco = await obterBanco();
-  const linhas = await banco.select<{ jogador_id: number; nome: string; gols: number }[]>(
-    `SELECT e.jogador_id, j.nome, COUNT(*) AS gols
-     FROM eventos_partida e
-     JOIN jogadores j ON j.id = e.jogador_id
-     WHERE e.tipo = 'GOL' AND e.jogador_id IS NOT NULL
-     GROUP BY e.jogador_id
-     ORDER BY gols DESC, j.nome ASC
-     LIMIT $1`,
-    [limite],
-  );
+  const linhas = await contarEventosDaCarreira(obterBanco, "GOL", limite);
   return linhas.map((linha) => ({
-    jogadorId: linha.jogador_id,
+    jogadorId: linha.jogadorId,
     nome: linha.nome,
-    gols: linha.gols,
+    gols: linha.quantidade,
+  }));
+}
+
+export interface AssistenteDaCarreira {
+  jogadorId: number;
+  nome: string;
+  assistencias: number;
+}
+
+/** Maiores assistentes da carreira (9.23), dos eventos `ASSISTENCIA` persistidos desde a migração 023. */
+export async function assistenciasDaCarreira(
+  obterBanco: () => Promise<import("./banco").Banco>,
+  limite = 20,
+): Promise<AssistenteDaCarreira[]> {
+  const linhas = await contarEventosDaCarreira(obterBanco, "ASSISTENCIA", limite);
+  return linhas.map((linha) => ({
+    jogadorId: linha.jogadorId,
+    nome: linha.nome,
+    assistencias: linha.quantidade,
   }));
 }
 
