@@ -12,11 +12,11 @@ Convenções do repo: português em identificadores, arquivos, comentários, men
 - **Marcos, tarefas e decisões**: registrados em `MARCOS.md` (atualizar ao fechar cada passo).
 - **Modelo/subagentes**: principal atual NVIDIA `nvidia/z-ai/glm-5.3-flash` (gratuito); ordem de reserva revisada em 18/12/2026 em `MARCOS.md`, seção "Modelo e subagentes" (a rota OpenRouter do Muse Ember `:free` saiu do ar em 17/12/2026 — não usar).
 
-## Estado atual — Marco 4 concluído (confie no código/git e em `MARCOS.md`, não no README, que está defasado)
+## Estado atual — pós-Marco 9 (confie no código/git e em `MARCOS.md`, não no README, que está defasado)
 
-- Marcos 0–4 concluídos e jogáveis: carreira com ligas turno/returno, acesso/rebaixamento e virada de temporada; partida 2D com pausa (tática na hora, substituição na próxima parada), moral/fadiga/lesões/suspensões; mercado (comprar/vender/empréstimos 6/12/24 meses com opção), finanças lançadas por partida, folha mensal, patrocínio e premiação; Copa simplificada (formato adiado, ver `MARCOS.md`).
-- `src/App.tsx` usa o `pack-desenvolvimento.json` no slot 1 via `iniciarCarreira`/`carregarCarreira`; telas no tema preto/amarelo: principal, competições, mercado e finanças (com `TopoNavegacao`).
-- Próximas frentes (detalhes/decisões em `MARCOS.md`): **uniformização visual** das telas ainda fora do tema (seleção de clube, escalação/editor, elenco/detalhe, menus da partida, fundo da página no `App`); mercado estilo FIFA (propostas da CPU na janela, valor volátil, negociação por mensagens — passos 3.1–3.3); premiação por posição na liga e por fase na Copa; formato realista da Copa (divisões C/D/estaduais).
+- Marcos 0–8 concluídos; pós-Marco 9 avançado (passos 9.8–9.41 em `MARCOS.md`): tema/UX uniformizados (tokens preto/amarelo), sistema mundial de competições por configuração (formatos do catálogo), packs por país importados/validados (Brasil oficial; pilotos OpenFootball Inglaterra/Áustria/Espanha/Alemanha/França/Itália embutidos no novo jogo), copa nacional declarada no pack, base de jovens (aba própria), patrocínios com vigência/renovação, ampliação de estádio, troca de clube do treinador, assistente de escalação, instruções individuais, assistências persistidas, valor de mercado volátil, contraproposta à CPU, e **estaduais** (tipo ESTADUAL ponta a ponta: inscrição `clube.estadual`, critério de vagas por federação no RNF, calendário de fevereiro às quartas; 4 estaduais no dev pack).
+- `src/App.tsx` abre carreira com `pack-brasil.json` (ou pack escolhido: embutidos/arquivo) via `iniciarCarreira`/`carregarCarreira`; telas no tema preto/amarelo: principal, competições, mercado, finanças, elenco, escalação, base (com `TopoNavegacao`).
+- Próximas frentes (detalhes/decisões em `MARCOS.md`): **calendário cruzando anos** (modelo europeu Ago–Mai; hoje o ano civil Jan–Dez limita divisões a 39 rodadas); conteúdo de packs por país (trilho OF-1→OF-3 com fonte CC0); profundidade do mercado (thread de negociação, empréstimos negociáveis).
 
 ## Comandos
 
