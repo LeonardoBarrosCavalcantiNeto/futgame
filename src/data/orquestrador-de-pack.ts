@@ -75,12 +75,57 @@ const ARQUIVO_PARA_CHAVE: Record<string, keyof ArquivosDoCatalogo> = {
   "prize_rules.csv": "premios",
 };
 
-/** Linha (1-based, com cabeçalho) onde o id citado aparece no CSV, se houver. */
-function linhaDoId(texto: string, id: string): number | undefined {
-  const linhas = texto.split(/\r?\n/);
-  for (let indice = 1; indice < linhas.length; indice++) {
-    const campos = (linhas[indice] ?? "").split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
-    if (campos.includes(id)) return indice + 1;
+/**
+ * Linha física (1-based, com cabeçalho) onde o id citado aparece no CSV, se
+ * houver: varredura com as mesmas regras do `analisarCsv` (aspas, `""` como
+ * escape, vírgula/quebra dentro de aspas são conteúdo) registrando a linha em
+ * que cada registro começa — campo citado multilinha não desloca as linhas
+ * seguintes. `ocorrencia` mira a N-ésima linha com o id (erro de id repetido
+ * aponta a duplicata, não a primeira).
+ */
+function linhaDoId(texto: string, id: string, ocorrencia = 1): number | undefined {
+  const registros: { inicio: number; campos: string[] }[] = [];
+  let campos: string[] = [];
+  let campo = "";
+  let dentroDeAspas = false;
+  let linhaFisica = 1;
+  let inicio = 1;
+  const fimDoCampo = () => {
+    campos.push(campo.trim());
+    campo = "";
+  };
+  const fimDoRegistro = () => {
+    fimDoCampo();
+    registros.push({ inicio, campos });
+    campos = [];
+    inicio = linhaFisica;
+  };
+  for (let i = 0; i < texto.length; i++) {
+    const caractere = texto[i]!;
+    if (dentroDeAspas) {
+      if (caractere === '"') {
+        if (texto[i + 1] === '"') {
+          campo += '"';
+          i++;
+        } else dentroDeAspas = false;
+      } else {
+        if (caractere === "\n") linhaFisica++;
+        campo += caractere;
+      }
+      continue;
+    }
+    if (caractere === '"') dentroDeAspas = true;
+    else if (caractere === ",") fimDoCampo();
+    else if (caractere === "\n") {
+      linhaFisica++;
+      fimDoRegistro();
+    } else if (caractere !== "\r") campo += caractere;
+  }
+  if (campo.length > 0 || campos.length > 0) fimDoRegistro();
+
+  let achados = 0;
+  for (const registro of registros.slice(1)) {
+    if (registro.campos.includes(id) && ++achados === ocorrencia) return registro.inicio;
   }
   return undefined;
 }
@@ -94,9 +139,11 @@ function detalheDoCatalogo(erro: unknown, arquivos: ArquivosDoCatalogo): Detalhe
   const motivo = casamento[2]!;
   const chave = ARQUIVO_PARA_CHAVE[arquivo];
   const idCitada = /"([^"]+)"/.exec(motivo)?.[1];
+  // Id repetido é detectado na segunda ocorrência: a linha é a da duplicata.
+  const ocorrencia = motivo.startsWith("id repetido:") ? 2 : 1;
   return {
     arquivo,
-    linha: chave && idCitada ? linhaDoId(arquivos[chave], idCitada) : undefined,
+    linha: chave && idCitada ? linhaDoId(arquivos[chave], idCitada, ocorrencia) : undefined,
     mensagem: motivo,
   };
 }

@@ -212,6 +212,37 @@ describe("orquestrador de pack (8.5-1)", () => {
     expect(await contar(banco, "paises")).toBe(0);
   });
 
+  it("linha física: id repetido aponta a linha da duplicata, não a primeira (9.22)", () => {
+    const arquivos = arquivosMinimos();
+    arquivos.paises =
+      "id,nome,confederacao_id\nbrasil,Brasil,conmebol\nargentina,Argentina,conmebol\nbrasil,Brasil de Novo,conmebol\n";
+    try {
+      validarArquivosDoCatalogo(arquivos);
+      expect.unreachable();
+    } catch (e) {
+      expect((e as ErroDeImportacao).detalhes[0]).toMatchObject({
+        arquivo: "countries.csv",
+        linha: 4,
+      });
+    }
+  });
+
+  it("linha física: campo citado multilinha não desloca a linha do erro seguinte (9.22)", () => {
+    const arquivos = arquivosMinimos();
+    arquivos.paises =
+      'id,nome,confederacao_id\nbrasil,"República\nFederativa",conmebol\nargentina,Argentina,inexistente\n';
+    try {
+      validarArquivosDoCatalogo(arquivos);
+      expect.unreachable();
+    } catch (e) {
+      // Cabeçalho (1) + registro multilinha (2–3): a argentina começa na 4.
+      expect((e as ErroDeImportacao).detalhes[0]).toMatchObject({
+        arquivo: "countries.csv",
+        linha: 4,
+      });
+    }
+  });
+
   it("validação pura do catálogo embrulha o erro no estágio arquivos", () => {
     const arquivos = arquivosMinimos();
     arquivos.etapas =

@@ -1519,7 +1519,8 @@ function App() {
                       {analiseArquivo.detalhes.map((detalhe, i) => (
                         <li key={i}>
                           {detalhe.arquivo}
-                          {detalhe.campo ? ` (${detalhe.campo})` : ""}: {detalhe.mensagem}
+                          {detalhe.campo ? ` (${detalhe.campo})` : ""}
+                          {detalhe.linha ? ` · linha ${detalhe.linha}` : ""}: {detalhe.mensagem}
                         </li>
                       ))}
                     </ul>
