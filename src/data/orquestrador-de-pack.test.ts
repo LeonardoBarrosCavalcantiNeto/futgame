@@ -243,6 +243,38 @@ describe("orquestrador de pack (8.5-1)", () => {
     }
   });
 
+  it("mensagem acionável: campo do CSV e contexto arquivo:linha na message (9.29)", () => {
+    const arquivos = arquivosMinimos();
+    arquivos.paises =
+      "id,nome,confederacao_id\nbrasil,Brasil,conmebol\nargentina,Argentina,conmebol-inexistente\n";
+    try {
+      validarArquivosDoCatalogo(arquivos);
+      expect.unreachable();
+    } catch (e) {
+      const falha = e as ErroDeImportacao;
+      expect(falha.detalhes[0]).toMatchObject({
+        arquivo: "countries.csv",
+        linha: 3,
+        campo: "confederacao_id",
+      });
+      expect(falha.message).toContain("countries.csv:3 (confederacao_id):");
+    }
+
+    const arquivosInteiro = arquivosMinimos();
+    arquivosInteiro.etapas =
+      "id,competicao_id,nome,tipo,sequencia,partidas_por_confronto,mando_invertido,quantidade_participantes,pontos_vitoria,pontos_empate,pontos_derrota\nbr-a-regular,br-a,Regular,liga,abc,2,1,20,3,1,0\n";
+    try {
+      validarArquivosDoCatalogo(arquivosInteiro);
+      expect.unreachable();
+    } catch (e) {
+      expect((e as ErroDeImportacao).detalhes[0]).toMatchObject({
+        arquivo: "competition_stages.csv",
+        linha: 2,
+        campo: "sequencia",
+      });
+    }
+  });
+
   it("validação pura do catálogo embrulha o erro no estágio arquivos", () => {
     const arquivos = arquivosMinimos();
     arquivos.etapas =

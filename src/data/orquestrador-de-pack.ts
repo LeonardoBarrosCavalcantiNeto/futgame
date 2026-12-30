@@ -40,8 +40,15 @@ export class ErroDeImportacao extends Error {
   readonly detalhes: DetalheDoErroDeImportacao[];
 
   constructor(estagio: EstagioDeImportacao, detalhes: DetalheDoErroDeImportacao[]) {
+    // A mensagem carrega o contexto completo (arquivo:linha (campo)) para quem
+    // só vê `error.message` — logs e o canal de erro da UI (9.29).
     super(
-      `Importação recusada no estágio ${estagio}: ${detalhes.map((d) => d.mensagem).join("; ")}`,
+      `Importação recusada no estágio ${estagio}: ${detalhes
+        .map(
+          (d) =>
+            `${d.arquivo}${d.linha ? `:${d.linha}` : ""}${d.campo ? ` (${d.campo})` : ""}: ${d.mensagem}`,
+        )
+        .join("; ")}`,
     );
     this.name = "ErroDeImportacao";
     this.estagio = estagio;
@@ -130,6 +137,27 @@ function linhaDoId(texto: string, id: string, ocorrencia = 1): number | undefine
   return undefined;
 }
 
+/**
+ * Campo do CSV por trás do motivo, quando a mensagem do catálogo o nomeia
+ * (9.29): inteiro cita o campo entre aspas; FK cita o tipo da referência —
+ * a ordem importa (`etapa de destino` antes de `etapa`).
+ */
+function campoDoCatalogo(motivo: string): string | undefined {
+  const inteiro = /"([^"]+)" precisa ser inteiro/.exec(motivo);
+  if (inteiro) return inteiro[1];
+  if (motivo.includes("cita a etapa de destino inexistente")) return "destino_etapa_id";
+  if (motivo.includes("cita competição de origem/destino inexistente")) {
+    return "origem_competicao_id/destino_competicao_id";
+  }
+  if (motivo.includes("cita a confederação inexistente")) return "confederacao_id";
+  if (motivo.includes("cita o formato inexistente")) return "formato_id";
+  if (motivo.includes("cita o país inexistente")) return "pais_id";
+  if (motivo.includes("cita a competição inexistente")) return "competicao_id";
+  if (motivo.includes("cita a etapa inexistente")) return "etapa_id";
+  if (motivo.startsWith("id repetido:")) return "id";
+  return undefined;
+}
+
 /** Erro do catálogo (`Catálogo (arquivo): motivo`) virando detalhe do relatório. */
 function detalheDoCatalogo(erro: unknown, arquivos: ArquivosDoCatalogo): DetalheDoErroDeImportacao {
   const mensagem = erro instanceof Error ? erro.message : String(erro);
@@ -144,6 +172,7 @@ function detalheDoCatalogo(erro: unknown, arquivos: ArquivosDoCatalogo): Detalhe
   return {
     arquivo,
     linha: chave && idCitada ? linhaDoId(arquivos[chave], idCitada, ocorrencia) : undefined,
+    campo: campoDoCatalogo(motivo),
     mensagem: motivo,
   };
 }
