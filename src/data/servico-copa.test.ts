@@ -5,8 +5,8 @@ import { importarPackNoBanco } from "./importador-pack";
 import { abrirCopaDoAno } from "./servico-copa";
 import { criarRepositoriosDaTemporada } from "./servico-temporada";
 
-describe("abrirCopaDoAno (genérica)", () => {
-  it("40 clubes entram com byes para a Série A e a matemática fecha (16 confrontos reais)", async () => {
+describe("abrirCopaDoAno (nacional declarada, 9.7)", () => {
+  it("dev pack declarado: só a Série B joga a preliminar (8 confrontos + 4 byes) e é idempotente", async () => {
     const banco = await criarBancoDeTeste();
     const obterBanco = async () => banco;
     await importarPackNoBanco(banco, gerarPackDesenvolvimento(1));
@@ -15,23 +15,21 @@ describe("abrirCopaDoAno (genérica)", () => {
     const primeira = await abrirCopaDoAno(repositorios, 2027, 42);
     expect(primeira).not.toBeNull();
 
-    // Série A = ids 1..20, Série B = ids 21..40 no pack de desenvolvimento.
-    // Entrada escalonada: as 24 melhores sementes (A inteira + 4 da B mais
-    // bem ordenadas na chave) recebem bye (persistido como marcador
-    // auto-confronto); jogam 16 clubes em 8 confrontos reais.
+    // Chave de 32: 12 sobreviventes da Série B (8 confrontos, 4 melhores com
+    // bye) + os 20 da Série A entrando só na rodada de 32.
     const partidas = await repositorios.partidas.listarDaTemporada(primeira!.temporadaId);
     const reais = partidas.filter((p) => p.mandanteId !== p.visitanteId);
     expect(reais).toHaveLength(8);
-    expect(partidas.length).toBe(32); // 8 reais + 24 marcadores de bye
+    expect(partidas.length).toBe(12); // 8 reais + 4 marcadores de bye
     expect(new Set(reais.map((p) => p.data)).size).toBe(1); // jogo único na preliminar
     const quemJoga = new Set(reais.flatMap((p) => [p.mandanteId, p.visitanteId]));
     expect(quemJoga.size).toBe(16);
-    // Nenhum clube da Série A joga a preliminar (todos com bye).
+    // Nenhum clube da Série A joga a preliminar.
     expect([...quemJoga].every((id) => id > 20)).toBe(true);
 
     const deNovo = await abrirCopaDoAno(repositorios, 2027, 42);
     expect(deNovo?.temporadaId).toBe(primeira!.temporadaId);
-    expect(await repositorios.partidas.listarDaTemporada(primeira!.temporadaId)).toHaveLength(32);
+    expect(await repositorios.partidas.listarDaTemporada(primeira!.temporadaId)).toHaveLength(12);
   });
 
   it("copa nacional declarada no pack: só a Série B joga a preliminar e a Série A entra na chave", async () => {

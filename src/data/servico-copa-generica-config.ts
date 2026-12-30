@@ -1,6 +1,5 @@
 import { datasDaCopa, type FaseDaCopa } from "../core/copa/chaveamento";
 import { adicionarDias } from "../core/calendario/datas";
-import { quantidadeDeRodadas } from "../core/competicoes/eliminatorias";
 import type { ConfiguracaoDeCopa } from "./servico-copa-generica";
 
 /**
@@ -36,21 +35,6 @@ export function ordemDeEntradaDaCopa(clubesPorNivel: readonly (readonly number[]
  * dia de jogo da copa — de modo que a ordem das datas é sempre crescente e
  * o avanço nunca tenta jogar uma fase antes das anteriores existirem.
  */
-export function configuracaoDaCopaDoAno(
-  ano: number,
-  totalParticipantes: number,
-): ConfiguracaoDeCopa {
-  const totalDeFases = quantidadeDeRodadas(totalParticipantes);
-  return {
-    // Preliminar/de entrada em jogo único; rodadas seguintes ida e volta; final única.
-    formatosPorFase: Array.from({ length: totalDeFases }, (_, indice) =>
-      indice === 0 || indice === totalDeFases - 1 ? "jogo-unico" : "ida-volta",
-    ) as ConfiguracaoDeCopa["formatosPorFase"],
-    campoNeutroNaFinal: true,
-    datasPorFase: datasPorFaseParaTotal(ano, totalDeFases),
-  };
-}
-
 /** Datas por fase ancoradas nas datas reais da copa, contadas do fim da chave. */
 function datasPorFaseParaTotal(ano: number, totalDeFases: number): string[][] {
   const datas = datasDaCopa(ano);

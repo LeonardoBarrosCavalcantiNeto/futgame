@@ -12,6 +12,18 @@ const pack = gerarPackDesenvolvimento(1);
 const serieA = pack.clubes.filter((c) => c.competicao === "Série A");
 const serieB = pack.clubes.filter((c) => c.competicao === "Série B");
 
+describe("gerarPackDesenvolvimento — copa nacional declarada (9.7)", () => {
+  it("declara a Copa do Brasil como copa nacional (todas as divisões)", () => {
+    const copa = pack.competicoes.find((c) => c.tipo === "COPA");
+    expect(copa).toMatchObject({
+      nome: "Copa do Brasil",
+      tipo: "COPA",
+      formatoId: "copa-nacional",
+      etapas: [expect.objectContaining({ tipo: "mata-mata", quantidadeParticipantes: 40 })],
+    });
+  });
+});
+
 function media(valores: number[]): number {
   return valores.reduce((soma, v) => soma + v, 0) / valores.length;
 }
@@ -56,7 +68,7 @@ describe("gerarPackDesenvolvimento", () => {
   });
 
   it("tem a Série A e a Série B com 20 clubes cada", () => {
-    expect(pack.competicoes.map((c) => c.nome)).toEqual(["Série A", "Série B"]);
+    expect(pack.competicoes.map((c) => c.nome)).toEqual(["Série A", "Série B", "Copa do Brasil"]);
     expect(serieA).toHaveLength(20);
     expect(serieB).toHaveLength(20);
   });

@@ -4,13 +4,8 @@ import { clubeIdsDaTemporada } from "./classificacao-da-temporada";
 import { criarParticipacaoRepositorio } from "./repositorios/participacao-repositorio";
 import type { RepositoriosDaTemporada } from "./servico-temporada";
 import { agendarPrimeiraFaseDaCopa, intercalarEntradaTardia } from "./servico-copa-generica";
-import {
-  configuracaoDaCopaDoAno,
-  configuracaoDaCopaNacional,
-  ordemDeEntradaDaCopa,
-} from "./servico-copa-generica-config";
+import { configuracaoDaCopaNacional, ordemDeEntradaDaCopa } from "./servico-copa-generica-config";
 
-export const NOME_DA_COPA = "Copa do Brasil";
 /** `formatoId` da copa nacional declarada no pack (9.5): regra de entrada tardia. */
 export const FORMATO_COPA_NACIONAL = "copa-nacional";
 
@@ -26,21 +21,6 @@ export function ligasDaCopaNacional(
   return competicoes
     .filter((c) => c.tipo === "LIGA" && (copa.paisId == null || c.paisId === copa.paisId))
     .sort((a, b) => (a.nivel ?? 99) - (b.nivel ?? 99));
-}
-
-/**
- * Ligas que alimentam a Copa do Brasil (8.8-4): Série A (nível 1) + a
- * primeira divisão abaixo dela (Série B) — as demais divisões ficam fora.
- * Única fonte da regra, usada na abertura e na reconstrução da chave no
- * avanço (divergirem já quebrou a copa com C/D no piloto).
- */
-export function ligasParticipantesDaCopa(competicoes: readonly Competicao[]): Competicao[] {
-  const ligas = competicoes.filter((c) => c.tipo === "LIGA");
-  const serieA = ligas.find((l) => l.nivel === 1);
-  const serieB = ligas
-    .filter((l) => (l.nivel ?? 99) > 1)
-    .sort((a, b) => (a.nivel ?? 99) - (b.nivel ?? 99))[0];
-  return [serieA, serieB].filter((c): c is Competicao => c !== undefined);
 }
 
 /**
@@ -125,76 +105,24 @@ async function abrirUmaCopaNacional(
 }
 
 /**
- * Abre a Copa do ano (se ainda não existir) sobre o sistema genérico
- * (task 7.8): cria a competição COPA, a temporada e agenda a primeira fase
- * com entrada escalonada — clubes da Série A como primeiras sementes
- * (recebem byes até a chave fechar em potência de dois), Série B jogando
- * desde a fase preliminar. Idempotente, como antes.
+ * Abre as copas nacionais do ano (9.5/9.7): só competiciones COPA declaradas
+ * no pack (`formatoId` copa-nacional) abrem — pela regra de entrada tardia
+ * (todas as divisões; a 1ª só na chave). Sem nenhuma declarada, o ano não tem
+ * copa (o caminho A+B hardcoded do formato antigo foi removido no 9.7).
  */
 export async function abrirCopaDoAno(
   repositorios: RepositoriosDaTemporada,
   ano: number,
   seed: number,
 ): Promise<{ competicaoId: number; temporadaId: number } | null> {
-  // Copas nacionais declaradas no pack (`formatoId` copa-nacional) abrem pela
-  // regra de entrada tardia; sem nenhuma declarada, vale o legado abaixo.
+  void seed;
   const declaradas = (await repositorios.competicoes.listar()).filter(
     (c) => c.tipo === "COPA" && c.formatoId === FORMATO_COPA_NACIONAL,
   );
-  if (declaradas.length > 0) {
-    let primeira: { competicaoId: number; temporadaId: number } | null = null;
-    for (const copa of declaradas) {
-      const aberta = await abrirUmaCopaNacional(repositorios, copa, ano);
-      primeira ??= aberta;
-    }
-    return primeira;
+  let primeira: { competicaoId: number; temporadaId: number } | null = null;
+  for (const copa of declaradas) {
+    const aberta = await abrirUmaCopaNacional(repositorios, copa, ano);
+    primeira ??= aberta;
   }
-
-  const [serieA, serieB] = ligasParticipantesDaCopa(await repositorios.competicoes.listar());
-  if (!serieA || !serieB) return null;
-
-  // Participações da temporada do ano abrem a copa (8.2B-2); sem temporada
-  // de liga do ano ainda (ordem de abertura), vale o elenco do pack.
-  const temporadaA = await repositorios.temporadas.buscar(serieA.id, ano);
-  const temporadaB = await repositorios.temporadas.buscar(serieB.id, ano);
-  const clubesA = temporadaA
-    ? await clubeIdsDaTemporada(
-        repositorios.competicoes,
-        repositorios.participacoes,
-        serieA.id,
-        temporadaA.id,
-      )
-    : await repositorios.competicoes.listarIdsDosClubes(serieA.id);
-  const clubesB = temporadaB
-    ? await clubeIdsDaTemporada(
-        repositorios.competicoes,
-        repositorios.participacoes,
-        serieB.id,
-        temporadaB.id,
-      )
-    : await repositorios.competicoes.listarIdsDosClubes(serieB.id);
-  const participantesOrdenados = ordemDeEntradaDaCopa([clubesA, clubesB]);
-  void seed;
-
-  let copa = (await repositorios.competicoes.listar()).find(
-    (c) => c.tipo === "COPA" && c.nome === NOME_DA_COPA,
-  );
-  if (!copa) {
-    const id = await repositorios.competicoes.criar(NOME_DA_COPA, "COPA", null);
-    copa = { id, nome: NOME_DA_COPA, tipo: "COPA", nivel: null };
-  }
-
-  const existente = await repositorios.temporadas.buscar(copa.id, ano);
-  if (existente) return { competicaoId: copa.id, temporadaId: existente.id };
-
-  const config = configuracaoDaCopaDoAno(ano, participantesOrdenados.length);
-  const temporada = await repositorios.temporadas.criar(copa.id, ano);
-  await agendarPrimeiraFaseDaCopa(repositorios, temporada.id, participantesOrdenados, config);
-  await registrarParticipacoesDaCopa(
-    await repositorios.obterBanco(),
-    temporada.id,
-    participantesOrdenados,
-  );
-
-  return { competicaoId: copa.id, temporadaId: temporada.id };
+  return primeira;
 }
