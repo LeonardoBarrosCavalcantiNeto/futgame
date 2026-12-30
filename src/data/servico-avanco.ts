@@ -1,6 +1,6 @@
 import {
   criarCalendarioDaTemporada,
-  proximoEvento,
+  eventosDoCalendario,
   type EventoCalendario,
 } from "../core/calendario/calendario-temporada";
 import { compararDatas } from "../core/calendario/datas";
@@ -144,7 +144,41 @@ export async function partidaPendenteEmQualquerCompeticao(
 }
 
 /**
- * Leva o jogo ao próximo evento do calendário. Numa rodada, simula as duas ligas em modo rápido,
+ * Próximo evento pela UNIÃO dos calendários de todas as divisões (9.36):
+ * divisões podem ter quantidades de rodadas diferentes — a temporada só
+ * "acaba" quando o último calendário acaba, e rodadas de uma divisão não
+ * ficam órfãs depois do FIM de outra. No mesmo dia, um só evento (a rodada
+ * de cada liga vem do calendário dela no passo de simulação).
+ */
+function proximoEventoDeTodas(
+  temporadas: readonly TemporadaIniciada[],
+  dataAtual: string,
+): EventoCalendario | null {
+  const eventos = temporadas
+    .flatMap((t) => eventosDoCalendario(t.calendario))
+    .filter((evento) => compararDatas(evento.data, dataAtual) > 0)
+    .sort(
+      (a, b) => compararDatas(a.data, b.data) || ORDEM_DO_EVENTO[a.tipo] - ORDEM_DO_EVENTO[b.tipo],
+    );
+  const visto = new Set<string>();
+  for (const evento of eventos) {
+    const chave = `${evento.data}:${evento.tipo}:${evento.rodada ?? ""}`;
+    if (visto.has(chave)) continue;
+    visto.add(chave);
+    return evento;
+  }
+  return null;
+}
+
+const ORDEM_DO_EVENTO: Record<EventoCalendario["tipo"], number> = {
+  JANELA_ABRE: 0,
+  JANELA_FECHA: 1,
+  RODADA: 2,
+  FIM_TEMPORADA: 3,
+};
+
+/**
+ * Leva o jogo ao próximo evento do calendário. Numa rodada, simula as ligas em modo rápido,
  * menos a partida do clube do jogador. Quem chama grava a data nova no save.
  */
 export async function avancar(
@@ -158,10 +192,10 @@ export async function avancar(
     throw new Error("Jogue a partida do seu clube antes de avançar.");
   }
 
-  const calendario = temporadas[0]?.calendario;
-  if (!calendario) throw new Error("Não há temporada em andamento.");
-  const evento = proximoEvento(calendario, dataAtual);
+  if (temporadas.length === 0) throw new Error("Não há temporada em andamento.");
+  const evento = proximoEventoDeTodas(temporadas, dataAtual);
   if (!evento) throw new Error("A temporada acabou: não há próximo compromisso.");
+  const calendario = temporadas[0]!.calendario;
 
   // Fim de contrato (8.6): quem venceu antes do dia do evento fica livre e sai
   // do elenco antes de qualquer partida do avanço. Contrato que vence NO dia
@@ -289,9 +323,17 @@ export async function avancar(
 
   const rodadas: ResultadoDoAvanco["rodadas"] = [];
   let partidaDoTreinador: Partida | null = null;
-  if (evento.tipo === "RODADA" && evento.rodada !== undefined) {
+  if (evento.tipo === "RODADA") {
     for (const entrada of temporadas) {
       const { competicao, temporada } = entrada;
+      // Cada divisão joga a rodada DA PRÓPRIA DATA (9.36): divisões com
+      // quantidades de rodadas diferentes têm calendários próprios; numa
+      // data sem rodada dela, nada a fazer (a liga acabou ou descansa).
+      const rodadaDesta = entrada.calendario.datasDasRodadas.indexOf(evento.data) + 1;
+      if (rodadaDesta < 1) {
+        rodadas.push({ competicao, resumos: [] });
+        continue;
+      }
       // Rodadas progressivas (playoffs 8.4-2, suíço 8.4-4): gera a pendente
       // antes de jogar (cobre a fase/rodada fechada pela partida 2D do
       // treinador) e tenta de novo depois da rodada (cobre o que esta rodada
@@ -311,7 +353,7 @@ export async function avancar(
       const resumos =
         proximaDesta === null
           ? []
-          : await jogarRodada(repositorios, escalacaoCacheada, temporada.id, evento.rodada, {
+          : await jogarRodada(repositorios, escalacaoCacheada, temporada.id, rodadaDesta, {
               exceto: clubeId,
             });
       await gerarRodadaSeguinteDosPlayoffs(

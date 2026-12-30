@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gerarPackDesenvolvimento } from "../core/pack/gerar-pack";
+import type { Pack } from "../core/pack/schema-pack";
 import type { Partida } from "../core/modelos/partida";
 import { montarEscalacao } from "../engine/montar-escalacao";
 import { simularPartida } from "../engine/partida";
@@ -225,4 +226,127 @@ describe("avancar", () => {
     console.log("Leituras de elenco no avanço do ano (2 ligas):", leituras);
     expect(leituras).toBeLessThanOrEqual(1500);
   }, 180000);
+
+  it("união dos calendários: divisão menor acabando não órfã a maior (9.36)", async () => {
+    const banco = await criarBancoDeTeste();
+    const repositorios = criarRepositoriosDaTemporada(async () => banco);
+
+    function elenco(nomeClube: string) {
+      const gol = (i: number) => ({
+        nome: `${nomeClube} GOL ${i}`,
+        dataNascimento: "2000-01-01",
+        nacionalidade: "Brasil",
+        posicao: "GOL",
+        pe: "D" as const,
+        potencial: 70,
+        atributos: {
+          elasticidade: 70,
+          manejo: 70,
+          chute: 70,
+          reflexos: 70,
+          velocidadeGol: 70,
+          posicionamento: 70,
+        },
+      });
+      const linha = (i: number) => ({
+        nome: `${nomeClube} Linha ${i}`,
+        dataNascimento: "2000-01-01",
+        nacionalidade: "Brasil",
+        posicao: "ATA",
+        pe: "D" as const,
+        potencial: 70,
+        atributos: {
+          ritmo: 70,
+          finalizacao: 70,
+          passe: 70,
+          drible: 70,
+          defesa: 70,
+          fisico: 70,
+        },
+      });
+      return [gol(1), gol(2), ...Array.from({ length: 16 }, (_, i) => linha(i + 1))];
+    }
+
+    function clube(nome: string, competicao: string) {
+      return {
+        nome,
+        sigla: nome.slice(0, 3).toUpperCase(),
+        corPrimaria: "#ff0000",
+        corSecundaria: "#ffffff",
+        reputacao: 60,
+        competicao,
+        jogadores: elenco(nome),
+      };
+    }
+
+    const nomes = (prefixo: string, quantidade: number) =>
+      Array.from({ length: quantidade }, (_, i) => `${prefixo} ${String.fromCharCode(65 + i)} FC`);
+    const pack = {
+      formato: 1,
+      nome: "Pack Divisões Diferentes",
+      competicoes: [
+        { nome: "Liga Menor", tipo: "LIGA", nivel: 1 },
+        { nome: "Liga Maior", tipo: "LIGA", nivel: 2 },
+      ],
+      clubes: [
+        ...nomes("Menor", 6).map((n) => clube(n, "Liga Menor")),
+        ...nomes("Maior", 8).map((n) => clube(n, "Liga Maior")),
+      ],
+    } as unknown as Pack;
+    await importarPackNoBanco(banco, pack);
+
+    const escalacaoDoClube: EscalacaoDoClube = async (clubeId) =>
+      montarEscalacao(await jogadorRepositorio.listarPorClube(clubeId, banco), "4-3-3", clubeId);
+    const temporadas = await iniciarTemporada(repositorios, 2027, 1);
+    const menor = temporadas.find((t) => t.competicao.nome === "Liga Menor")!;
+    const maior = temporadas.find((t) => t.competicao.nome === "Liga Maior")!;
+    const [clubeId] = await repositorios.competicoes.listarIdsDosClubes(maior.competicao.id);
+
+    // Liga menor: 6 clubes = 10 rodadas; liga maior: 8 clubes = 14 rodadas.
+    expect(menor.calendario.datasDasRodadas).toHaveLength(10);
+    expect(maior.calendario.datasDasRodadas).toHaveLength(14);
+
+    let data = DATA_INICIAL;
+    let eventoFim: string | null = null;
+    for (let passo = 0; passo < 400; passo++) {
+      for (;;) {
+        const pendente = await partidaPendenteEmQualquerCompeticao(repositorios, clubeId!, data);
+        if (!pendente) break;
+        const seed = sementeDaPartida(pendente.id);
+        await gravarResultadoDaPartida(
+          repositorios,
+          pendente,
+          simularPartida(
+            await escalacaoDoClube(pendente.mandanteId),
+            await escalacaoDoClube(pendente.visitanteId),
+            seed,
+          ),
+          seed,
+        );
+      }
+      let avanco;
+      try {
+        avanco = await avancar(repositorios, escalacaoDoClube, temporadas, clubeId!, data);
+      } catch (e) {
+        if (e instanceof Error && /acabou/.test(e.message)) break;
+        throw e;
+      }
+      data = avanco.data;
+      if (avanco.evento.tipo === "FIM_TEMPORADA") {
+        eventoFim = avanco.data;
+        break;
+      }
+    }
+
+    // O FIM só chega depois de TODAS as rodadas da liga maior: 56 jogos dela
+    // e 30 da menor, nenhum agendado — o driver antigo (calendário da liga
+    // principal) deixava as rodadas 11–14 da maior órfãs.
+    expect(eventoFim).toBe("2027-12-31");
+    const partidasMaior = await repositorios.partidas.listarDaTemporada(maior.temporada.id);
+    expect(partidasMaior).toHaveLength(56);
+    const partidasMenor = await repositorios.partidas.listarDaTemporada(menor.temporada.id);
+    expect(partidasMenor).toHaveLength(30);
+    const agendadas = [...partidasMaior, ...partidasMenor].filter((p) => p.status === "AGENDADA");
+    expect(agendadas).toEqual([]);
+  });
 });
