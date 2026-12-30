@@ -245,6 +245,49 @@ describe("copa genérica", () => {
     ]);
   });
 
+  it("premiação por fase vencida: paga quem passa, não paga a queda nem o bye, e não duplica na retomada (9.30)", async () => {
+    const { banco, obterBanco, repositorios, temporadaId, escalacaoDoClube } = await preparar();
+    const participantes = [1, 2, 3, 4, 5];
+    await agendarPrimeiraFaseDaCopa(repositorios, temporadaId, participantes, CONFIG);
+
+    const jogar = (indiceFase: number) =>
+      jogarFaseDaCopaGenerica(repositorios, obterBanco, escalacaoDoClube, CONFIG, {
+        temporadaId,
+        indiceFase,
+        participantesOrdenados: participantes,
+        clubeDoTreinador: null,
+        seedBase: 42,
+      });
+    await jogar(0);
+    await jogar(1);
+    const fim = await jogar(2);
+
+    const premios = await banco.select<{ clube_id: number; valor: number; descricao: string }[]>(
+      "SELECT clube_id, valor, descricao FROM financas WHERE categoria = 'PREMIACAO' ORDER BY id",
+    );
+    const porDescricao = (trecho: string) =>
+      premios.filter((p) => p.descricao.includes(trecho)).map((p) => p.valor);
+    // Fase 1 (50k): só o vencedor do confronto jogado (4×5) — os 3 byes não recebem.
+    expect(porDescricao("(fase 1)")).toEqual([50000]);
+    // Semifinal (100k): os 2 vencedores. Final (200k): só o campeão; vice não recebe a da queda.
+    expect(porDescricao("(fase 2)")).toHaveLength(2);
+    expect(porDescricao("(fase 2)").every((v) => v === 100000)).toBe(true);
+    expect(porDescricao("(fase 3)")).toEqual([200000]);
+    // (A categoria também recebe o prêmio por resultado de cada partida.)
+    expect(
+      premios.filter((p) => p.descricao.startsWith("Premiação por fase vencida")),
+    ).toHaveLength(4);
+
+    // Rejogar a final (retomada) não duplica nenhuma parcela.
+    await jogar(2);
+    const depois = await banco.select<{ total: number }[]>(
+      `SELECT COUNT(*) AS total FROM financas
+       WHERE categoria = 'PREMIACAO' AND descricao LIKE 'Premiação por fase vencida%'`,
+    );
+    expect(depois[0]?.total).toBe(4);
+    expect(fim.campeao).not.toBeNull();
+  });
+
   it("relê cada elenco uma vez por fase, mesmo nas pernas de ida e volta (8.7-1)", async () => {
     const { obterBanco, repositorios, temporadaId, escalacaoDoClube } = await preparar();
     let leituras = 0;

@@ -82,7 +82,6 @@ export function fatorPatrocinioPorPosicao(posicao: number, totalClubes: number):
 /** Prêmios de fim de temporada. Vice = metade do campeão. */
 export const PREMIO_CAMPEAO_SERIE_A = 2000000;
 export const PREMIO_CAMPEAO_SERIE_B = 800000;
-export const PREMIO_CAMPEAO_COPA = 1500000;
 
 /** Premiação de liga por nível da competição e posição final (1º/2º; resto = 0). */
 /**
@@ -142,9 +141,19 @@ export function premiacaoDeLiga(nivel: number, posicao: number): number {
   return Math.round(bruto / 1000) * 1000;
 }
 
-/** Premiação da Copa: campeão cheio, vice metade. */
-export function premiacaoDaCopa(ehCampeao: boolean): number {
-  return ehCampeao ? PREMIO_CAMPEAO_COPA : Math.round(PREMIO_CAMPEAO_COPA / 2);
+/**
+ * Premiação da Copa por fase vencida (9.30, decisão de 14/12/2026): cada
+ * fase ganha uma parcela que dobra (50k, 100k, 200k…) até o teto de 800k;
+ * quem cai numa fase não recebe a dela. Numa chave de 5 fases o campeão soma
+ * 1,55M e o vice 750k — perto dos antigos prêmio único de campeão (1,5M) e
+ * metade ao vice, agora distribuídos por etapa. Valores provisórios.
+ */
+export const PREMIO_BASE_FASE_COPA = 50000;
+export const PREMIO_MAXIMO_FASE_COPA = 800000;
+
+export function premiacaoPorFaseDaCopa(indiceFase: number): number {
+  if (!Number.isInteger(indiceFase) || indiceFase < 0) return 0;
+  return Math.min(PREMIO_MAXIMO_FASE_COPA, PREMIO_BASE_FASE_COPA * 2 ** indiceFase);
 }
 
 /** Premiação do clube pelo resultado de um jogo (vitória/empate/derrota). */

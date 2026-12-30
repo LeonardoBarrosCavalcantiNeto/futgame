@@ -14,7 +14,7 @@ import {
   type FormatoEliminatoria,
   type OpcoesEliminatoria,
 } from "../core/competicoes/eliminatorias";
-import { premiacaoDaCopa } from "../core/financas/receitas";
+import { premiacaoPorFaseDaCopa } from "../core/financas/receitas";
 import { lancarFinancasDaPartida, lancarPremiacao } from "./servico-financas";
 import {
   atualizarStatusDaTemporada,
@@ -225,30 +225,6 @@ export async function agendarPrimeiraFaseDaCopa(
 }
 
 /**
- * Temporada da copa genérica é reconhecida pelo marcador de bye na rodada 1
- * (auto-confronto gravado pela chave semeada) — a chave antiga nunca grava
- * auto-confrontos, então isto separa os dois formatos sem depender de
- * contagem de participantes (uma copa genérica de 20 clubes, sem byes,
- * cai no legado apenas se não tiver nenhum marcador... nesse caso ambos os
- * caminhos produziriam a mesma primeira fase, mas o legado não agenda a
- * segunda: por isso, sem marcadores, tratamos como legado somente quando a
- * rodada 1 tem exatamente os 10 confrontos da chave antiga).
- * Usado para o avanço escolher o caminho novo vs. o legado em saves antigos.
- */
-export async function ehCopaGenerica(
-  repositorios: RepositoriosDaTemporada,
-  temporadaId: number,
-): Promise<boolean> {
-  const rodada1 = await repositorios.partidas.listarDaRodada(temporadaId, 1);
-  if (rodada1.length === 0) return false;
-  if (rodada1.some((p) => p.mandanteId === p.visitanteId)) return true;
-  const pares = new Set(
-    rodada1.map((p) => [p.mandanteId, p.visitanteId].sort((a, b) => a - b).join("-")),
-  );
-  return pares.size !== 10;
-}
-
-/**
  * Reagenda a fase seguinte a partir dos resultados já gravados das fases
  * anteriores (destravamento quando a cascata parou na pendência do
  * treinador): reconstrói os vencedores rodada a rodada a partir das
@@ -431,6 +407,7 @@ export async function jogarFaseDaCopaGenerica(
   }
 
   const vencedores: number[] = [];
+  const vencedoresQueJogaram: number[] = [];
   let pendenteDoTreinador = false;
 
   for (const confronto of faseAtual.confrontos) {
@@ -502,42 +479,47 @@ export async function jogarFaseDaCopaGenerica(
       new Aleatorio(dados.seedBase + confronto.casaId * 31 + visitanteId),
     );
     vencedores.push(vencedor);
+    vencedoresQueJogaram.push(vencedor);
   }
 
   if (pendenteDoTreinador) {
     return { vencedores, campeao: null };
   }
 
+  // Premiação por fase vencida (9.30): só quando a fase fecha (sem pendente
+  // do treinador) e só para quem venceu confronto jogado — bye não recebe e
+  // quem caiu na fase não recebe a dela. `lancarPremiacao` é idempotente
+  // por descrição, então a retomada no meio da fase não duplica.
+  const valorFase = premiacaoPorFaseDaCopa(dados.indiceFase);
+  if (valorFase > 0 && vencedoresQueJogaram.length > 0 && daRodada[0]) {
+    const banco = await obterBanco();
+    const ano = Number(daRodada[0].data.slice(0, 4));
+    const linhas = await banco.select<{ nome: string }[]>(
+      `SELECT c.nome FROM competicoes c
+       JOIN temporadas t ON t.competicao_id = c.id WHERE t.id = $1`,
+      [dados.temporadaId],
+    );
+    const nomeCopa = linhas[0]?.nome ?? "Copa";
+    for (const clubeId of vencedoresQueJogaram) {
+      await lancarPremiacao(
+        banco,
+        clubeId,
+        daRodada[0].data,
+        valorFase,
+        `Premiação por fase vencida da ${nomeCopa} ${ano} (fase ${dados.indiceFase + 1})`,
+      );
+    }
+  }
+
   const ehUltimaFase = dados.indiceFase >= totalDeFases - 1;
   if (ehUltimaFase) {
     const campeao = vencedores[0] ?? null;
-    const vice =
-      faseAtual.confrontos[0]?.foraId !== null && faseAtual.confrontos[0]?.foraId !== undefined
-        ? faseAtual.confrontos[0]!.foraId === campeao
-          ? faseAtual.confrontos[0]!.casaId
-          : faseAtual.confrontos[0]!.foraId
-        : undefined;
     const dataFinal = daRodada[0]?.data ?? null;
     if (campeao !== null && dataFinal) {
       const banco = await obterBanco();
-      const ano = Number(dataFinal.slice(0, 4));
-      await lancarPremiacao(
-        banco,
-        campeao,
-        dataFinal,
-        premiacaoDaCopa(true),
-        `Premiação de campeão da Copa ${ano}`,
-      );
-      if (vice !== undefined && vice !== null) {
-        await lancarPremiacao(
-          banco,
-          vice,
-          dataFinal,
-          premiacaoDaCopa(false),
-          `Premiação de vice-campeão da Copa ${ano}`,
-        );
-      }
-      // Título da copa registrado na final (8.2B-4), idempotente por PK —
+      // Sem prêmio único de campeão/vice (9.30): as parcelas por fase
+      // vencida acima já pagaram campeão (todas as fases) e vice (até a
+      // semifinal). Aqui fica só o título, idempotente por PK —
       // re-finalizar (retomada) não duplica.
       const temporada = await banco.select<{ competicao_id: number }[]>(
         "SELECT competicao_id FROM temporadas WHERE id = $1",

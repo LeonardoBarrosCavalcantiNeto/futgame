@@ -7,9 +7,8 @@ import {
   publicoEsperado,
   mesesEncerradosEntre,
   patrocinioMensal,
-  PREMIO_CAMPEAO_COPA,
-  premiacaoDaCopa,
   premiacaoDeLiga,
+  premiacaoPorFaseDaCopa,
   premiacaoDoResultado,
 } from "./receitas";
 
@@ -54,12 +53,18 @@ describe("receitas de partida", () => {
     expect(patrocinioMensal(50)).toBe(50000);
   });
 
-  it("premiação de liga e da Copa (campeão cheio, vice metade)", () => {
+  it("premiação de liga por posição; Copa paga por fase vencida (9.30)", () => {
     expect(premiacaoDeLiga(1, 1)).toBe(2000000);
     expect(premiacaoDeLiga(1, 2)).toBe(1000000);
     expect(premiacaoDeLiga(2, 1)).toBe(800000);
-    expect(premiacaoDaCopa(true)).toBe(PREMIO_CAMPEAO_COPA);
-    expect(premiacaoDaCopa(false)).toBe(Math.round(PREMIO_CAMPEAO_COPA / 2));
+    // Parcelas dobram por fase até o teto; quem cai não recebe a da queda.
+    expect(premiacaoPorFaseDaCopa(0)).toBe(50000);
+    expect(premiacaoPorFaseDaCopa(1)).toBe(100000);
+    expect(premiacaoPorFaseDaCopa(2)).toBe(200000);
+    expect(premiacaoPorFaseDaCopa(3)).toBe(400000);
+    expect(premiacaoPorFaseDaCopa(4)).toBe(800000);
+    expect(premiacaoPorFaseDaCopa(9)).toBe(800000);
+    expect(premiacaoPorFaseDaCopa(-1)).toBe(0);
   });
 
   it("premiação de liga por posição: faixas com decaimento leve dentro da faixa (8.2B-4)", () => {
