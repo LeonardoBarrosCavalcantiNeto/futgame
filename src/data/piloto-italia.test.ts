@@ -37,11 +37,13 @@ describe("piloto Itália ponta a ponta (9.34/9.35)", () => {
     expect(napoli[0]).toEqual({ cidade: "Napoli", estadio_id: null });
 
     const temporadas = await abrirTemporadas(repositorios, "2027-01-01", 42);
+    // A copa não vira temporada (o avanço a alcança pelas datas das partidas).
     expect(temporadas.map((t) => t.competicao.nome).sort()).toEqual(["Serie A", "Serie B"]);
+    // Liga + copa nacional no mesmo ano (8.3): 40 clubes × 2 competições.
     const participacoes = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM participacoes",
     );
-    expect(participacoes[0]?.total).toBe(40);
+    expect(participacoes[0]?.total).toBe(80);
 
     const escalacaoDoClube: EscalacaoDoClube = async (clubeId) =>
       montarEscalacao(await jogadorRepositorio.listarPorClube(clubeId, banco), "4-3-3", clubeId);
@@ -83,12 +85,21 @@ describe("piloto Itália ponta a ponta (9.34/9.35)", () => {
       if (avanco.evento.tipo === "FIM_TEMPORADA") break;
     }
 
+    // Jogos reais (marcadores de bye são auto-confrontos, fora da conta):
+    // 380 (A) + 380 (B) + 69 da copa (8 preliminares + chave de 32 em ida e volta).
     const totais = await banco.select<{ total: number; agendadas: number }[]>(
       `SELECT COUNT(*) AS total,
               SUM(CASE WHEN status = 'AGENDADA' THEN 1 ELSE 0 END) AS agendadas
-       FROM partidas`,
+       FROM partidas WHERE mandante_id <> visitante_id`,
     );
-    expect(totais[0]).toEqual({ total: 760, agendadas: 0 });
+    expect(totais[0]).toEqual({ total: 829, agendadas: 0 });
+
+    // Premiação por fase vencida da copa (9.30) rodou no ano.
+    const premiacaoFase = await banco.select<{ total: number }[]>(
+      `SELECT COUNT(*) AS total FROM financas
+       WHERE categoria = 'PREMIACAO' AND descricao LIKE 'Premiação por fase vencida da Coppa Italia%'`,
+    );
+    expect(premiacaoFase[0]?.total).toBeGreaterThan(0);
 
     const virada = await virarTemporada(
       repositorios,
@@ -101,16 +112,17 @@ describe("piloto Itália ponta a ponta (9.34/9.35)", () => {
     // Escada real do piloto: 3 descem da Serie A, 3 sobem da Serie B.
     expect(virada.movimentacoes).toHaveLength(6);
 
+    // Títulos: campeão de cada liga (na virada) + campeão da copa (na final).
     const titulos = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM titulos",
     );
-    expect(titulos[0]?.total).toBe(2);
+    expect(titulos[0]?.total).toBe(3);
 
     const de2028 = await abrirTemporadas(repositorios, "2028-01-01", 42);
     expect(de2028.map((t) => t.competicao.nome).sort()).toEqual(["Serie A", "Serie B"]);
     const totalParticipacoes = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM participacoes",
     );
-    expect(totalParticipacoes[0]?.total).toBe(80);
-  });
+    expect(totalParticipacoes[0]?.total).toBe(160);
+  }, 120000);
 });

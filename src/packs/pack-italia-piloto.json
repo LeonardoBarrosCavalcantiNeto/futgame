@@ -86,6 +86,29 @@
           "pontosDerrota": 0
         }
       ]
+    },
+    {
+      "nome": "Coppa Italia",
+      "tipo": "COPA",
+      "nivel": null,
+      "id": "italia-copa",
+      "formatoId": "copa-nacional",
+      "paisId": "italia",
+      "confederacaoId": "uefa",
+      "etapas": [
+        {
+          "id": "mata-mata",
+          "nome": "Mata-mata",
+          "tipo": "mata-mata",
+          "sequencia": 1,
+          "partidasPorConfronto": 1,
+          "mandoInvertido": false,
+          "quantidadeParticipantes": 40,
+          "pontosVitoria": 3,
+          "pontosEmpate": 1,
+          "pontosDerrota": 0
+        }
+      ]
     }
   ],
   "clubes": [

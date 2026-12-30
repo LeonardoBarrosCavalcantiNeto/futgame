@@ -48,6 +48,8 @@ interface ConfigPiloto {
   descem?: number;
   /** Divisões abaixo da principal, na ordem (a escada fecha entre vizinhas). */
   divisoesExtras?: DivisaoExtra[];
+  /** Copa nacional do país declarada no pack (9.5): 1ª divisão entra só na chave. */
+  copaNacional?: string;
 }
 
 const PILOTOS: Record<string, ConfigPiloto> = {
@@ -144,6 +146,7 @@ const PILOTOS: Record<string, ConfigPiloto> = {
         reputacaoBase: 52,
       },
     ],
+    copaNacional: "Coppa Italia",
   },
 };
 
@@ -261,6 +264,7 @@ const pack = gerarPackDePais(
       descem: divisao.descem,
     })),
     clubesPorDivisao: dadosClubesPorDivisao,
+    ...(config.copaNacional ? { copaNacional: { nome: config.copaNacional } } : {}),
   },
   seed,
 );
