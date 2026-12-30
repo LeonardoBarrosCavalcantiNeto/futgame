@@ -154,7 +154,7 @@ export function MercadoTela({
           <h1 style={{ margin: 0, fontSize: 26 }}>Mercado de Transferências</h1>
           <p style={{ margin: "4px 0 0", color: TEMA.textoSecundario }}>
             Encontre novos jogadores para o seu elenco. Orçamento: {formatarMoeda(orcamento)} ·{" "}
-            {janelaAberta ? "Janela aberta" : "Janela fechada"}
+            {janelaAberta ? "Janela aberta" : "Janela fechada"} · valores oscilam por semestre
           </p>
         </div>
 

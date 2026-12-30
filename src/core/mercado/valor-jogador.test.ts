@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Jogador } from "../modelos/jogador";
-import { idadeNaData, salarioSugerido, valorDeMercado } from "./valor-jogador";
+import {
+  AMPLITUDE_VOLATILIDADE,
+  fatorVolatilidadeDoValor,
+  idadeNaData,
+  salarioSugerido,
+  valorDeMercado,
+} from "./valor-jogador";
 
 function jogadorLinha(parcial: Partial<Jogador>): Jogador {
   return {
@@ -50,6 +56,26 @@ describe("valorDeMercado", () => {
     expect(salarioSugerido(1_000_000)).toBe(5000);
     expect(salarioSugerido(1_000_000)).toBeGreaterThan(salarioSugerido(100_000));
     expect(salarioSugerido(0)).toBe(0);
+  });
+
+  it("volatilidade: mesmo semestre = mesmo fator; oscila entre semestres dentro da amplitude (9.25)", () => {
+    // Determinístico e estável dentro do semestre (jan e mar da mesma janela veem o mesmo valor).
+    expect(fatorVolatilidadeDoValor(7, "2027-01-15")).toBe(
+      fatorVolatilidadeDoValor(7, "2027-03-31"),
+    );
+    expect(valorDeMercado(jogadorLinha({ id: 7 }), 60, "2027-01-15")).toBe(
+      valorDeMercado(jogadorLinha({ id: 7 }), 60, "2027-03-31"),
+    );
+
+    // Sempre dentro de [1-amplitude, 1+amplitude) e muda de semestre para alguém.
+    let mudou = false;
+    for (let id = 1; id <= 50; id++) {
+      const fator = fatorVolatilidadeDoValor(id, "2027-08-01");
+      expect(fator).toBeGreaterThanOrEqual(1 - AMPLITUDE_VOLATILIDADE);
+      expect(fator).toBeLessThan(1 + AMPLITUDE_VOLATILIDADE);
+      if (fator !== fatorVolatilidadeDoValor(id, "2027-02-01")) mudou = true;
+    }
+    expect(mudou).toBe(true);
   });
 
   it("idadeNaData conta anos completos", () => {

@@ -1,3 +1,4 @@
+import { Aleatorio } from "../aleatorio";
 import type { Jogador } from "../modelos/jogador";
 import { calcularOvr } from "../ovr/calcular-ovr";
 
@@ -7,6 +8,28 @@ export const BASE_POR_OVR_QUADRADO = 120;
 const FATOR_REPUTACAO = 0.01;
 /** Jogador mais velho vale menos; pico aos 27 anos. */
 const IDADE_DE_PICO = 27;
+/** Amplitude da oscilação semestral do valor (9.25): o fator fica em [0,9; 1,1]. */
+export const AMPLITUDE_VOLATILIDADE = 0.1;
+
+/** djb2 da chave texto → seed do mulberry32 (mesma família do seed de propostas). */
+function seedDe(chave: string): number {
+  let hash = 5381;
+  for (const caractere of chave) hash = ((hash << 5) + hash + caractere.codePointAt(0)!) >>> 0;
+  return hash;
+}
+
+/**
+ * Fator volátil do valor de mercado (9.25, item 3.2 do Marco 4): oscilação
+ * determinística por jogador+semestre — mesma janela/semestre, mesmo fator
+ * em qualquer tela ou serviço; vira no semestre seguinte (as janelas de
+ * mercado jan–mar e jul–ago caem cada uma num semestre). Sem Math.random.
+ */
+export function fatorVolatilidadeDoValor(jogadorId: number, dataReferencia: string): number {
+  const ano = dataReferencia.slice(0, 4);
+  const semestre = Number(dataReferencia.slice(5, 7)) <= 6 ? 1 : 2;
+  const aleatorio = new Aleatorio(seedDe(`${jogadorId}:${ano}:${semestre}`));
+  return 1 - AMPLITUDE_VOLATILIDADE + aleatorio.proximo() * (2 * AMPLITUDE_VOLATILIDADE);
+}
 
 /** Idade em anos completos na data de referência. */
 export function idadeNaData(dataNascimento: string, dataReferencia: string): number {
@@ -18,7 +41,8 @@ export function idadeNaData(dataNascimento: string, dataReferencia: string): num
 /**
  * Valor de mercado (em unidades monetárias do jogo) de um jogador:
  * cresce com o quadrado do OVR, com o potencial acima do OVR, cai com a idade
- * depois do pico e sobe com a reputação do clube vendedor.
+ * depois do pico, sobe com a reputação do clube vendedor e oscila ±10% por
+ * semestre, de forma determinística por jogador (9.25).
  */
 export function valorDeMercado(
   jogador: Jogador,
@@ -38,7 +62,8 @@ export function valorDeMercado(
     BASE_POR_OVR_QUADRADO *
     (1 + potencialExtra * 0.02) *
     fatorIdade *
-    Math.max(0.5, fatorReputacao);
+    Math.max(0.5, fatorReputacao) *
+    fatorVolatilidadeDoValor(jogador.id, dataReferencia);
   return Math.max(0, Math.round(bruto / 1000) * 1000);
 }
 
