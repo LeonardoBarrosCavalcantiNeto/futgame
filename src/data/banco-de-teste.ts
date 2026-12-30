@@ -20,6 +20,7 @@ import propostasCpu from "../../src-tauri/migrations/018_propostas_cpu.sql?raw";
 import instrucoesJogador from "../../src-tauri/migrations/019_instrucoes_jogador.sql?raw";
 import base from "../../src-tauri/migrations/020_base.sql?raw";
 import patrocinios from "../../src-tauri/migrations/021_patrocinios.sql?raw";
+import estadioCategoria from "../../src-tauri/migrations/022_estadio_categoria.sql?raw";
 import type { Banco } from "./banco";
 
 /** Mesmas migrações do app (src-tauri/migrations), na mesma ordem. */
@@ -45,6 +46,7 @@ export const MIGRACOES = [
   instrucoesJogador,
   base,
   patrocinios,
+  estadioCategoria,
 ];
 
 /** O plugin do Tauri usa $1, $2...; o SQLite aceita os mesmos números como ?1, ?2. */

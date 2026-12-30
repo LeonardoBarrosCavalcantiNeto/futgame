@@ -10,6 +10,7 @@ export const ROTULOS_CATEGORIA: Record<CategoriaFinanca, string> = {
   SALARIO: "Salários",
   TRANSFERENCIA: "Transferências",
   OPERACIONAL: "Operacional",
+  ESTADIO: "Estádio",
 };
 
 export interface ResumoPorCategoria {

@@ -32,6 +32,8 @@ import {
   type ContratoPatrocinio,
 } from "./data/repositorios/patrocinio-repositorio";
 import { dispensarDaBase, listarBaseDoClube, promoverDaBase } from "./data/servico-base";
+import { expandirEstadio } from "./data/servico-estadio";
+import { criarEstadioRepositorio } from "./data/repositorios/estadio-repositorio";
 import type { InstrucaoIndividual } from "./engine/instrucoes";
 import {
   anoDaData,
@@ -119,6 +121,10 @@ function App() {
   const [historico, setHistorico] = useState<EntradaDeHistoricoContrato[]>([]);
   const [lancamentosFinancas, setLancamentosFinancas] = useState<LancamentoFinanca[]>([]);
   const [patrocinio, setPatrocinio] = useState<ContratoPatrocinio | null>(null);
+  const [estadioDoClube, setEstadioDoClube] = useState<{
+    nome: string;
+    capacidade: number | null;
+  } | null>(null);
   const [resumoClassificacao, setResumoClassificacao] = useState<LinhaResumoClassificacao[]>([]);
   const [artilhariaCarreira, setArtilhariaCarreira] = useState<ArtilheiroDaCarreira[]>([]);
   const [titulosCarreira, setTitulosCarreira] = useState<TitulosDoClube[]>([]);
@@ -587,6 +593,11 @@ function App() {
       setPatrocinio(
         await criarPatrocinioRepositorio(async () => banco).buscarDoClube(carreira.clubeId, banco),
       );
+      const estadioIdDoClube = clubes.find((c) => c.id === carreira.clubeId)?.estadioId ?? null;
+      const estadio = estadioIdDoClube
+        ? await criarEstadioRepositorio(async () => banco).buscarPorId(estadioIdDoClube, banco)
+        : null;
+      setEstadioDoClube(estadio ? { nome: estadio.nome, capacidade: estadio.capacidade } : null);
       setTela("financas");
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
@@ -773,6 +784,22 @@ function App() {
       );
       setEscalacao(sugestao.escalacao);
       setCriteriosSugestao(sugestao.criterios);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  /** Amplia o estádio do clube (9.20): custo do caixa, capacidade sobe. */
+  async function ampliarEstadioDoClube(lugaresNovos: number) {
+    if (!carreira) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      const banco = await getDb();
+      await expandirEstadio(banco, carreira.clubeId, lugaresNovos, carreira.save.dataJogo);
+      await abrirFinancas();
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {
@@ -1187,6 +1214,11 @@ function App() {
           <FinancasTela
             lancamentos={lancamentosFinancas}
             patrocinio={patrocinio}
+            estadioNome={estadioDoClube?.nome ?? null}
+            estadioCapacidade={estadioDoClube?.capacidade ?? null}
+            onAmpliarEstadio={(lugaresNovos) => {
+              void ampliarEstadioDoClube(lugaresNovos);
+            }}
             nomeClube={nomeClube}
             nomeTreinador={carreira.save.nomeTreinador}
             dataJogo={carreira.save.dataJogo}

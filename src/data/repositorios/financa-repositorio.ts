@@ -2,7 +2,13 @@ import type { Banco } from "../banco";
 import { getDb } from "../db";
 
 export type CategoriaFinanca =
-  "BILHETERIA" | "PATROCINIO" | "PREMIACAO" | "SALARIO" | "TRANSFERENCIA" | "OPERACIONAL";
+  | "BILHETERIA"
+  | "PATROCINIO"
+  | "PREMIACAO"
+  | "SALARIO"
+  | "TRANSFERENCIA"
+  | "OPERACIONAL"
+  | "ESTADIO";
 
 export interface LancamentoFinanca {
   id: number;
