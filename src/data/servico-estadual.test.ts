@@ -36,19 +36,20 @@ function elenco(nomeClube: string) {
   return [goleiro(1), goleiro(2), ...Array.from({ length: 16 }, (_, i) => linha(i + 1))];
 }
 
-function clube(nome: string, competicao: string) {
+function clube(nome: string, competicao: string | null, estadual?: string) {
   return {
     nome,
     sigla: nome.slice(0, 3).toUpperCase(),
     corPrimaria: "#ff0000",
     corSecundaria: "#ffffff",
     reputacao: 60,
-    competicao,
+    ...(competicao ? { competicao } : {}),
+    ...(estadual ? { estadual } : {}),
     jogadores: elenco(nome),
   };
 }
 
-/** Liga única (Série D, 4 clubes) + estadual (6 clubes sem divisão, 1 vaga para a Série D). */
+/** Liga única (Série D, 4 clubes) + estadual (6 clubes sem divisão inscritos, 1 vaga para a Série D). */
 function packEstadual(): Pack {
   return {
     formato: 1,
@@ -62,12 +63,12 @@ function packEstadual(): Pack {
       clube("Beta FC", "Série D"),
       clube("Gama FC", "Série D"),
       clube("Delta FC", "Série D"),
-      clube("Épsilon FC", "Estadual Teste"),
-      clube("Zeta FC", "Estadual Teste"),
-      clube("Eta FC", "Estadual Teste"),
-      clube("Teta FC", "Estadual Teste"),
-      clube("Iota FC", "Estadual Teste"),
-      clube("Capa FC", "Estadual Teste"),
+      clube("Épsilon FC", null, "Estadual Teste"),
+      clube("Zeta FC", null, "Estadual Teste"),
+      clube("Eta FC", null, "Estadual Teste"),
+      clube("Teta FC", null, "Estadual Teste"),
+      clube("Iota FC", null, "Estadual Teste"),
+      clube("Capa FC", null, "Estadual Teste"),
     ],
   } as unknown as Pack;
 }
@@ -107,6 +108,8 @@ describe("estadual — infra no motor (9.27)", () => {
       repositorios.partidas,
       estadual.competicao.id,
       estadual.temporada.id,
+      undefined,
+      repositorios.participacoes,
     );
     const esperado = tabela[0]!.clubeId;
 

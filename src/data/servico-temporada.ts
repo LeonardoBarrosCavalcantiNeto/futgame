@@ -809,7 +809,8 @@ export async function iniciarTemporada(
   for (const competicao of ligas) {
     // Virada (8.2B-2) passa os clubes por competição já movimentados — as
     // participações novas nascem deles, sem UPDATE no atalho; sem override
-    // (criação de carreira), vale o elenco importado do pack.
+    // (criação de carreira), vale o elenco importado do pack. Para o
+    // estadual (9.40), o atalho resolve pela inscrição `clubes.estadual`.
     const clubes =
       opcoes?.clubesPorCompeticao?.get(competicao.id) ??
       (await competicoes.listarIdsDosClubes(competicao.id));

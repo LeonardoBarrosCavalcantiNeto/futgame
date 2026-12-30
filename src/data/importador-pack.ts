@@ -126,8 +126,8 @@ export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<Resumo
     }
 
     const rc = await db.execute(
-      `INSERT INTO clubes (nome, sigla, cor_primaria, cor_secundaria, reputacao, competicao_id, orcamento_transferencias, codigo, pais_id, cidade, estadio_id, grupo_fixo)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+      `INSERT INTO clubes (nome, sigla, cor_primaria, cor_secundaria, reputacao, competicao_id, orcamento_transferencias, codigo, pais_id, cidade, estadio_id, grupo_fixo, estadual)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
       [
         clube.nome,
         clube.sigla,
@@ -141,6 +141,7 @@ export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<Resumo
         clube.cidade ?? null,
         estadioId,
         clube.grupo ?? null,
+        clube.estadual ?? null,
       ],
     );
     const clubeId = rc.lastInsertId as number;

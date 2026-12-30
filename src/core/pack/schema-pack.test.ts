@@ -66,6 +66,27 @@ describe("packSchema", () => {
     expect(packSchema.safeParse(comEstadual("Estadual Alfa")).success).toBe(false);
   });
 
+  it("estadual: inscrição do clube precisa citar uma competição ESTADUAL do pack (9.40)", () => {
+    const base = criarPack();
+    const comEstadual = (estadual?: string) => ({
+      ...base,
+      competicoes: [
+        { nome: "Liga Alfa", tipo: "LIGA", nivel: 1 },
+        { nome: "Estadual Alfa", tipo: "ESTADUAL", sobem: 1, classificaPara: "Liga Alfa" },
+      ],
+      clubes: [
+        {
+          ...base.clubes[0],
+          ...(estadual ? { estadual } : {}),
+        },
+      ],
+    });
+    expect(packSchema.safeParse(comEstadual("Estadual Alfa")).success).toBe(true);
+    // Citação de liga (não-estadual) ou de competição inexistente recusa.
+    expect(packSchema.safeParse(comEstadual("Liga Alfa")).success).toBe(false);
+    expect(packSchema.safeParse(comEstadual("Estadual Fantasma")).success).toBe(false);
+  });
+
   it("aceita um pack válido", () => {
     expect(packSchema.safeParse(criarPack()).success).toBe(true);
   });

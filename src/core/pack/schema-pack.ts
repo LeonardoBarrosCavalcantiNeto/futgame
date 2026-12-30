@@ -144,9 +144,13 @@ const clubeSchema = z.strictObject({
   paisId: z.string().min(1).optional(),
   cidade: z.string().min(1).optional(),
   estadio: estadioSchema.optional(),
-  // Grupo fixo na etapa regular da sua competição (9.6): opcional — sem
+  // Grupo fixo na etapa regular da sua competição (9.6): opcional - sem
   // declaração, a abertura sorteia. Tudo-ou-nada por competição (validado abaixo).
   grupo: z.string().min(1).optional(),
+  // Inscrição no estadual (9.40): nome de uma competição ESTADUAL do pack.
+  // O atalho `competicao` é a DIVISÃO do clube (vínculo único); o estadual é
+  // um campeonato paralelo e precisa do próprio vínculo, declarado aqui.
+  estadual: z.string().min(1).optional(),
   jogadores: z
     .array(jogadorSchema)
     .min(LIMITE_MINIMO_ELENCO, `o elenco precisa de pelo menos ${LIMITE_MINIMO_ELENCO} jogadores`)
@@ -226,6 +230,18 @@ export const packSchema = z
           message: `país "${clube.paisId}" não existe na lista de países do pack`,
           path: ["clubes", i, "paisId"],
         });
+      }
+      if (clube.estadual !== undefined) {
+        const estadual = pack.competicoes.find(
+          (c) => c.nome === clube.estadual && c.tipo === "ESTADUAL",
+        );
+        if (!estadual) {
+          ctx.addIssue({
+            code: "custom",
+            message: `estadual "${clube.estadual}" não existe entre as competições ESTADUAL do pack`,
+            path: ["clubes", i, "estadual"],
+          });
+        }
       }
       if (clube.estadio !== undefined && clube.paisId === undefined) {
         ctx.addIssue({

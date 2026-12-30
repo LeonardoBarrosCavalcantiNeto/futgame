@@ -61,10 +61,18 @@ export function criarCompeticaoRepositorio(obterBanco: () => Promise<Banco>) {
     return resultado.lastInsertId as number;
   }
 
+  /**
+   * Clubes da competição pelo atalho `competicao_id` — e, para ESTADUAL (9.40),
+   * pela inscrição `clubes.estadual` (o atalho é a divisão, vínculo único do
+   * formato 1; o estadual é campeonato paralelo com vínculo próprio).
+   */
   async function listarIdsDosClubes(competicaoId: number): Promise<number[]> {
     const banco = await obterBanco();
     const linhas = await banco.select<{ id: number }[]>(
-      "SELECT id FROM clubes WHERE competicao_id = $1 ORDER BY id",
+      `SELECT cl.id FROM clubes cl
+       JOIN competicoes c ON c.id = $1
+        AND (cl.competicao_id = c.id OR (c.tipo = 'ESTADUAL' AND cl.estadual = c.nome))
+       ORDER BY cl.id`,
       [competicaoId],
     );
     return linhas.map((linha) => linha.id);

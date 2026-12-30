@@ -448,6 +448,46 @@ describe("importarPackNoBanco com o pack de desenvolvimento", () => {
     );
     expect(linhas.map((l) => l.grupo_fixo)).toEqual(["a", "a", "b", "b"]);
   });
+
+  it("persiste a inscrição no estadual e o atalho resolve os inscritos (9.40)", async () => {
+    const banco = await criarBancoDeTeste();
+    const pack = {
+      formato: 1,
+      nome: "Pack com Estadual",
+      competicoes: [
+        { nome: "Liga", tipo: "LIGA", nivel: 1 },
+        { nome: "Estadual X", tipo: "ESTADUAL", sobem: 1 },
+      ],
+      clubes: [
+        ...packComGruposFixos()
+          .clubes.slice(0, 2)
+          .map((c) => ({
+            ...c,
+            competicao: "Liga",
+            grupo: undefined,
+          })),
+        ...packComGruposFixos()
+          .clubes.slice(2)
+          .map((c) => ({
+            ...c,
+            competicao: undefined,
+            grupo: undefined,
+            estadual: "Estadual X",
+          })),
+      ],
+    } as unknown as Pack;
+    await importarPackNoBanco(banco, pack);
+
+    const coluna = await banco.select<{ estadual: string | null }[]>(
+      "SELECT estadual FROM clubes ORDER BY id",
+    );
+    expect(coluna.map((l) => l.estadual)).toEqual([null, null, "Estadual X", "Estadual X"]);
+
+    const repositorios = criarRepositoriosDaTemporada(async () => banco);
+    const estadual = (await repositorios.competicoes.listar()).find((c) => c.tipo === "ESTADUAL")!;
+    const inscritos = await repositorios.competicoes.listarIdsDosClubes(estadual.id);
+    expect(inscritos).toHaveLength(2);
+  });
 });
 
 /** Pack enxuto de uma competição de grupos com 4 clubes declarados (a/a/b/b). */
