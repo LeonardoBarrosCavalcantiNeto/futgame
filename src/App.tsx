@@ -65,6 +65,7 @@ import packAustria from "./packs/pack-austria-piloto.json";
 import packEspanha from "./packs/pack-espanha-piloto.json";
 import packAlemanha from "./packs/pack-alemanha-piloto.json";
 import packFranca from "./packs/pack-franca-piloto.json";
+import packItalia from "./packs/pack-italia-piloto.json";
 import { analisarPack, type ResultadoAnaliseDePack } from "./data/analisar-pack";
 import { type LigaParaMostrar, type ResumoCompeticao } from "./ui/competicoes/agrupar-resultados";
 import { CompeticoesTela } from "./ui/competicoes/CompeticoesTela";
@@ -112,6 +113,7 @@ const validacaoAustria = validarPack(JSON.stringify(packAustria));
 const validacaoEspanha = validarPack(JSON.stringify(packEspanha));
 const validacaoAlemanha = validarPack(JSON.stringify(packAlemanha));
 const validacaoFranca = validarPack(JSON.stringify(packFranca));
+const validacaoItalia = validarPack(JSON.stringify(packItalia));
 
 type OrigemPack =
   | "brasil"
@@ -121,6 +123,7 @@ type OrigemPack =
   | "espanha"
   | "alemanha"
   | "franca"
+  | "italia"
   | "arquivo";
 
 function App() {
@@ -257,7 +260,9 @@ function App() {
               ? validacaoAlemanha.pack
               : origemPack === "franca" && validacaoFranca.ok
                 ? validacaoFranca.pack
-                : pack;
+                : origemPack === "italia" && validacaoItalia.ok
+                  ? validacaoItalia.pack
+                  : pack;
   const packNovoJogo =
     origemPack === "arquivo" ? (analiseArquivo?.ok ? analiseArquivo.pack : null) : packEmbutido;
 
@@ -1544,6 +1549,7 @@ function App() {
                 <option value="espanha">Espanha (piloto OpenFootball, embutido)</option>
                 <option value="alemanha">Alemanha (piloto OpenFootball, embutido)</option>
                 <option value="franca">França (piloto OpenFootball, embutido)</option>
+                <option value="italia">Itália (piloto OpenFootball, embutido)</option>
                 <option value="arquivo">Arquivo do disco (.json)…</option>
               </select>
             </label>

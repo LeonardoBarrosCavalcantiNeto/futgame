@@ -2,7 +2,7 @@
 
 Gerada por `scripts/gerar-matriz-cobertura.ts` em 2026-12-30 a partir de `src/packs/` e do catálogo em `data/competitions/countries.csv`. Não editar à mão: regenerar (a fonte de verdade é o pack).
 
-Países no catálogo: 211 · Países com pack: 6 · Sem pack: 205
+Países no catálogo: 211 · Países com pack: 7 · Sem pack: 204
 
 | País | Confederação | Ligas | Copas | Clubes | Estádios | Jogadores (reais/gerados) | Pack/fonte | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -82,7 +82,7 @@ Países no catálogo: 211 · Países com pack: 6 · Sem pack: 205
 | Irlanda | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Islândia | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Israel | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
-| Itália | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
+| Itália | uefa | Serie A | — | 20 | 0 | 400 (0/400) | pack:italia:piloto-openfootball | validated |
 | Kosovo | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Letônia | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Liechtenstein | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
