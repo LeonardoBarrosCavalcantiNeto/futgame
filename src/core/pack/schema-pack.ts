@@ -101,9 +101,11 @@ const competicaoSchema = z.strictObject({
   // na abertura; opcional — packs legados seguem no caminho fixo do código.
   sobem: z.number().int().min(0).optional(),
   descem: z.number().int().min(0).optional(),
-  // Estadual (9.27): nome da divisão de destino das vagas — a quantidade é o
-  // `sobem` acima. O estadual é um campeonato (não uma divisão): clubes de
-  // qualquer divisão podem jogar; a vaga vale só para quem está sem divisão.
+  // Estadual (9.27/9.28): nome da divisão de destino das vagas — a quantidade
+  // é o `sobem` acima, pelo critério do RNF da federação (SP 4; 2º–9º 3;
+  // demais 2 — `vagasDoEstadualPorFederacao` em core/competicoes/estadual).
+  // O estadual é um campeonato (não uma divisão): clubes de qualquer divisão
+  // podem jogar; a vaga vale só para os melhores colocados sem divisão.
   classificaPara: z.string().min(1).optional(),
   etapas: z.array(etapaSchema).optional(),
 });
