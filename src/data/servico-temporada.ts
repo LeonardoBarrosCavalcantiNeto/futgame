@@ -61,6 +61,24 @@ export function turnosDoFormato(formatoId: string | null | undefined): number {
 }
 
 /** Quantidade de rodadas de pontos corridos para `n` clubes num formato (par ou ímpar). */
+/**
+ * Calendário por tipo (9.41): ligas de abril aos domingos (padrão histórico);
+ * estaduais de fevereiro às quartas-feiras — os campeonatos estaduais reais
+ * correm no início do ano, e as quartas não colidem com os domingos da liga
+ * (o treinador nunca joga duas partidas no mesmo dia).
+ */
+export function criarCalendarioDaCompeticao(
+  competicao: Competicao,
+  ano: number,
+  quantidadeDeRodadas: number,
+): CalendarioTemporada {
+  return criarCalendarioDaTemporada(
+    ano,
+    quantidadeDeRodadas,
+    competicao.tipo === "ESTADUAL" ? { mesDaPrimeiraRodada: 2, diaDaSemana: 3 } : undefined,
+  );
+}
+
 export function quantidadeDeRodadasDoFormato(
   n: number,
   formatoId: string | null | undefined,
@@ -832,7 +850,7 @@ export async function iniciarTemporada(
     const plano = planoDeRodadas(competicao, clubes, seed, gruposFixos);
     // Com playoffs o calendário é maior que as rodadas regulares já agendadas:
     // as eliminatórias são geradas progressivamente (servico-playoffs-liga).
-    const calendario = criarCalendarioDaTemporada(ano, plano.rodadasTotais);
+    const calendario = criarCalendarioDaCompeticao(competicao, ano, plano.rodadasTotais);
 
     const temporada = await temporadas.criar(competicao.id, ano);
     await materializarEtapas(

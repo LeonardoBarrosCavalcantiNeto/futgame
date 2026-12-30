@@ -24,9 +24,17 @@ export interface CalendarioTemporada {
   janelas: readonly JanelaTransferencias[];
 }
 
-const DOMINGO = 0;
+export const DOMINGO = 0;
 const MES_DA_PRIMEIRA_RODADA = 4;
 const DIAS_ENTRE_RODADAS = 7;
+
+/** Padrões por tipo (9.41): liga de abril aos domingos; estadual de fevereiro às quartas. */
+export interface OpcoesDoCalendario {
+  /** Mês (1–12) da primeira rodada. */
+  mesDaPrimeiraRodada?: number;
+  /** Dia da semana (0 = domingo, 3 = quarta). */
+  diaDaSemana?: number;
+}
 
 const ORDEM_DO_TIPO: Record<TipoEventoCalendario, number> = {
   JANELA_ABRE: 0,
@@ -43,12 +51,17 @@ const ORDEM_DO_TIPO: Record<TipoEventoCalendario, number> = {
 export function criarCalendarioDaTemporada(
   ano: number,
   quantidadeDeRodadas: number,
+  opcoes?: OpcoesDoCalendario,
 ): CalendarioTemporada {
   if (!Number.isInteger(quantidadeDeRodadas) || quantidadeDeRodadas < 1) {
     throw new Error("A temporada precisa de pelo menos uma rodada.");
   }
 
-  const primeira = primeiroDiaDaSemanaDoMes(ano, MES_DA_PRIMEIRA_RODADA, DOMINGO);
+  const primeira = primeiroDiaDaSemanaDoMes(
+    ano,
+    opcoes?.mesDaPrimeiraRodada ?? MES_DA_PRIMEIRA_RODADA,
+    opcoes?.diaDaSemana ?? DOMINGO,
+  );
   const datasDasRodadas = Array.from({ length: quantidadeDeRodadas }, (_, indice) =>
     adicionarDias(primeira, indice * DIAS_ENTRE_RODADAS),
   );

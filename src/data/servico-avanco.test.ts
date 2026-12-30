@@ -61,43 +61,66 @@ describe("carregarTemporadas", () => {
 });
 
 describe("avancar", () => {
-  it("de 1/jan vai para o fechamento da janela, sem jogar nada", async () => {
+  it("de 1/jan vai para a primeira quarta de fevereiro: rodada 1 dos estaduais (9.41)", async () => {
     const { repositorios, escalacaoDoClube, temporadas, clubeId } = await preparar();
     const avanco = await avancar(repositorios, escalacaoDoClube, temporadas, clubeId, DATA_INICIAL);
 
-    expect(avanco.data).toBe("2027-03-31");
-    expect(avanco.evento.tipo).toBe("JANELA_FECHA");
-    expect(avanco.rodadas).toEqual([]);
-    expect(avanco.partidaDoTreinador).toBeNull();
-  });
-
-  it("na rodada 1, joga as ligas e os estaduais menos a partida do clube do jogador", async () => {
-    const { repositorios, escalacaoDoClube, temporadas, clubeId } = await preparar();
-    const janela = await avancar(repositorios, escalacaoDoClube, temporadas, clubeId, DATA_INICIAL);
-    const avanco = await avancar(repositorios, escalacaoDoClube, temporadas, clubeId, janela.data);
-
-    expect(avanco.data).toBe("2027-04-04");
-    expect(avanco.evento).toMatchObject({ tipo: "RODADA", rodada: 1 });
-    // Ligas (20 clubes: 9 resumos sem a partida do treinador) + estaduais
-    // (10 clubes: 5 resumos cada, o clube do treinador está num deles).
+    expect(avanco.data).toBe("2027-02-03");
+    expect(avanco.evento.tipo).toBe("RODADA");
+    // Só os estaduais jogam (as ligas começam em abril); o clube do
+    // treinador está no Estadual Leste (4 resumos sem a partida dele).
     expect(avanco.rodadas.map((r) => [r.competicao.nome, r.resumos.length])).toEqual([
-      ["Série A", 9],
-      ["Série B", 10],
+      ["Série A", 0],
+      ["Série B", 0],
       ["Estadual Leste", 4],
       ["Estadual Oeste", 5],
       ["Estadual Norte", 5],
       ["Estadual Sul", 5],
     ]);
-    expect(avanco.partidaDoTreinador).toMatchObject({ rodada: 1, status: "AGENDADA" });
+    expect(avanco.partidaDoTreinador).toMatchObject({ status: "AGENDADA" });
     const partida = avanco.partidaDoTreinador;
     expect(partida?.mandanteId === clubeId || partida?.visitanteId === clubeId).toBe(true);
+  });
+
+  it("na rodada 1 das ligas (domingo), os estaduais não jogam e vice-versa", async () => {
+    const { repositorios, escalacaoDoClube, temporadas, clubeId, jogarPartidaDoTreinador } =
+      await preparar();
+    let data = DATA_INICIAL;
+    // Avança até a rodada 1 das ligas (primeiro domingo de abril), jogando
+    // as pendências do treinador (estaduais) no caminho.
+    for (;;) {
+      for (;;) {
+        const pendente = await partidaPendenteEmQualquerCompeticao(repositorios, clubeId, data);
+        if (!pendente) break;
+        await jogarPartidaDoTreinador(pendente);
+      }
+      const avanco = await avancar(repositorios, escalacaoDoClube, temporadas, clubeId, data);
+      data = avanco.data;
+      if (avanco.data === "2027-04-04") {
+        expect(avanco.rodadas.map((r) => [r.competicao.nome, r.resumos.length])).toEqual([
+          ["Série A", 9],
+          ["Série B", 10],
+          ["Estadual Leste", 0],
+          ["Estadual Oeste", 0],
+          ["Estadual Norte", 0],
+          ["Estadual Sul", 0],
+        ]);
+        expect(avanco.partidaDoTreinador).toMatchObject({ status: "AGENDADA" });
+        break;
+      }
+    }
   });
 
   it("não avança enquanto a partida do clube não for jogada, e segue depois dela", async () => {
     const { repositorios, escalacaoDoClube, temporadas, clubeId, jogarPartidaDoTreinador } =
       await preparar();
-    const janela = await avancar(repositorios, escalacaoDoClube, temporadas, clubeId, DATA_INICIAL);
-    const rodada1 = await avancar(repositorios, escalacaoDoClube, temporadas, clubeId, janela.data);
+    const rodada1 = await avancar(
+      repositorios,
+      escalacaoDoClube,
+      temporadas,
+      clubeId,
+      DATA_INICIAL,
+    );
     if (!rodada1.partidaDoTreinador) throw new Error("Sem partida do treinador.");
 
     expect(
@@ -108,7 +131,7 @@ describe("avancar", () => {
     ).rejects.toThrow();
 
     await jogarPartidaDoTreinador(rodada1.partidaDoTreinador);
-    // O treinador também joga estadual na mesma data (9.40b): limpa as demais.
+    // Limpa as demais pendências da data (o treinador disputa liga E estadual).
     for (;;) {
       const pendente = await partidaPendenteEmQualquerCompeticao(
         repositorios,
@@ -125,8 +148,9 @@ describe("avancar", () => {
       clubeId,
       rodada1.data,
     );
-    expect(rodada2.data).toBe("2027-04-11");
-    expect(rodada2.evento).toMatchObject({ tipo: "RODADA", rodada: 2 });
+    // Próximo evento: rodada 2 dos estaduais, na quarta seguinte (9.41).
+    expect(rodada2.data).toBe("2027-02-10");
+    expect(rodada2.evento.tipo).toBe("RODADA");
   });
 
   it("partida de copa vencida bloqueia o avanço mesmo sem rodada de liga vencida", async () => {
@@ -174,17 +198,18 @@ describe("avancar", () => {
       await preparar();
 
     /** Joga TODAS as pendências do treinador até a data (liga + estadual). */
+    let rodadasJogadas = 0;
     const jogarPendencias = async (data: string) => {
       for (;;) {
         const pendente = await partidaPendenteEmQualquerCompeticao(repositorios, clubeId, data);
         if (!pendente) return;
         await jogarPartidaDoTreinador(pendente);
+        rodadasJogadas += 1;
       }
     };
 
     let data = DATA_INICIAL;
     let passos = 0;
-    let rodadasJogadas = 0;
     for (;;) {
       await jogarPendencias(data);
       let avanco;
@@ -195,13 +220,15 @@ describe("avancar", () => {
       }
       passos += 1;
       data = avanco.data;
-      if (avanco.evento.tipo === "RODADA") rodadasJogadas += 1;
       await jogarPendencias(data);
     }
 
-    expect(passos).toBe(42);
+    // 18 rodadas de estadual (quartas, fev–jun) + 38 de liga (domingos) +
+    // janela abre (1/jul) + janela fecha (31/ago) + FIM (31/dez); a janela
+    // de março coincide com rodada de estadual (9.41: um passo só).
+    expect(passos).toBe(59);
     // O clube do treinador disputa liga (38) E estadual (18).
-    expect(rodadasJogadas).toBe(38);
+    expect(rodadasJogadas).toBe(56);
     expect(data).toBe("2027-12-31");
 
     for (const { competicao, temporada } of temporadas) {
@@ -253,12 +280,12 @@ describe("avancar", () => {
     expect(passos).toBeGreaterThan(0);
     expect(data).toBe("2027-12-31");
 
-    // Baseline medida com as 4 estaduais (9.40b): por passo, cada clube é lido
-    // uma vez (cache), teto 1.800. O teto trava regressão (ex.: voltar a ler
-    // por partida nas pernas da copa estouraria aqui via
-    // servico-copa-generica.test, e reler por partida da liga dobraria isto).
+    // Baseline medida com as 4 estaduais às quartas (9.41): mais passos no ano
+    // (59), cache por passo mantém cada clube a uma leitura — teto 2.200.
+    // O teto trava regressão (ex.: voltar a ler por partida nas pernas da
+    // copa estouraria aqui, e reler por partida da liga dobraria isto).
     console.log("Leituras de elenco no avanço do ano (2 ligas):", leituras);
-    expect(leituras).toBeLessThanOrEqual(1800);
+    expect(leituras).toBeLessThanOrEqual(2200);
   }, 180000);
 
   it("união dos calendários: divisão menor acabando não órfã a maior (9.36)", async () => {

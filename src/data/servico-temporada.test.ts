@@ -110,7 +110,8 @@ describe("iniciarTemporada", () => {
       expect(await repositorios.partidas.listarDaRodada(temporada.id, rodadas)).toHaveLength(
         porRodada,
       );
-      expect(partidas[0]?.data).toBe("2027-04-04");
+      // Liga: primeiro domingo de abril; estadual: primeira quarta de fevereiro.
+      expect(partidas[0]?.data).toBe(competicao.tipo === "LIGA" ? "2027-04-04" : "2027-02-03");
       for (const partida of partidas) {
         expect(partida.data).toBe(calendario.datasDasRodadas[partida.rodada - 1]);
       }

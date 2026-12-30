@@ -1,5 +1,4 @@
 import {
-  criarCalendarioDaTemporada,
   eventosDoCalendario,
   type EventoCalendario,
 } from "../core/calendario/calendario-temporada";
@@ -29,6 +28,7 @@ import { gerarRodadaSeguinteDosPlayoffs } from "./servico-playoffs-liga";
 import { gerarSegundaFaseDeGrupos } from "./servico-segunda-fase";
 import { gerarRodadaSeguinteDoSuico } from "./servico-suico-liga";
 import {
+  criarCalendarioDaCompeticao,
   quantidadeDeRodadasDoFormato,
   totalRodadasDeclaradas,
   type RepositoriosDaTemporada,
@@ -77,7 +77,8 @@ export async function carregarTemporadas(
     // Playoffs (8.4-2): as rodadas eliminatórias ainda não existem como
     // partidas no meio da fase regular, mas as datas já são do calendário.
     const declaradas = totalRodadasDeclaradas(competicao, quantidadeDeClubes);
-    const calendario = criarCalendarioDaTemporada(
+    const calendario = criarCalendarioDaCompeticao(
+      competicao,
       ano,
       declaradas ??
         (rodadasPersistidas > 0
@@ -322,8 +323,12 @@ export async function avancar(
   }
 
   const rodadas: ResultadoDoAvanco["rodadas"] = [];
-  let partidaDoTreinador: Partida | null = null;
-  if (evento.tipo === "RODADA") {
+  let partidaDoTreinador: Partida | null;
+  // Rodadas rodam em QUALQUER evento (9.41): a rodada de uma divisão pode
+  // cair na mesma data de um evento de janela de outra (ex.: 31/mar fecha a
+  // janela E é rodada dos estaduais às quartas) — cada liga decide pela
+  // própria data; quem não tem rodada nela não faz nada.
+  {
     for (const entrada of temporadas) {
       const { competicao, temporada } = entrada;
       // Cada divisão joga a rodada DA PRÓPRIA DATA (9.36): divisões com

@@ -1,4 +1,3 @@
-import { criarCalendarioDaTemporada } from "../core/calendario/calendario-temporada";
 import { clubesNaSemifinal } from "../core/competicoes/eliminatorias";
 import {
   calcularVagasDoEstadual,
@@ -13,6 +12,7 @@ import {
   configuracaoDaSegundaFaseDeGrupos,
   configuracaoDoPlayoffDeVagas,
   configuracaoDePlayoffs,
+  criarCalendarioDaCompeticao,
   iniciarTemporada,
   quantidadeDeRodadasDoFormato,
   totalRodadasDeclaradas,
@@ -80,7 +80,8 @@ export async function virarTemporada(
         entrada.competicao.id,
         entrada.temporada.id,
       );
-      entrada.calendario = criarCalendarioDaTemporada(
+      entrada.calendario = criarCalendarioDaCompeticao(
+        entrada.competicao,
         anoNovo,
         totalRodadasDeclaradas(entrada.competicao, clubes.length) ??
           (rodadasPersistidas > 0
