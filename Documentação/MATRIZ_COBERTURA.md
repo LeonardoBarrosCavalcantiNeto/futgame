@@ -2,7 +2,7 @@
 
 Gerada por `scripts/gerar-matriz-cobertura.ts` em 2026-12-30 a partir de `src/packs/` e do catálogo em `data/competitions/countries.csv`. Não editar à mão: regenerar (a fonte de verdade é o pack).
 
-Países no catálogo: 211 · Países com pack: 4 · Sem pack: 207
+Países no catálogo: 211 · Países com pack: 5 · Sem pack: 206
 
 | País | Confederação | Ligas | Copas | Clubes | Estádios | Jogadores (reais/gerados) | Pack/fonte | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -52,7 +52,7 @@ Países no catálogo: 211 · Países com pack: 4 · Sem pack: 207
 | Ilhas Virgens Americanas | concacaf | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Estados Unidos | concacaf | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Albânia | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
-| Alemanha | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
+| Alemanha | uefa | Bundesliga | — | 18 | 16 | 360 (0/360) | pack:alemanha:piloto-openfootball | validated |
 | Andorra | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Armênia | uefa | — | — | 0 | 0 | 0 (0/0) | — | not_started |
 | Áustria | uefa | Bundesliga | — | 12 | 10 | 240 (0/240) | pack:austria:piloto-openfootball | validated |

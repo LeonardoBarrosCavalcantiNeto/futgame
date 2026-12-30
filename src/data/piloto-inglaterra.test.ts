@@ -6,6 +6,7 @@ import { sementeDaPartida } from "../engine/semente-da-partida";
 import packInglaterra from "../packs/pack-inglaterra-piloto.json";
 import packAustria from "../packs/pack-austria-piloto.json";
 import packEspanha from "../packs/pack-espanha-piloto.json";
+import packAlemanha from "../packs/pack-alemanha-piloto.json";
 import { validarPack } from "../core/pack/validar-pack";
 import { criarBancoDeTeste } from "./banco-de-teste";
 import { importarPackOrquestrado } from "./orquestrador-de-pack";
@@ -28,6 +29,7 @@ describe("piloto Inglaterra ponta a ponta (OF-3)", () => {
     expect(validarPack(JSON.stringify(packInglaterra)).ok).toBe(true);
     expect(validarPack(JSON.stringify(packAustria)).ok).toBe(true);
     expect(validarPack(JSON.stringify(packEspanha)).ok).toBe(true);
+    expect(validarPack(JSON.stringify(packAlemanha)).ok).toBe(true);
   });
   it("importa os 20 clubes com estádios, joga 380 partidas, vira e recarrega sem duplicar", async () => {
     const banco = await criarBancoDeTeste();
