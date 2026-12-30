@@ -13,6 +13,13 @@ import type { ArtilheiroDaCarreira, TitulosDoClube } from "../../data/estatistic
 import { TopoNavegacao } from "../TopoNavegacao";
 import { descreverEvento, formatarData } from "./formatacao";
 
+/** Clube que o treinador pode assumir na troca de clube (9.21). */
+export interface ClubeParaAssumir {
+  id: number;
+  nome: string;
+  reputacao: number;
+}
+
 export interface LinhaResumoClassificacao {
   posicao: number;
   clubeNome: string;
@@ -50,6 +57,9 @@ interface TelaPrincipalProps {
   artilhariaCarreira?: readonly ArtilheiroDaCarreira[];
   /** Ranking de títulos da carreira por clube (9.12), já resolvido pelo App. */
   titulosCarreira?: readonly TitulosDoClube[];
+  /** Outros clubes assumíveis na troca de clube (9.21); vazio = card oculto. */
+  clubesParaAssumir?: readonly ClubeParaAssumir[];
+  onTrocarClube?: (clubeId: number) => void;
 }
 
 export function TelaPrincipal({
@@ -76,6 +86,8 @@ export function TelaPrincipal({
   resumoClassificacao = [],
   artilhariaCarreira = [],
   titulosCarreira = [],
+  clubesParaAssumir = [],
+  onTrocarClube,
 }: TelaPrincipalProps) {
   const nomeClubeDe = (id: number) => nomesDosClubes.get(id) ?? `Clube ${id}`;
   const rodadaAvancada = ultimoAvanco?.evento.tipo === "RODADA" ? ultimoAvanco : null;
@@ -272,6 +284,51 @@ export function TelaPrincipal({
                 )}
               </div>
             </section>
+
+            {onTrocarClube && clubesParaAssumir.length > 0 && (
+              <section style={estiloCard}>
+                <h2 style={{ margin: "0 0 4px", fontSize: 18 }}>Trocar de clube</h2>
+                <p style={{ margin: "0 0 8px", color: TEMA.textoSecundario, fontSize: 13 }}>
+                  Assuma outro clube desta temporada. Com partida pendente, jogue-a antes.
+                </p>
+                <div style={estiloListaRolavel}>
+                  {clubesParaAssumir.map((clube) => (
+                    <div
+                      key={clube.id}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 8,
+                        padding: "5px 0",
+                        borderBottom: `1px solid ${TEMA.borda}`,
+                        fontSize: 14,
+                      }}
+                    >
+                      <span>
+                        {clube.nome}{" "}
+                        <span style={{ color: TEMA.textoSecundario }}>
+                          · rep. {clube.reputacao}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        disabled={ocupado || partidaPendente !== null}
+                        onClick={() => onTrocarClube(clube.id)}
+                        style={{
+                          ...estiloBotaoSecundario,
+                          padding: "4px 10px",
+                          cursor: ocupado || partidaPendente !== null ? "not-allowed" : "pointer",
+                          opacity: ocupado || partidaPendente !== null ? 0.5 : 1,
+                        }}
+                      >
+                        Assumir
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
 
             {(artilhariaCarreira.length > 0 || titulosCarreira.length > 0) && (
               <section style={estiloCard}>

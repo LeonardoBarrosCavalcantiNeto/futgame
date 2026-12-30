@@ -28,6 +28,7 @@ import {
 import { carregarJogo, recomecarJogo, salvarJogo } from "./servico-jogo";
 import { virarTemporada } from "./servico-virada";
 import { abrirCopaDoAno } from "./servico-copa";
+import { trocarDeClube } from "./servico-troca-clube";
 import { gravarResultadoDaPartida, type EscalacaoDoClube } from "./servico-rodada";
 import {
   criarRepositoriosDaTemporada,
@@ -205,6 +206,23 @@ export async function iniciarCarreira(
 
 export async function carregarCarreira(slot: number): Promise<Carreira> {
   return abrirCarreira(await carregarJogo(slot));
+}
+
+/** Troca o clube do treinador (9.21) e devolve a carreira já recarregada do novo clube. */
+export async function trocarDeClubeDaCarreira(
+  carreira: Carreira,
+  novoClubeId: number,
+): Promise<Carreira> {
+  const banco = await getDb();
+  await trocarDeClube(
+    banco,
+    repositoriosDoJogo,
+    carreira.temporadas,
+    carreira.clubeId,
+    carreira.save.dataJogo,
+    novoClubeId,
+  );
+  return abrirCarreira({ ...carreira.save, clubeId: novoClubeId });
 }
 
 export interface ResultadoDoAvancoCarreira {

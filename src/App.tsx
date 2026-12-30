@@ -48,6 +48,7 @@ import {
   salvarTaticaDoTreinador,
   simularPartidaDoTreinador,
   taticaDoTreinadorNoBanco,
+  trocarDeClubeDaCarreira,
   type Carreira,
 } from "./data/servico-carreira";
 import { TATICA_PADRAO, type Tatica } from "./engine/tatica";
@@ -68,7 +69,11 @@ import { EscalacaoTela } from "./ui/escalacao/EscalacaoTela";
 import { BaseTela } from "./ui/base/BaseTela";
 import { PartidaFluxo } from "./ui/partida/PartidaFluxo";
 import { prepararPartida, type PartidaPronta } from "./ui/partida/preparar-partida";
-import { TelaPrincipal, type LinhaResumoClassificacao } from "./ui/principal/TelaPrincipal";
+import {
+  TelaPrincipal,
+  type ClubeParaAssumir,
+  type LinhaResumoClassificacao,
+} from "./ui/principal/TelaPrincipal";
 import { SelecaoClube } from "./ui/selecao/SelecaoClube";
 import { TelaInicial } from "./ui/selecao/TelaInicial";
 import { saveRepositorio } from "./data/repositorios/save-repositorio";
@@ -128,6 +133,7 @@ function App() {
   const [resumoClassificacao, setResumoClassificacao] = useState<LinhaResumoClassificacao[]>([]);
   const [artilhariaCarreira, setArtilhariaCarreira] = useState<ArtilheiroDaCarreira[]>([]);
   const [titulosCarreira, setTitulosCarreira] = useState<TitulosDoClube[]>([]);
+  const [clubesParaAssumir, setClubesParaAssumir] = useState<ClubeParaAssumir[]>([]);
   const [propostas, setPropostas] = useState<PropostaParaMostrar[]>([]);
   const [criteriosSugestao, setCriteriosSugestao] = useState<string[]>([]);
   const [instrucaoSelecionado, setInstrucaoSelecionado] = useState<InstrucaoIndividual | null>(
@@ -230,6 +236,11 @@ function App() {
     setNomesDosClubes(nomes);
     setNomeClube(nomes.get(daCarreira.clubeId) ?? "");
     setReputacaoDoClube(clubes.find((clube) => clube.id === daCarreira.clubeId)?.reputacao ?? 50);
+    setClubesParaAssumir(
+      clubes
+        .filter((clube) => clube.id !== daCarreira.clubeId)
+        .map((clube) => ({ id: clube.id, nome: clube.nome, reputacao: clube.reputacao })),
+    );
     setPartidaPendente(await partidaPendenteDaCarreira(daCarreira));
 
     // Resumo da classificação da minha liga (topo da tela principal).
@@ -784,6 +795,20 @@ function App() {
       );
       setEscalacao(sugestao.escalacao);
       setCriteriosSugestao(sugestao.criterios);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  /** Troca o clube do treinador (9.21) e recarrega a carreira do clube novo. */
+  async function trocarClube(novoClubeId: number) {
+    if (!carreira) return;
+    setOcupado(true);
+    setErro(null);
+    try {
+      await aplicarCarreira(await trocarDeClubeDaCarreira(carreira, novoClubeId));
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {
@@ -1432,6 +1457,10 @@ function App() {
             resumoClassificacao={resumoClassificacao}
             artilhariaCarreira={artilhariaCarreira}
             titulosCarreira={titulosCarreira}
+            clubesParaAssumir={clubesParaAssumir}
+            onTrocarClube={(clubeId) => {
+              void trocarClube(clubeId);
+            }}
           />
         )
       ) : criandoNovo ? (
