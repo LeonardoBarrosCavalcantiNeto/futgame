@@ -112,12 +112,17 @@ describe("calendário misto civil + europeu (9.49)", () => {
     // Civil não pula para 1/jan: apagaria a rodada 21 austríaca de 1/jan.
     expect(viradas).toEqual([
       { nomes: ["Liga Alfa", "Liga Beta"], dataNova: "2027-12-31" },
-      { nomes: ["Bundesliga"], dataNova: "2028-05-31" },
+      { nomes: ["2. Liga", "Bundesliga"], dataNova: "2028-05-31" },
     ]);
     const anos: Record<string, number> = Object.fromEntries(
       temporadas.map((t) => [t.competicao.nome, t.temporada.ano]),
     );
-    expect(anos).toEqual({ "Liga Alfa": 2028, "Liga Beta": 2028, Bundesliga: 2028 });
+    expect(anos).toEqual({
+      "Liga Alfa": 2028,
+      "Liga Beta": 2028,
+      "2. Liga": 2028,
+      Bundesliga: 2028,
+    });
 
     // Recarga no vão de junho/2028: europeia pré-criada, civil em andamento.
     const recarregadas = await abrirTemporadas(repositorios, "2028-06-15", 42);

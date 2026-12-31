@@ -73,8 +73,9 @@ const PILOTOS: Record<string, ConfigPiloto> = {
   austria: {
     arquivoJogos: "at.1.json",
     arquivoClubes: "at.clubs.txt",
-    conjuntoJogos: "2025-26/at.1.json",
-    conjuntoClubes: "europe/austria/at.clubs.txt",
+    conjuntoJogos: "2025-26/at.1.json + 2025-26/at.2.json",
+    conjuntoClubes: "europe/austria/at.clubs.txt + complemento local (Austria Wien II)",
+    arquivosClubesExtras: ["at-extras.clubs.txt"],
     paisId: "austria",
     paisNome: "Áustria",
     divisaoNome: "Bundesliga",
@@ -84,6 +85,19 @@ const PILOTOS: Record<string, ConfigPiloto> = {
     reputacaoBase: 64,
     // Piloto do modelo europeu (9.48): temporada Ago–Mai declarada no país.
     modelo: "europeia",
+    // Segunda divisão (9.59): a 2. Liga real sobe 1 direto (campeão); o
+    // piloto modela 1↑/1↓ direto (a principal só rebaixa o último).
+    descem: 1,
+    divisoesExtras: [
+      {
+        arquivoJogos: "at.2.json",
+        nome: "2. Liga",
+        sobem: 1,
+        descem: 0,
+        reputacaoTopo: 64,
+        reputacaoBase: 50,
+      },
+    ],
   },
   espanha: {
     arquivoJogos: "es.1.json",
