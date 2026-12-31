@@ -33,7 +33,8 @@
     {
       "id": "inglaterra",
       "nome": "Inglaterra",
-      "confederacaoId": "uefa"
+      "confederacaoId": "uefa",
+      "modelo": "europeia"
     }
   ],
   "competicoes": [

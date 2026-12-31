@@ -24,6 +24,8 @@ import { virarTemporada } from "./servico-virada";
  * 2025-26/en.1 + clubs eng.clubs.txt, CC0) via scripts/gerar-pack-openfootball.ts
  * e entra pelo mesmo caminho de qualquer pack externo — importar do disco,
  * abrir, jogar o ano inteiro e virar a temporada.
+ * Modelo europeu (9.51): o pack declara `modelo: "europeia"` — temporada
+ * 2027-08-01 → 2028-05-31, virada reabrindo em 2028-08-01.
  */
 describe("piloto Inglaterra ponta a ponta (OF-3)", () => {
   it("os pilotos embutidos no novo jogo validam na mesma porta do Brasil (9.26)", () => {
@@ -53,8 +55,12 @@ describe("piloto Inglaterra ponta a ponta (OF-3)", () => {
     );
     expect(gerados[0]?.total).toBe(400);
 
-    const temporadas = await abrirTemporadas(repositorios, "2027-01-01", 42);
+    const temporadas = await abrirTemporadas(repositorios, "2027-08-01", 42);
     expect(temporadas.map((t) => t.competicao.nome)).toEqual(["Premier League"]);
+    expect(temporadas[0]?.competicao.modelo).toBe("europeia");
+    expect(temporadas[0]?.calendario.inicio).toBe("2027-08-01");
+    expect(temporadas[0]?.calendario.fim).toBe("2028-05-31");
+    expect(temporadas[0]?.calendario.datasDasRodadas[0]).toBe("2027-08-14");
     const participacoes = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM participacoes",
     );
@@ -84,7 +90,7 @@ describe("piloto Inglaterra ponta a ponta (OF-3)", () => {
       }
     };
 
-    let data = "2027-01-01";
+    let data = "2027-08-01";
     for (let passo = 0; passo < 300; passo++) {
       await jogarPendente(data);
       let avanco;
@@ -104,11 +110,14 @@ describe("piloto Inglaterra ponta a ponta (OF-3)", () => {
     expect(partidas).toHaveLength(380);
     expect(partidas.filter((p) => p.status === "AGENDADA")).toEqual([]);
 
+    expect(partidas[0]?.data.startsWith("2027-08")).toBe(true);
+    expect(partidas.every((p) => p.data <= "2028-05-31")).toBe(true);
+
     const virada = await virarTemporada(
       repositorios,
       repositorios.obterBanco,
       temporadas,
-      "2027-12-31",
+      "2028-05-31",
       42,
     );
     expect(virada.anoNovo).toBe(2028);
@@ -120,7 +129,9 @@ describe("piloto Inglaterra ponta a ponta (OF-3)", () => {
     expect(titulos[0]?.total).toBe(1);
 
     // Recarga de 2028: temporadas/participações novas sem duplicar as de 2027.
-    const de2028 = await abrirTemporadas(repositorios, "2028-01-01", 42);
+    const de2028 = await abrirTemporadas(repositorios, "2028-08-01", 42);
+    expect(de2028[0]?.calendario.inicio).toBe("2028-08-01");
+    expect(de2028[0]?.calendario.fim).toBe("2029-05-31");
     expect(de2028.map((t) => t.competicao.nome)).toEqual(["Premier League"]);
     const totalParticipacoes = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM participacoes",
