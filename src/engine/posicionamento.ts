@@ -1,4 +1,5 @@
 import { deslocamentoDasLinhas, type Tatica } from "./tatica";
+import { desvioDaInstrucao, type InstrucaoIndividual } from "./instrucoes";
 import { jogadoresEmCampo } from "./em-campo";
 import type { Ponto, Vaga } from "./formacoes";
 import { adversario } from "./tick";
@@ -42,6 +43,7 @@ export function calcularPosicoes(
   expulsos: ReadonlySet<number> = new Set(),
   substitutosDoGoleiro?: Partial<Record<Lado, { jogadorId: number; sacrificouId?: number }>>,
   taticas?: Partial<Record<Lado, Tatica>>,
+  instrucoes?: ReadonlyMap<number, InstrucaoIndividual>,
 ): PosicoesTick {
   const ancora = X_DA_ZONA[registro.zona];
   const deslocamentos: Record<Lado, number> = {
@@ -59,7 +61,10 @@ export function calcularPosicoes(
       const linhas = taticas?.[lado]?.linhas ?? "normais";
       const deslocamentoLinhas =
         lado === "FORA" ? -deslocamentoDasLinhas(linhas) : deslocamentoDasLinhas(linhas);
-      const ponto = posicaoNoCampo(lado, vaga, deslocamentos[lado] + deslocamentoLinhas);
+      // Instrução individual (9.17): desvio próprio somado ao coletivo —
+      // o espelhamento do lado FORA continua no posicaoNoCampo.
+      const desvio = desvioDaInstrucao(instrucoes?.get(jogador.id));
+      const ponto = posicaoNoCampo(lado, vaga, deslocamentos[lado] + deslocamentoLinhas + desvio);
       jogadores.push({ id: jogador.id, lado, x: ponto.x, y: ponto.y });
     }
   }

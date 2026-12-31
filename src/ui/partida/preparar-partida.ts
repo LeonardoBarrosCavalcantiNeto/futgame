@@ -24,6 +24,11 @@ export interface PartidaPronta {
   ladoDoTreinador: Lado;
   /** Tática do treinador (mantida nas re-simulações do intervalo/goleiro). */
   taticaDoTreinador?: import("../../engine/tatica").Tatica;
+  /** Instruções individuais do treinador (desvio de linha na cena, 9.17). */
+  instrucoesDoTreinador?: ReadonlyMap<
+    number,
+    import("../../engine/instrucoes").InstrucaoIndividual
+  >;
   /** Moral do elenco do treinador (mantida nas re-simulações). */
   moralDoTreinador?: ReadonlyMap<number, number>;
   /** Fadiga do elenco do treinador (mantida nas re-simulações). */
@@ -59,6 +64,10 @@ export async function prepararPartida(
   taticaDoTreinador?: import("../../engine/tatica").Tatica,
   moralDoTreinador?: ReadonlyMap<number, number>,
   fadigaDoTreinador?: ReadonlyMap<number, number>,
+  instrucoesDoTreinador?: ReadonlyMap<
+    number,
+    import("../../engine/instrucoes").InstrucaoIndividual
+  >,
 ): Promise<PartidaPronta> {
   if (
     escalacaoDoTreinador.clubeId !== partida.mandanteId &&
@@ -105,6 +114,7 @@ export async function prepararPartida(
       escalacoes,
       semente,
       taticaDoTreinador ? { [ladoDoTreinador]: taticaDoTreinador } : undefined,
+      instrucoesDoTreinador,
     ),
     eventos: resultado.eventos,
     resultado,
@@ -121,6 +131,7 @@ export async function prepararPartida(
     escalacoes,
     ladoDoTreinador,
     taticaDoTreinador,
+    instrucoesDoTreinador,
     moralDoTreinador,
     fadigaDoTreinador,
   };

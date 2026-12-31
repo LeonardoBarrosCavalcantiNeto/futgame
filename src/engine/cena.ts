@@ -4,6 +4,7 @@ import { setorDaPosicao } from "./forca-time";
 import { FORMACOES, type Ponto } from "./formacoes";
 import { calcularPosicoes, type PosicoesTick } from "./posicionamento";
 import { cotasDoEscanteio } from "./tatica";
+import type { InstrucaoIndividual } from "./instrucoes";
 import {
   TICKS_POR_PARTIDA,
   type CausaPerda,
@@ -210,6 +211,8 @@ interface ContextoDoTick {
   quemFicou: Agente;
   parado: boolean;
   causa: CausaPerda | null;
+  /** Instruções individuais por jogador (desvio de linha, 9.17). */
+  instrucoes?: ReadonlyMap<number, InstrucaoIndividual>;
   /** Tática de cada time (para as cotas do escanteio). */
   taticas?: Partial<Record<Lado, import("./tatica").Tatica>>;
   /** Companheiro a quem o passe interceptado era endereçado. */
@@ -940,6 +943,7 @@ export function criarCena(
   escalacoes: Record<Lado, Escalacao>,
   seed = 1,
   taticas?: Partial<Record<Lado, import("./tatica").Tatica>>,
+  instrucoes?: ReadonlyMap<number, InstrucaoIndividual>,
 ): Cena {
   const totalTicks = resultado.ticks.length;
   if (totalTicks === 0) {
@@ -1116,6 +1120,7 @@ export function criarCena(
       expulsosNoTick,
       substitutosDoTick,
       taticas,
+      instrucoes,
     );
     let reforcoGeral = 1;
 
@@ -1126,6 +1131,7 @@ export function criarCena(
         expulsosNoTick,
         substitutosDoTick,
         taticas,
+        instrucoes,
       );
       reforcoGeral = REFORCO_SAIDA_DE_BOLA;
       // No começo de cada tempo todo mundo (inclusive quem acaba de entrar) parte da formação.
@@ -1163,6 +1169,7 @@ export function criarCena(
       parado: registro.lance.tipo === "FALTA",
       causa,
       taticas,
+      instrucoes,
       receptor:
         causa === "PASSE_INTERCEPTADO" ? escolherReceptor(quemTinha, ativos, aleatorio) : null,
       pontosFora:

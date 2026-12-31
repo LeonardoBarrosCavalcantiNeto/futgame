@@ -33,6 +33,11 @@ interface PartidaFluxoProps {
   semente?: number;
   /** Tática do treinador (mantida nas re-simulações). */
   taticaDoTreinador?: import("../../engine/tatica").Tatica;
+  /** Instruções individuais do treinador (mantidas nas re-simulações, 9.17). */
+  instrucoesDoTreinador?: ReadonlyMap<
+    number,
+    import("../../engine/instrucoes").InstrucaoIndividual
+  >;
   /** Moral do elenco do treinador (mantida nas re-simulações). */
   moralDoTreinador?: ReadonlyMap<number, number>;
   /** Fadiga do elenco do treinador (mantida nas re-simulações). */
@@ -50,6 +55,7 @@ export function PartidaFluxo({
   ladoDoTreinador,
   semente,
   taticaDoTreinador,
+  instrucoesDoTreinador,
   moralDoTreinador,
   fadigaDoTreinador,
   ...resto
@@ -181,6 +187,7 @@ export function PartidaFluxo({
         escalacoes,
         semente,
         taticaDoTreinador ? { [ladoDoTreinador]: taticaDoTreinador } : undefined,
+        instrucoesDoTreinador,
       );
       setResultado(novoResultado);
       setEventos(novoResultado.eventos);
@@ -219,9 +226,13 @@ export function PartidaFluxo({
         moralDoTreinador ? { [ladoDoTreinador]: moralDoTreinador } : {},
         fadigaDoTreinador ? { [ladoDoTreinador]: fadigaDoTreinador } : {},
       );
-      const novaCena = criarCena(novoResultado, escalacoesNovas, semente, {
-        [ladoDoTreinador]: tatica,
-      });
+      const novaCena = criarCena(
+        novoResultado,
+        escalacoesNovas,
+        semente,
+        { [ladoDoTreinador]: tatica },
+        instrucoesDoTreinador,
+      );
       setResultado(novoResultado);
       setEventos(novoResultado.eventos);
       setCena(novaCena);
@@ -257,6 +268,7 @@ export function PartidaFluxo({
         base,
         semente,
         tatica ? { [ladoDoTreinador]: tatica } : undefined,
+        instrucoesDoTreinador,
       );
       setResultado(novoResultado);
       setEventos(novoResultado.eventos);
