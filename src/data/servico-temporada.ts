@@ -76,6 +76,7 @@ export function criarCalendarioDaCompeticao(
     // Modelo do país (9.48): europeia muda início/fim/janelas; o estadual
     // mantém fevereiro/quartas por cima (nenhum pack europeu tem estadual).
     modelo: competicao.modelo ?? "ano-civil",
+    rodadasNoMeioDaSemana: competicao.rodadasMeioSemana ?? 0,
     ...(competicao.tipo === "ESTADUAL" ? { mesDaPrimeiraRodada: 2, diaDaSemana: 3 } : {}),
   });
 }

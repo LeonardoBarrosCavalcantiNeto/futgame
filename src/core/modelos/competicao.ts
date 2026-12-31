@@ -31,4 +31,9 @@ export interface Competicao {
    * (`pais.modelo`), persistido na importação. Ausente/nulo = `ano-civil`.
    */
   modelo?: ModeloDeCalendario | null;
+  /**
+   * Rodadas no meio de semana (9.60): declaradas no pack por competição e
+   * persistidas na importação. Ausente/0 = ritmo semanal puro.
+   */
+  rodadasMeioSemana?: number | null;
 }

@@ -59,6 +59,12 @@ export interface OpcoesDoCalendario {
   diaDaSemana?: number;
   /** Modelo da temporada (9.48); ausente = `ano-civil`. Mês/dia explícitos vencem o padrão do modelo. */
   modelo?: ModeloDeCalendario;
+  /**
+   * Rodadas extras no meio de semana (9.60, ex.: Championship de 46 rodadas):
+   * N rodadas saem do ritmo semanal e caem na quarta-feira anterior a sábado
+   * de referência espaçados pela temporada — as demais seguem semanais.
+   */
+  rodadasNoMeioDaSemana?: number;
 }
 
 const ORDEM_DO_TIPO: Record<TipoEventoCalendario, number> = {
@@ -93,9 +99,30 @@ export function criarCalendarioDaTemporada(
   if (europeia && opcoes?.mesDaPrimeiraRodada === undefined && opcoes?.diaDaSemana === undefined) {
     primeira = adicionarDias(primeira, DIAS_ENTRE_RODADAS);
   }
-  const datasDasRodadas = Array.from({ length: quantidadeDeRodadas }, (_, indice) =>
+  const extras = opcoes?.rodadasNoMeioDaSemana ?? 0;
+  if (
+    !Number.isInteger(extras) ||
+    extras < 0 ||
+    (extras > 0 && (extras >= quantidadeDeRodadas || quantidadeDeRodadas - extras < 2))
+  ) {
+    throw new Error(`Quantidade inválida de rodadas no meio de semana: ${extras}.`);
+  }
+  const base = Array.from({ length: quantidadeDeRodadas - extras }, (_, indice) =>
     adicionarDias(primeira, indice * DIAS_ENTRE_RODADAS),
   );
+  const datasDasRodadas = [...base];
+  for (let i = 0; i < extras; i++) {
+    // Alvo espaçado uniformemente pela fase regular (nunca a 1ª rodada).
+    const alvo = Math.floor(((i + 1) * base.length) / (extras + 1));
+    const dataAlvo = base[alvo]!;
+    const recuo = (diaDaSemana(dataAlvo) - 3 + 7) % 7 || 7;
+    const dataExtra = adicionarDias(dataAlvo, -recuo);
+    if (compararDatas(dataExtra, base[alvo - 1]!) <= 0 || compararDatas(dataExtra, dataAlvo) >= 0) {
+      throw new Error("Rodadas no meio de semana não cabem entre as rodadas semanais.");
+    }
+    datasDasRodadas.push(dataExtra);
+  }
+  datasDasRodadas.sort(compararDatas);
 
   const fim = europeia ? montarData(ano + 1, 5, 31) : montarData(ano, 12, 31);
   const ultima = datasDasRodadas[datasDasRodadas.length - 1] ?? primeira;

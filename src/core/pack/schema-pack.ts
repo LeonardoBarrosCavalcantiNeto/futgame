@@ -101,6 +101,9 @@ const competicaoSchema = z.strictObject({
   // na abertura; opcional — packs legados seguem no caminho fixo do código.
   sobem: z.number().int().min(0).optional(),
   descem: z.number().int().min(0).optional(),
+  // Rodadas no meio de semana (9.60): N rodadas caem na quarta anterior em
+  // vez do fim de semana — destrava divisões longas (Championship: 46).
+  rodadasMeioSemana: z.number().int().min(0).optional(),
   // Estadual (9.27/9.28): nome da divisão de destino das vagas — a quantidade
   // é o `sobem` acima, pelo critério do RNF da federação (SP 4; 2º–9º 3;
   // demais 2 — `vagasDoEstadualPorFederacao` em core/competicoes/estadual).

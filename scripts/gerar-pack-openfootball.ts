@@ -28,6 +28,8 @@ interface DivisaoExtra {
   descem: number;
   reputacaoTopo: number;
   reputacaoBase: number;
+  /** Rodadas no meio de semana declaradas no pack (9.60). */
+  rodadasMeioSemana?: number;
 }
 
 interface ConfigPiloto {
@@ -58,8 +60,9 @@ const PILOTOS: Record<string, ConfigPiloto> = {
   inglaterra: {
     arquivoJogos: "en.1.json",
     arquivoClubes: "eng.clubs.txt",
-    conjuntoJogos: "2025-26/en.1.json",
-    conjuntoClubes: "europe/england/eng.clubs.txt",
+    conjuntoJogos: "2025-26/en.1.json + 2025-26/en.2.json",
+    conjuntoClubes: "europe/england/eng.clubs.txt + europe/wales/wal.clubs.txt",
+    arquivosClubesExtras: ["wal.clubs.txt"],
     paisId: "inglaterra",
     paisNome: "Inglaterra",
     divisaoNome: "Premier League",
@@ -69,6 +72,20 @@ const PILOTOS: Record<string, ConfigPiloto> = {
     reputacaoBase: 72,
     // Modelo europeu (9.51): Premier League real é Ago–Mai.
     modelo: "europeia",
+    // Championship (9.60): 24 clubes/46 rodadas com 4 quartas-feiras (o real
+    // tem mais meio de semana; o resto cabe nos 42 sábados Ago–Mai).
+    descem: 3,
+    divisoesExtras: [
+      {
+        arquivoJogos: "en.2.json",
+        nome: "Championship",
+        sobem: 3,
+        descem: 0,
+        reputacaoTopo: 72,
+        reputacaoBase: 58,
+        rodadasMeioSemana: 4,
+      },
+    ],
   },
   austria: {
     arquivoJogos: "at.1.json",
@@ -339,6 +356,13 @@ const pack = gerarPackDePais(
 
 // Modelo de temporada (9.48) por cima do molde, como manifesto/identidade abaixo.
 if (config.modelo && pack.paises?.[0]) pack.paises[0].modelo = config.modelo;
+
+// Rodadas no meio de semana (9.60) por cima do molde, por nome de divisão.
+for (const divisao of config.divisoesExtras ?? []) {
+  if (!divisao.rodadasMeioSemana) continue;
+  const comp = pack.competicoes.find((c) => c.nome === divisao.nome);
+  if (comp) comp.rodadasMeioSemana = divisao.rodadasMeioSemana;
+}
 
 // Identidade/estádio da fonte por cima do molde (o molde não emite esses campos).
 const porNome = new Map(

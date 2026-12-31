@@ -52,10 +52,35 @@ describe("criarCalendarioDaTemporada", () => {
     ]);
     // 42 rodadas não cabem no ano-civil (limite 39), mas cabem na europeia.
     expect(() => criarCalendarioDaTemporada(2027, 42)).toThrow();
+    // 46 rodadas semanais não cabem nem na europeia (9.60)...
+    expect(() => criarCalendarioDaTemporada(2027, 46, { modelo: "europeia" })).toThrow();
     expect(anoDaTemporadaEm("2027-08-01", "europeia")).toBe(2027);
     expect(anoDaTemporadaEm("2028-02-15", "europeia")).toBe(2027);
     expect(anoDaTemporadaEm("2028-02-15", "ano-civil")).toBe(2028);
     expect(anoDaTemporadaEm("2028-02-15")).toBe(2028);
+  });
+
+  it("rodadas no meio de semana: 46 cabem com 4 quartas inseridas (9.60)", () => {
+    const densa = criarCalendarioDaTemporada(2027, 46, {
+      modelo: "europeia",
+      rodadasNoMeioDaSemana: 4,
+    });
+    expect(densa.datasDasRodadas).toHaveLength(46);
+    expect(compararDatas(densa.datasDasRodadas[45]!, densa.fim)).toBeLessThan(0);
+    for (let i = 1; i < densa.datasDasRodadas.length; i++) {
+      expect(
+        compararDatas(densa.datasDasRodadas[i]!, densa.datasDasRodadas[i - 1]!),
+      ).toBeGreaterThan(0);
+    }
+    const quartas = densa.datasDasRodadas.filter((d) => diaDaSemana(d) === 3);
+    expect(quartas).toHaveLength(4);
+    expect(densa.datasDasRodadas.filter((d) => diaDaSemana(d) === 6)).toHaveLength(42);
+    expect(() =>
+      criarCalendarioDaTemporada(2027, 46, { modelo: "europeia", rodadasNoMeioDaSemana: 46 }),
+    ).toThrow();
+    expect(() =>
+      criarCalendarioDaTemporada(2027, 46, { modelo: "europeia", rodadasNoMeioDaSemana: -1 }),
+    ).toThrow();
   });
 });
 

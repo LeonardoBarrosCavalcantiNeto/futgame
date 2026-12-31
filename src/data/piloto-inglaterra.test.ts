@@ -26,6 +26,9 @@ import { virarTemporada } from "./servico-virada";
  * abrir, jogar o ano inteiro e virar a temporada.
  * Modelo europeu (9.51): o pack declara `modelo: "europeia"` — temporada
  * 2027-08-01 → 2028-05-31, virada reabrindo em 2028-08-01.
+ * Championship ✅ (9.60): segunda divisão de 24 clubes/46 rodadas com 4
+ * quartas-feiras declaradas no pack (Wrexham/Swansea do arquivo OF de
+ * Gales), escada 3↑/3↓ diretos (real: 2 + playoff).
  */
 describe("piloto Inglaterra ponta a ponta (OF-3)", () => {
   it("os pilotos embutidos no novo jogo validam na mesma porta do Brasil (9.26)", () => {
@@ -37,12 +40,12 @@ describe("piloto Inglaterra ponta a ponta (OF-3)", () => {
     expect(validarPack(JSON.stringify(packFranca)).ok).toBe(true);
     expect(validarPack(JSON.stringify(packItalia)).ok).toBe(true);
   });
-  it("importa os 20 clubes com estádios, joga 380 partidas, vira e recarrega sem duplicar", async () => {
+  it("importa os 44 clubes com estádios, joga 932 partidas, vira 3↑/3↓ e recarrega sem duplicar", async () => {
     const banco = await criarBancoDeTeste();
     const repositorios = criarRepositoriosDaTemporada(async () => banco);
     const relatorio = await importarPackOrquestrado(banco, packInglaterra as unknown as Pack);
-    expect(relatorio.clubes).toBe(20);
-    expect(relatorio.jogadores).toBe(400);
+    expect(relatorio.clubes).toBe(44);
+    expect(relatorio.jogadores).toBe(880);
 
     // Estádio/cidade da fonte persistem como identidade do clube (8.2A).
     const anfield = await banco.select<{ nome: string; cidade: string | null }[]>(
@@ -53,10 +56,18 @@ describe("piloto Inglaterra ponta a ponta (OF-3)", () => {
     const gerados = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM jogadores WHERE origem = 'gerado'",
     );
-    expect(gerados[0]?.total).toBe(400);
+    expect(gerados[0]?.total).toBe(880);
 
     const temporadas = await abrirTemporadas(repositorios, "2027-08-01", 42);
-    expect(temporadas.map((t) => t.competicao.nome)).toEqual(["Premier League"]);
+    expect(temporadas.map((t) => t.competicao.nome).sort()).toEqual([
+      "Championship",
+      "Premier League",
+    ]);
+    // Championship densa (9.60): 46 rodadas com 4 quartas-feiras declaradas.
+    const championship = temporadas.find((t) => t.competicao.nome === "Championship")!;
+    expect(championship.competicao.rodadasMeioSemana).toBe(4);
+    expect(championship.calendario.datasDasRodadas).toHaveLength(46);
+    expect(championship.calendario.datasDasRodadas[45]! < "2028-05-31").toBe(true);
     expect(temporadas[0]?.competicao.modelo).toBe("europeia");
     expect(temporadas[0]?.calendario.inicio).toBe("2027-08-01");
     expect(temporadas[0]?.calendario.fim).toBe("2028-05-31");
@@ -64,7 +75,7 @@ describe("piloto Inglaterra ponta a ponta (OF-3)", () => {
     const participacoes = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM participacoes",
     );
-    expect(participacoes[0]?.total).toBe(20);
+    expect(participacoes[0]?.total).toBe(44);
 
     const escalacaoDoClube: EscalacaoDoClube = async (clubeId) =>
       montarEscalacao(await jogadorRepositorio.listarPorClube(clubeId, banco), "4-3-3", clubeId);
@@ -106,8 +117,13 @@ describe("piloto Inglaterra ponta a ponta (OF-3)", () => {
       if (avanco.evento.tipo === "FIM_TEMPORADA") break;
     }
 
-    const partidas = await repositorios.partidas.listarDaTemporada(temporadas[0]!.temporada.id);
-    expect(partidas).toHaveLength(380);
+    const partidas = (
+      await Promise.all(
+        temporadas.map((t) => repositorios.partidas.listarDaTemporada(t.temporada.id)),
+      )
+    ).flat();
+    // 380 da Premier League + 552 da Championship (24 clubes, 46 rodadas).
+    expect(partidas).toHaveLength(932);
     expect(partidas.filter((p) => p.status === "AGENDADA")).toEqual([]);
 
     expect(partidas[0]?.data.startsWith("2027-08")).toBe(true);
@@ -121,21 +137,23 @@ describe("piloto Inglaterra ponta a ponta (OF-3)", () => {
       42,
     );
     expect(virada.anoNovo).toBe(2028);
-    expect(virada.movimentacoes).toEqual([]);
+    // Escada do piloto: 3 descem da Premier League, 3 sobem da Championship (9.60).
+    expect(virada.movimentacoes).toHaveLength(6);
 
     const titulos = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM titulos",
     );
-    expect(titulos[0]?.total).toBe(1);
+    expect(titulos[0]?.total).toBe(2);
 
     // Recarga de 2028: temporadas/participações novas sem duplicar as de 2027.
     const de2028 = await abrirTemporadas(repositorios, "2028-08-01", 42);
     expect(de2028[0]?.calendario.inicio).toBe("2028-08-01");
     expect(de2028[0]?.calendario.fim).toBe("2029-05-31");
-    expect(de2028.map((t) => t.competicao.nome)).toEqual(["Premier League"]);
+    expect(de2028.map((t) => t.competicao.nome).sort()).toEqual(["Championship", "Premier League"]);
     const totalParticipacoes = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM participacoes",
     );
-    expect(totalParticipacoes[0]?.total).toBe(40);
-  });
+    expect(totalParticipacoes[0]?.total).toBe(88);
+    // 932 partidas ponta a ponta: teto folgado como os demais pilotos.
+  }, 120000);
 });

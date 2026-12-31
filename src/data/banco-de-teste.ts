@@ -26,6 +26,7 @@ import competicaoEstadual from "../../src-tauri/migrations/024_competicao_estadu
 import clubeEstadual from "../../src-tauri/migrations/025_clube_estadual.sql?raw";
 import negociacoes from "../../src-tauri/migrations/026_negociacoes.sql?raw";
 import modeloCalendario from "../../src-tauri/migrations/027_competicao_modelo_calendario.sql?raw";
+import rodadasMeioSemana from "../../src-tauri/migrations/028_competicao_rodadas_meio_semana.sql?raw";
 import type { Banco } from "./banco";
 
 /** Mesmas migrações do app (src-tauri/migrations), na mesma ordem. */
@@ -57,6 +58,7 @@ export const MIGRACOES = [
   clubeEstadual,
   negociacoes,
   modeloCalendario,
+  rodadasMeioSemana,
 ];
 
 /** O plugin do Tauri usa $1, $2...; o SQLite aceita os mesmos números como ?1, ?2. */

@@ -16,6 +16,7 @@ interface LinhaCompeticao {
   descem?: number | null;
   classifica_para?: string | null;
   modelo_calendario?: string | null;
+  rodadas_meio_semana?: number | null;
 }
 
 function paraCompeticao(linha: LinhaCompeticao): Competicao {
@@ -33,6 +34,7 @@ function paraCompeticao(linha: LinhaCompeticao): Competicao {
     descem: linha.descem ?? null,
     classificaPara: linha.classifica_para ?? null,
     modelo: (linha.modelo_calendario as ModeloDeCalendario | null) ?? "ano-civil",
+    rodadasMeioSemana: linha.rodadas_meio_semana ?? 0,
   };
 }
 

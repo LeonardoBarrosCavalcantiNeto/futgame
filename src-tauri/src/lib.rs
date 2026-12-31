@@ -172,6 +172,12 @@ fn migracoes() -> Vec<Migration> {
             sql: include_str!("../migrations/027_competicao_modelo_calendario.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 28,
+            description: "competicao_rodadas_meio_semana",
+            sql: include_str!("../migrations/028_competicao_rodadas_meio_semana.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 
