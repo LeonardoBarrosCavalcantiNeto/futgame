@@ -89,7 +89,12 @@ export async function virarTemporada(
             : quantidadeDeRodadasDoFormato(clubes.length, entrada.competicao.formatoId)),
       );
     }
-    await abrirCopaDoAno(repositorios, anoNovo, seed);
+    await abrirCopaDoAno(
+      repositorios,
+      anoNovo,
+      seed,
+      temporadasAtuais[0]?.competicao.modelo ?? undefined,
+    );
     return { anoAnterior, anoNovo, movimentacoes: [], temporadas: jaViradas };
   }
 
@@ -400,8 +405,16 @@ export async function virarTemporada(
 
   const temporadas = await iniciarTemporada(repositorios, anoNovo, seed, {
     clubesPorCompeticao: porCompeticao,
+    // Virada parcial (9.49): só as competições do conjunto que encerrou —
+    // as demais (outro modelo/país) seguem em andamento, sem duplicar ano.
+    apenasCompeticaoIds: new Set(temporadasAtuais.map((t) => t.competicao.id)),
   });
-  await abrirCopaDoAno(repositorios, anoNovo, seed);
+  await abrirCopaDoAno(
+    repositorios,
+    anoNovo,
+    seed,
+    temporadasAtuais[0]?.competicao.modelo ?? undefined,
+  );
 
   return { anoAnterior, anoNovo, movimentacoes, temporadas };
 }

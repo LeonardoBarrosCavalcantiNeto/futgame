@@ -19,10 +19,12 @@ import { lesionadosDoClube, suspensosDaTemporada } from "./suspensoes";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
 import { clubeRepositorio } from "./repositorios/clube-repositorio";
 import { repararPatrocinios } from "./servico-financas";
+import { compararDatas } from "../core/calendario/datas";
 import {
   avancar,
-  carregarTemporadas,
+  carregarTemporadasNaData,
   partidaPendenteEmQualquerCompeticao,
+  temporadaNaData,
   type ResultadoDoAvanco,
 } from "./servico-avanco";
 import { anoDaTemporadaEm } from "../core/calendario/calendario-temporada";
@@ -147,8 +149,10 @@ export function anoDaData(data: string): number {
 }
 
 /**
- * Temporadas do ano da data do jogo: se nenhuma liga tem temporada nesse ano, cria todas
- * (jogo novo ou virada de ano); se já existem, só recarrega.
+ * Temporadas correntes na data do jogo, resolvidas POR COMPETIÇÃO (9.49 —
+ * save misto tem modelos/anos diferentes por país na mesma data): a que
+ * falta é criada (jogo novo), a pré-criada da virada é carregada (vão
+ * europeu), as demais só recarregam.
  */
 export async function abrirTemporadas(
   repositorios: RepositoriosDaTemporada,
@@ -158,9 +162,6 @@ export async function abrirTemporadas(
   const ligas = (await repositorios.competicoes.listar()).filter(
     (c) => c.tipo === "LIGA" || c.tipo === "ESTADUAL",
   );
-  // shortcut: fatia 1 (9.48) assume UM modelo por carreira (o da primeira
-  // liga); modelos diferentes convivendo por país são a fatia (b) da 9.47.
-  const ano = anoDaTemporadaEm(dataJogo, ligas[0]?.modelo);
 
   // Backfill de patrocínios (9.19): carreira nova e saves antigos ganham
   // contrato pela fórmula da reputação (idempotente).
@@ -174,23 +175,49 @@ export async function abrirTemporadas(
     );
   }
 
-  const existentes: { competicao: Competicao; temporada: Temporada }[] = [];
+  const correntes: { competicao: Competicao; temporada: Temporada }[] = [];
+  const faltantesPorAno = new Map<number, Set<number>>();
   for (const liga of ligas) {
-    const temporada = await repositorios.temporadas.buscar(liga.id, ano);
-    if (temporada) existentes.push({ competicao: liga, temporada });
+    const atual = await temporadaNaData(repositorios, liga, dataJogo);
+    if (atual) {
+      correntes.push({ competicao: liga, temporada: atual });
+      continue;
+    }
+    // Sem temporada: cria a do ano de referência — europeia em jan–jul sem
+    // nenhuma anterior é a que VAI estrear em agosto (ano de referência + 1).
+    const anoRef = anoDaTemporadaEm(dataJogo, liga.modelo);
+    const semAnterior = !(await repositorios.temporadas.buscar(liga.id, anoRef - 1));
+    const anoCriar =
+      liga.modelo === "europeia" && Number(dataJogo.slice(5, 7)) < 8 && semAnterior
+        ? anoRef + 1
+        : anoRef;
+    const grupo = faltantesPorAno.get(anoCriar) ?? new Set<number>();
+    grupo.add(liga.id);
+    faltantesPorAno.set(anoCriar, grupo);
   }
-  if (existentes.length === 0) {
-    const iniciadas = await iniciarTemporada(repositorios, ano, seed);
-    await abrirCopaDoAno(repositorios, ano, seed);
-    return iniciadas;
+  for (const [anoCriar, ids] of faltantesPorAno) {
+    correntes.push(
+      ...(await iniciarTemporada(repositorios, anoCriar, seed, {
+        apenasCompeticaoIds: ids,
+      })),
+    );
   }
+
   // Backfill de saves antigos formato 2 (8.2B-3): temporada com etapas e zero
   // participações ganha as de liga pelo atalho — idempotente; formato 1 segue.
-  for (const { competicao, temporada } of existentes) {
+  // (As recém-criadas já nascem com participações; o reparo é no-op nelas.)
+  for (const { competicao, temporada } of correntes) {
     await repararParticipacoesDeLiga(repositorios, competicao, temporada);
   }
-  await abrirCopaDoAno(repositorios, ano, seed);
-  return carregarTemporadas(repositorios, ano);
+  // Copas: uma abertura por (ano, modelo) distinto das temporadas correntes.
+  const pares = new Set(
+    correntes.map((t) => `${t.temporada.ano}|${t.competicao.modelo ?? "ano-civil"}` as const),
+  );
+  for (const par of pares) {
+    const [ano, modelo] = par.split("|") as [string, "ano-civil" | "europeia"];
+    await abrirCopaDoAno(repositorios, Number(ano), seed, modelo);
+  }
+  return carregarTemporadasNaData(repositorios, dataJogo);
 }
 
 async function abrirCarreira(save: Save): Promise<Carreira> {
@@ -240,11 +267,37 @@ export interface ResultadoDoAvancoCarreira {
   virada?: import("./servico-virada").ResultadoDaVirada;
 }
 
+/** Competições cujo calendário encerrou na data do evento (9.49). */
+export function selecionarEncerradas(
+  temporadas: readonly TemporadaIniciada[],
+  dataEvento: string,
+): TemporadaIniciada[] {
+  return temporadas.filter((t) => compararDatas(t.calendario.fim, dataEvento) <= 0);
+}
+
+/**
+ * Data do save após a virada (9.49): pula para 1/jan do ano novo SÓ quando
+ * é seguro — nenhum europeu restante (pular de 31/dez a 1/jan apagaria uma
+ * rodada europeia caindo em 1/jan) — e o conjunto encerrado é civil. Nos
+ * demais casos fica na data do FIM: a temporada nova já nasceu e o relógio
+ * segue contínua para os eventos dos outros países.
+ */
+export function dataNovaAposVirada(
+  encerradas: readonly TemporadaIniciada[],
+  restantes: readonly TemporadaIniciada[],
+  dataEvento: string,
+  anoNovo: number,
+): string {
+  const temEuropeuRestante = restantes.some((t) => t.competicao.modelo === "europeia");
+  const soEuropeias = encerradas.every((t) => t.competicao.modelo === "europeia");
+  return temEuropeuRestante || soEuropeias ? dataEvento : `${anoNovo}-01-01`;
+}
+
 /**
  * Avança até o próximo compromisso e grava a data nova no save.
- * Se o evento for FIM_TEMPORADA, em vez de só gravar o fim a temporada vira:
- * aplica acesso/rebaixamento, abre o ano seguinte e a data vai para 1/jan
- * (civil) ou 1/ago do ano novo (europeia, 9.48).
+ * Se o evento for FIM_TEMPORADA, em vez de só gravar o fim as temporadas
+ * encerradas viram: aplica acesso/rebaixamento, abre o ano seguinte — num
+ * save misto só o conjunto encerrado vira; o resto segue em andamento (9.49).
  */
 export async function avancarCarreira(carreira: Carreira): Promise<ResultadoDoAvancoCarreira> {
   const avanco = await avancar(
@@ -256,24 +309,27 @@ export async function avancarCarreira(carreira: Carreira): Promise<ResultadoDoAv
   );
 
   if (avanco.evento.tipo === "FIM_TEMPORADA") {
+    const encerradas = selecionarEncerradas(carreira.temporadas, avanco.data);
+    const alvo = encerradas.length > 0 ? encerradas : carreira.temporadas;
     const virada = await virarTemporada(
       repositoriosDoJogo,
       getDb,
-      carreira.temporadas,
+      alvo,
       avanco.data,
       Date.now() % 2 ** 32,
     );
-    // Virada (9.48): europeia recomeça em 1/ago do ano novo; civil, em 1/jan.
-    const dataNova =
-      carreira.temporadas[0]?.competicao.modelo === "europeia"
-        ? `${virada.anoNovo}-08-01`
-        : `${virada.anoNovo}-01-01`;
+    const restantes = carreira.temporadas.filter((t) => !alvo.includes(t));
+    const dataNova = dataNovaAposVirada(alvo, restantes, avanco.data, virada.anoNovo);
+    const novasPorCompeticao = new Map(virada.temporadas.map((t) => [t.competicao.id, t]));
+    const temporadasFinais = carreira.temporadas.map(
+      (t) => novasPorCompeticao.get(t.competicao.id) ?? t,
+    );
     await salvarJogo(dataNova);
     return {
       carreira: {
         ...carreira,
         save: { ...carreira.save, dataJogo: dataNova },
-        temporadas: virada.temporadas,
+        temporadas: temporadasFinais,
       },
       avanco,
       virada,

@@ -1,3 +1,4 @@
+import type { ModeloDeCalendario } from "../core/calendario/calendario-temporada";
 import type { Competicao } from "../core/modelos/competicao";
 import type { Banco } from "./banco";
 import { clubeIdsDaTemporada } from "./classificacao-da-temporada";
@@ -114,10 +115,16 @@ export async function abrirCopaDoAno(
   repositorios: RepositoriosDaTemporada,
   ano: number,
   seed: number,
+  modelo?: ModeloDeCalendario,
 ): Promise<{ competicaoId: number; temporadaId: number } | null> {
   void seed;
+  // Save misto (9.49): a chamada por (ano, modelo) só abre as copas daquele
+  // modelo — sem filtro (chamadas legadas), todas as declaradas.
   const declaradas = (await repositorios.competicoes.listar()).filter(
-    (c) => c.tipo === "COPA" && c.formatoId === FORMATO_COPA_NACIONAL,
+    (c) =>
+      c.tipo === "COPA" &&
+      c.formatoId === FORMATO_COPA_NACIONAL &&
+      (!modelo || (c.modelo ?? "ano-civil") === modelo),
   );
   let primeira: { competicaoId: number; temporadaId: number } | null = null;
   for (const copa of declaradas) {

@@ -56,15 +56,64 @@ export async function carregarTemporadas(
   repositorios: RepositoriosDaTemporada,
   ano: number,
 ): Promise<TemporadaIniciada[]> {
-  const { competicoes, temporadas, partidas } = repositorios;
+  const { competicoes, temporadas } = repositorios;
   const ligas = (await competicoes.listar()).filter(
     (competicao) => competicao.tipo === "LIGA" || competicao.tipo === "ESTADUAL",
   );
 
-  const carregadas: TemporadaIniciada[] = [];
+  const pares: { competicao: Competicao; temporada: TemporadaIniciada["temporada"] }[] = [];
   for (const competicao of ligas) {
     const temporada = await temporadas.buscar(competicao.id, ano);
     if (!temporada) throw new Error(`A temporada ${ano} de ${competicao.nome} não foi iniciada.`);
+    pares.push({ competicao, temporada });
+  }
+  return montarIniciadas(repositorios, pares);
+}
+
+/**
+ * Temporada corrente de UMA competição numa data (9.49): a do ano de
+ * referência do seu modelo; se ela já encerrou, a próxima (pré-criada pela
+ * virada — o vão de junho/julho europeu); sem próxima, ela mesma.
+ */
+export async function temporadaNaData(
+  repositorios: RepositoriosDaTemporada,
+  competicao: Competicao,
+  dataJogo: string,
+): Promise<TemporadaIniciada["temporada"] | null> {
+  const ano = anoDaTemporadaEm(dataJogo, competicao.modelo);
+  const atual = await repositorios.temporadas.buscar(competicao.id, ano);
+  if (atual && atual.status !== "ENCERRADA") return atual;
+  const proxima = await repositorios.temporadas.buscar(competicao.id, ano + 1);
+  return proxima ?? atual;
+}
+
+/** Temporadas correntes de todas as ligas na data do jogo (save misto, 9.49). */
+export async function carregarTemporadasNaData(
+  repositorios: RepositoriosDaTemporada,
+  dataJogo: string,
+): Promise<TemporadaIniciada[]> {
+  const ligas = (await repositorios.competicoes.listar()).filter(
+    (competicao) => competicao.tipo === "LIGA" || competicao.tipo === "ESTADUAL",
+  );
+  const pares: { competicao: Competicao; temporada: TemporadaIniciada["temporada"] }[] = [];
+  for (const competicao of ligas) {
+    const temporada = await temporadaNaData(repositorios, competicao, dataJogo);
+    if (!temporada) {
+      throw new Error(`A temporada de ${competicao.nome} em ${dataJogo} não foi iniciada.`);
+    }
+    pares.push({ competicao, temporada });
+  }
+  return montarIniciadas(repositorios, pares);
+}
+
+async function montarIniciadas(
+  repositorios: RepositoriosDaTemporada,
+  pares: readonly { competicao: Competicao; temporada: TemporadaIniciada["temporada"] }[],
+): Promise<TemporadaIniciada[]> {
+  const { competicoes, partidas } = repositorios;
+  const carregadas: TemporadaIniciada[] = [];
+  for (const { competicao, temporada } of pares) {
+    const ano = temporada.ano;
     const persistidas = await partidas.listarDaTemporada(temporada.id);
     const rodadasPersistidas = persistidas.reduce((maior, p) => Math.max(maior, p.rodada), 0);
     const quantidadeDeClubes = (

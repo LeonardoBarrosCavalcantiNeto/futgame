@@ -807,14 +807,20 @@ export async function iniciarTemporada(
   repositorios: RepositoriosDaTemporada,
   ano: number,
   seed: number,
-  opcoes?: { clubesPorCompeticao?: ReadonlyMap<number, readonly number[]> },
+  opcoes?: {
+    clubesPorCompeticao?: ReadonlyMap<number, readonly number[]>;
+    /** Só estas competições (9.49): abertura/virada por país em save misto. */
+    apenasCompeticaoIds?: ReadonlySet<number>;
+  },
 ): Promise<TemporadaIniciada[]> {
   const { competicoes, temporadas, partidas } = repositorios;
 
   // Estaduais (9.27) abrem como campeonato anual junto das ligas (rodadas por
   // formato/etapas do pack); a escada de acesso segue só entre LIGA.
   const ligas = (await competicoes.listar()).filter(
-    (competicao) => competicao.tipo === "LIGA" || competicao.tipo === "ESTADUAL",
+    (competicao) =>
+      (competicao.tipo === "LIGA" || competicao.tipo === "ESTADUAL") &&
+      (!opcoes?.apenasCompeticaoIds || opcoes.apenasCompeticaoIds.has(competicao.id)),
   );
   if (ligas.length === 0) throw new Error("Não há ligas para iniciar a temporada.");
 
