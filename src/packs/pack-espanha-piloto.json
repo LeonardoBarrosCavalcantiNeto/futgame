@@ -33,7 +33,8 @@
     {
       "id": "espanha",
       "nome": "Espanha",
-      "confederacaoId": "uefa"
+      "confederacaoId": "uefa",
+      "modelo": "europeia"
     }
   ],
   "competicoes": [
