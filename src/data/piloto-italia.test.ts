@@ -21,6 +21,8 @@ import { virarTemporada } from "./servico-virada";
  * A fonte italiana traz só nome/cidade, sem estádio — o piloto nasce sem
  * arenas (bilheteria pela fórmula histórica por reputação) até uma fonte
  * com estádios cobri-la. Escada 3↑/3↓ diretos (real: 2 diretos + playoff).
+ * Modelo europeu (9.55): o pack declara `modelo: "europeia"` — ligas e
+ * Coppa Ago–Mai (datas da copa europeias: 1ª quarta de agosto → 1ª de maio).
  */
 describe("piloto Itália ponta a ponta (9.34/9.35)", () => {
   it("importa 2 divisões (40 clubes, sem estádios na fonte), joga o ano, vira com 3↑/3↓ e recarrega sem duplicar", async () => {
@@ -36,7 +38,9 @@ describe("piloto Itália ponta a ponta (9.34/9.35)", () => {
     );
     expect(napoli[0]).toEqual({ cidade: "Napoli", estadio_id: null });
 
-    const temporadas = await abrirTemporadas(repositorios, "2027-01-01", 42);
+    const temporadas = await abrirTemporadas(repositorios, "2027-08-01", 42);
+    expect(temporadas[0]?.competicao.modelo).toBe("europeia");
+    expect(temporadas[0]?.calendario).toMatchObject({ inicio: "2027-08-01", fim: "2028-05-31" });
     // A copa não vira temporada (o avanço a alcança pelas datas das partidas).
     expect(temporadas.map((t) => t.competicao.nome).sort()).toEqual(["Serie A", "Serie B"]);
     // Liga + copa nacional no mesmo ano (8.3): 40 clubes × 2 competições.
@@ -69,7 +73,7 @@ describe("piloto Itália ponta a ponta (9.34/9.35)", () => {
       }
     };
 
-    let data = "2027-01-01";
+    let data = "2027-08-01";
     for (let passo = 0; passo < 300; passo++) {
       await jogarPendente(data);
       let avanco;
@@ -93,6 +97,13 @@ describe("piloto Itália ponta a ponta (9.34/9.35)", () => {
        FROM partidas WHERE mandante_id <> visitante_id`,
     );
     expect(totais[0]).toEqual({ total: 829, agendadas: 0 });
+    // Final da Coppa na 1ª quarta de maio europeia (9.55).
+    const datasCopa = await banco.select<{ max_data: string }[]>(
+      `SELECT MAX(p.data) AS max_data FROM partidas p
+       JOIN temporadas t ON t.id = p.temporada_id
+       JOIN competicoes c ON c.id = t.competicao_id WHERE c.tipo = 'COPA'`,
+    );
+    expect(datasCopa[0]?.max_data).toBe("2028-05-03");
 
     // Premiação por fase vencida da copa (9.30) rodou no ano.
     const premiacaoFase = await banco.select<{ total: number }[]>(
@@ -105,7 +116,7 @@ describe("piloto Itália ponta a ponta (9.34/9.35)", () => {
       repositorios,
       repositorios.obterBanco,
       temporadas,
-      "2027-12-31",
+      "2028-05-31",
       42,
     );
     expect(virada.anoNovo).toBe(2028);
@@ -118,7 +129,9 @@ describe("piloto Itália ponta a ponta (9.34/9.35)", () => {
     );
     expect(titulos[0]?.total).toBe(3);
 
-    const de2028 = await abrirTemporadas(repositorios, "2028-01-01", 42);
+    const de2028 = await abrirTemporadas(repositorios, "2028-08-01", 42);
+    expect(de2028[0]?.calendario.inicio).toBe("2028-08-01");
+    expect(de2028[0]?.calendario.fim).toBe("2029-05-31");
     expect(de2028.map((t) => t.competicao.nome).sort()).toEqual(["Serie A", "Serie B"]);
     const totalParticipacoes = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM participacoes",

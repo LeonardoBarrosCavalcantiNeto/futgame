@@ -1,6 +1,7 @@
 import { Aleatorio } from "../core/aleatorio";
 import { adicionarDias, compararDatas, montarData } from "../core/calendario/datas";
 import type { CalendarioTemporada } from "../core/calendario/calendario-temporada";
+import type { ModeloDeCalendario } from "../core/calendario/calendario-temporada";
 import { datasDaCopa } from "../core/copa/chaveamento";
 import { parearRodadaSuica } from "../core/competicoes/suico";
 import { gerarRodadas } from "../core/competicoes/round-robin";
@@ -27,25 +28,35 @@ import {
  * (a âncora das datas reais da copa, `datasDaCopa`) — a copa tem calendário
  * próprio, fora das rodadas de domingo da liga.
  */
-export function datasDasRodadasDaCopa(ano: number, totalDeRodadas: number): string[] {
-  const ancora = datasDaCopa(ano).primeira[0]!;
+export function datasDasRodadasDaCopa(
+  ano: number,
+  totalDeRodadas: number,
+  modelo?: ModeloDeCalendario | null,
+): string[] {
+  const ancora = datasDaCopa(ano, modelo).primeira[0]!;
   const datas = Array.from({ length: totalDeRodadas }, (_, indice) =>
     adicionarDias(ancora, indice * 7),
   );
   const ultima = datas[datas.length - 1];
-  if (ultima && compararDatas(ultima, montarData(ano, 12, 31)) >= 0) {
+  const fim = modelo === "europeia" ? montarData(ano + 1, 5, 31) : montarData(ano, 12, 31);
+  if (ultima && compararDatas(ultima, fim) >= 0) {
     throw new Error(`${totalDeRodadas} rodadas não cabem na temporada da copa de ${ano}.`);
   }
   return datas;
 }
 
 /** Calendário sintético da copa (só as datas das rodadas interessam aos geradores). */
-export function calendarioDaCopa(ano: number, totalDeRodadas: number): CalendarioTemporada {
+export function calendarioDaCopa(
+  ano: number,
+  totalDeRodadas: number,
+  modelo?: ModeloDeCalendario | null,
+): CalendarioTemporada {
+  const europeia = modelo === "europeia";
   return {
     ano,
-    inicio: montarData(ano, 1, 1),
-    fim: montarData(ano, 12, 31),
-    datasDasRodadas: datasDasRodadasDaCopa(ano, totalDeRodadas),
+    inicio: europeia ? montarData(ano, 8, 1) : montarData(ano, 1, 1),
+    fim: europeia ? montarData(ano + 1, 5, 31) : montarData(ano, 12, 31),
+    datasDasRodadas: datasDasRodadasDaCopa(ano, totalDeRodadas, modelo),
     janelas: [],
   };
 }
@@ -122,7 +133,7 @@ export async function abrirCopaSuica(
     await repositorios.participacoes.registrar(clubeId, temporada.id, etapaId);
   }
   const ordem = embaralhar(participantes, new Aleatorio(seed + competicao.id));
-  const data = datasDasRodadasDaCopa(ano, config.rodadas)[0]!;
+  const data = datasDasRodadasDaCopa(ano, config.rodadas, competicao.modelo)[0]!;
   await repositorios.partidas.inserirCalendario(
     temporada.id,
     parearRodadaSuica(ordem, new Set()).map((confronto) => ({
@@ -166,7 +177,7 @@ export async function abrirCopaFaseDeLiga(
   }
   const ordem = embaralhar(participantes, new Aleatorio(seed + competicao.id));
   const rodadas = gerarRodadas(ordem, 1).slice(0, config.rodadas);
-  const datas = datasDasRodadasDaCopa(ano, config.rodadas);
+  const datas = datasDasRodadasDaCopa(ano, config.rodadas, competicao.modelo);
   await repositorios.partidas.inserirCalendario(
     temporada.id,
     rodadas.flatMap((rodada, indice) =>
@@ -207,7 +218,7 @@ export async function jogarRodadasVencidasDaCopaDeFase(
   const configFase = configSuica ? null : configuracaoDaFaseDeLiga(competicao, clubes.length);
   const totalRodadas = configSuica?.rodadas ?? configFase?.rodadas;
   if (totalRodadas === undefined) return;
-  const calendario = calendarioDaCopa(temporada.ano, totalRodadas);
+  const calendario = calendarioDaCopa(temporada.ano, totalRodadas, competicao.modelo);
 
   for (let rodada = 1; rodada <= totalRodadas; rodada++) {
     let daRodada = (await repositorios.partidas.listarDaTemporada(temporada.id)).filter(

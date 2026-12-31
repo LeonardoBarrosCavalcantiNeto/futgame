@@ -332,7 +332,7 @@ export async function avancar(
     const inferiores = ordemDeEntradaDaCopa(
       clubesPorNivel.filter((_, i) => (ligasOrdenadas[i]!.competicao.nivel ?? 99) !== nivelMinimo),
     );
-    const config = configuracaoDaCopaNacional(ano, entrada, inferiores);
+    const config = configuracaoDaCopaNacional(ano, entrada, inferiores, copa.modelo);
     const participantesOrdenados =
       inferiores.length > config.entradaTardia!.sobreviventesNecessarios
         ? inferiores

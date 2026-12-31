@@ -87,7 +87,7 @@ async function abrirUmaCopaNacional(
   const inferiores = ordemDeEntradaDaCopa(
     clubesPorNivel.filter((_, i) => (ligas[i]!.nivel ?? 99) !== nivelMinimo),
   );
-  const config = configuracaoDaCopaNacional(ano, entrada, inferiores);
+  const config = configuracaoDaCopaNacional(ano, entrada, inferiores, copa.modelo);
   // Com preliminares, quem abre é o pool inferior; sem elas (inferiores já são
   // os sobreviventes exatos), a chave abre mesclada com a entrada tardia.
   const primeiraFase =

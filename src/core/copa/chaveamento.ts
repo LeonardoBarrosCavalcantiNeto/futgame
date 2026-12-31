@@ -1,4 +1,5 @@
 import { Aleatorio } from "../aleatorio";
+import type { ModeloDeCalendario } from "../calendario/calendario-temporada";
 import { adicionarDias, diaDaSemana, primeiroDiaDaSemanaDoMes } from "../calendario/datas";
 import { embaralhar } from "../embaralhar";
 
@@ -21,19 +22,28 @@ export interface PartidaDaCopa {
 
 const QUARTA_FEIRA = 3;
 
-/** Datas das fases da Copa: quartas-feiras a partir da 1ª quarta de fevereiro. */
-export function datasDaCopa(ano: number): Record<FaseDaCopa, string[]> {
-  const primeiraQuarta = primeiroDiaDaSemanaDoMes(ano, 2, QUARTA_FEIRA);
+/**
+ * Datas das fases da Copa: quartas-feiras semanais. Civil: a partir da 1ª
+ * quarta de fevereiro, final na 1ª quarta de dezembro do mesmo ano.
+ * Europeia (9.55): mesmos offsets a partir da 1ª quarta de agosto, final
+ * na 1ª quarta de maio do ano seguinte (a chave é a do ano de início).
+ */
+export function datasDaCopa(
+  ano: number,
+  modelo?: ModeloDeCalendario | null,
+): Record<FaseDaCopa, string[]> {
+  const europeia = modelo === "europeia";
+  const primeiraQuarta = primeiroDiaDaSemanaDoMes(ano, europeia ? 8 : 2, QUARTA_FEIRA);
   const quarta = (semanas: number) => adicionarDias(primeiraQuarta, semanas * 7);
   return {
-    // 1ª fase: 3 quartas em fevereiro/março (jogo único da Série B).
+    // 1ª fase: 3 quartas (jogo único da divisão inferior/preliminar).
     primeira: [quarta(0), quarta(1), quarta(2)],
-    // Oitavas: ida e volta em abril/maio (Série A estreia).
+    // Oitavas: ida e volta (a elite estreia).
     oitavas: [quarta(9), quarta(10)],
     quartas: [quarta(16), quarta(17)],
     semis: [quarta(24), quarta(25)],
-    // Final única no início de dezembro (primeira quarta de dezembro).
-    final: [primeiroDiaDaSemanaDoMes(ano, 12, QUARTA_FEIRA)],
+    // Final única: 1ª quarta de dezembro (civil) ou de maio A+1 (europeia).
+    final: [primeiroDiaDaSemanaDoMes(europeia ? ano + 1 : ano, europeia ? 5 : 12, QUARTA_FEIRA)],
   };
 }
 

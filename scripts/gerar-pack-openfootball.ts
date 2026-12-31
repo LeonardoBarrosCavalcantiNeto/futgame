@@ -159,6 +159,8 @@ const PILOTOS: Record<string, ConfigPiloto> = {
       },
     ],
     copaNacional: "Coppa Italia",
+    // Modelo europeu (9.55): Serie A/B e Coppa Italia Ago–Mai.
+    modelo: "europeia",
   },
 };
 

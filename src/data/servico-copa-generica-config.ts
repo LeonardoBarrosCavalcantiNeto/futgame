@@ -1,3 +1,4 @@
+import type { ModeloDeCalendario } from "../core/calendario/calendario-temporada";
 import { datasDaCopa, type FaseDaCopa } from "../core/copa/chaveamento";
 import { adicionarDias } from "../core/calendario/datas";
 import type { ConfiguracaoDeCopa } from "./servico-copa-generica";
@@ -36,8 +37,12 @@ export function ordemDeEntradaDaCopa(clubesPorNivel: readonly (readonly number[]
  * o avanço nunca tenta jogar uma fase antes das anteriores existirem.
  */
 /** Datas por fase ancoradas nas datas reais da copa, contadas do fim da chave. */
-function datasPorFaseParaTotal(ano: number, totalDeFases: number): string[][] {
-  const datas = datasDaCopa(ano);
+function datasPorFaseParaTotal(
+  ano: number,
+  totalDeFases: number,
+  modelo?: ModeloDeCalendario | null,
+): string[][] {
+  const datas = datasDaCopa(ano, modelo);
 
   // Âncoras reais por distância até a final (0 = final, 1 = semis, ...).
   const ancorasReais: FaseDaCopa[] = ["final", "semis", "quartas", "oitavas", "primeira"];
@@ -81,6 +86,7 @@ export function configuracaoDaCopaNacional(
   ano: number,
   clubesDaEntrada: readonly number[],
   clubesInferiores: readonly number[],
+  modelo?: ModeloDeCalendario | null,
 ): ConfiguracaoDeCopa {
   if (clubesDaEntrada.length < 2) {
     throw new Error("A copa nacional precisa de ao menos 2 clubes na primeira divisão.");
@@ -116,7 +122,7 @@ export function configuracaoDaCopaNacional(
           ]),
     ],
     campoNeutroNaFinal: true,
-    datasPorFase: datasPorFaseParaTotal(ano, totalDeFases),
+    datasPorFase: datasPorFaseParaTotal(ano, totalDeFases, modelo),
     entradaTardia: {
       fase: confrontosPreliminares.length,
       clubes: [...clubesDaEntrada],

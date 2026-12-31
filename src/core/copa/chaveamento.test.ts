@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { diaDaSemana } from "../calendario/datas";
 import {
   chaveamentoInicialDaCopa,
   datasDaCopa,
@@ -30,6 +31,21 @@ describe("chaveamento da Copa", () => {
     }
     expect(datas.final[0]).toContain("-12-");
     expect(quartaDepoisDe("2027-02-03")).toBe("2027-02-10");
+  });
+
+  it("modelo europeia (9.55): quartas de agosto à final em maio de A+1", () => {
+    const datas = datasDaCopa(2027, "europeia");
+    for (const lista of Object.values(datas)) {
+      for (const data of lista) {
+        expect(diaDaSemana(data)).toBe(3);
+        expect(data >= "2027-08-01" && data <= "2028-05-31").toBe(true);
+      }
+    }
+    expect(datas.primeira).toEqual(["2027-08-04", "2027-08-11", "2027-08-18"]);
+    expect(datas.semis[0]?.startsWith("2028-01")).toBe(true);
+    expect(datas.final).toEqual(["2028-05-03"]);
+    // Civil segue fevereiro→dezembro do mesmo ano.
+    expect(datasDaCopa(2027).primeira[0]).toBe("2027-02-03");
   });
 
   it("oitavas ida e volta geram 2 jogos por confronto, com mando invertido", () => {
