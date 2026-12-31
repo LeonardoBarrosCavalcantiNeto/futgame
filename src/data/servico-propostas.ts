@@ -9,6 +9,7 @@ import {
 import type { Banco } from "./banco";
 import { clubeRepositorio } from "./repositorios/clube-repositorio";
 import { criarEmprestimoRepositorio } from "./repositorios/emprestimo-repositorio";
+import { criarNegociacaoRepositorio, type Negociacao } from "./repositorios/negociacao-repositorio";
 import { jogadorRepositorio } from "./repositorios/jogador-repositorio";
 import { emprestarJogador } from "./servico-emprestimo";
 import { fecharContratacao } from "./servico-mercado";
@@ -36,6 +37,8 @@ export interface PropostaParaMostrar {
   comOpcao: boolean;
   valorOpcao: number | null;
   dataExpiracao: string;
+  /** Histórico da negociação (9.46): mensagens do treinador e da CPU. */
+  mensagens: Negociacao[];
 }
 
 interface LinhaProposta {
@@ -193,6 +196,11 @@ export async function listarPropostasPendentes(
      ORDER BY p.id`,
     [clubeId],
   );
+  const negociacoes = criarNegociacaoRepositorio(async () => banco);
+  const mensagens = new Map<number, Negociacao[]>();
+  for (const linha of linhas) {
+    mensagens.set(linha.id, await negociacoes.listarDaProposta(linha.id, banco));
+  }
   return linhas.map((linha) => ({
     id: linha.id,
     jogadorId: linha.jogador_id,
@@ -206,6 +214,7 @@ export async function listarPropostasPendentes(
     comOpcao: linha.com_opcao === 1,
     valorOpcao: linha.valor_opcao,
     dataExpiracao: linha.data_expiracao,
+    mensagens: mensagens.get(linha.id) ?? [],
   }));
 }
 
@@ -330,6 +339,24 @@ export async function contrapropor(
       [novoValor, propostaId],
     );
   }
+  // Thread da negociação (9.46): o pedido do treinador e a resposta da CPU.
+  const negociacoes = criarNegociacaoRepositorio(async () => banco);
+  const rotulo = ehTransferencia ? "valor" : "opção de compra";
+  const formatar = (v: number) => `${Math.round(v / 1000)} mil`;
+  await negociacoes.registrar(
+    propostaId,
+    "TREINADOR",
+    `Pede ${formatar(novoValor)} de ${rotulo}.`,
+    banco,
+  );
+  await negociacoes.registrar(
+    propostaId,
+    "CPU",
+    aceita
+      ? `Aceita ${formatar(novoValor)} de ${rotulo}.`
+      : `Recusa; mantém ${formatar(valorVigente)}.`,
+    banco,
+  );
   return { aceita, valor: aceita ? novoValor : valorVigente };
 }
 

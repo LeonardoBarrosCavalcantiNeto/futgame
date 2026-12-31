@@ -168,6 +168,7 @@ export function MercadoTela({
                 key={proposta.id}
                 style={{
                   display: "flex",
+                  flexWrap: "wrap",
                   justifyContent: "space-between",
                   alignItems: "center",
                   gap: 12,
@@ -207,6 +208,32 @@ export function MercadoTela({
                   >
                     Recusar
                   </button>
+                  {proposta.mensagens.length > 0 && (
+                    <div
+                      style={{
+                        flexBasis: "100%",
+                        display: "grid",
+                        gap: 2,
+                        padding: "4px 0 2px 10px",
+                        borderLeft: `2px solid ${TEMA.borda}`,
+                        fontSize: 13,
+                        color: TEMA.textoSecundario,
+                      }}
+                    >
+                      {proposta.mensagens.map((mensagem, indice) => (
+                        <span key={indice}>
+                          <strong
+                            style={{
+                              color: mensagem.autor === "CPU" ? TEMA.destaque : TEMA.texto,
+                            }}
+                          >
+                            {mensagem.autor === "CPU" ? proposta.clubeProponenteNome : "Você"}:
+                          </strong>{" "}
+                          {mensagem.texto}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   {proposta.tipo === "TRANSFERENCIA" && onContrapropor && (
                     <>
                       <input

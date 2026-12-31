@@ -51,6 +51,7 @@ export const TABELAS_PARA_LIMPAR = [
   "patrocinios",
   "contratos",
   "emprestimos",
+  "negociacoes",
   "propostas",
   "escalacoes",
   "taticas",

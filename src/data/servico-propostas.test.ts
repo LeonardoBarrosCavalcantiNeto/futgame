@@ -12,6 +12,7 @@ import {
   recusarProposta,
   sinalizarVenda,
 } from "./servico-propostas";
+import { criarNegociacaoRepositorio } from "./repositorios/negociacao-repositorio";
 import type { TemporadaIniciada } from "./servico-temporada";
 
 async function preparar() {
@@ -235,5 +236,33 @@ describe("propostas da CPU (9.14)", () => {
       [propostaId],
     );
     expect(depois[0]?.valor_opcao).toBe(500000);
+  });
+
+  it("cada contraproposta grava a thread: pedido do treinador + resposta da CPU (9.46)", async () => {
+    const { banco, meuClubeId, cpuId, craqueId } = await preparar();
+    const r = await banco.execute(
+      `INSERT INTO propostas
+         (jogador_id, clube_proponente_id, clube_destinatario_id, tipo, valor, salario,
+          status, data_janela, data_expiracao, criada_em)
+       VALUES ($1, $2, $3, 'TRANSFERENCIA', 300000, 1000, 'PENDENTE', '2027-01-01', '2027-03-31', $4)`,
+      [craqueId, cpuId, meuClubeId, JANELA],
+    );
+    const propostaId = r.lastInsertId as number;
+    await contrapropor(banco, propostaId, 400000, JANELA);
+    await contrapropor(banco, propostaId, 999999999, JANELA);
+
+    const thread = await criarNegociacaoRepositorio(async () => banco).listarDaProposta(
+      propostaId,
+      banco,
+    );
+    expect(thread.map((m) => `${m.autor}: ${m.texto}`)).toEqual([
+      "TREINADOR: Pede 400 mil de valor.",
+      "CPU: Aceita 400 mil de valor.",
+      "TREINADOR: Pede 1000000 mil de valor.",
+      "CPU: Recusa; mantém 400 mil.",
+    ]);
+    // O histórico aparece na listagem das pendentes.
+    const pendentes = await listarPropostasPendentes(banco, meuClubeId, JANELA);
+    expect(pendentes[0]?.mensagens).toHaveLength(4);
   });
 });
