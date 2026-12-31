@@ -19,6 +19,8 @@ import { virarTemporada } from "./servico-virada";
  * dos demais pilotos — 18 clubes em turno e returno (306 jogos), elencos
  * procedurais `origem: "gerado"`. A fonte traz slugs duplicados fora da
  * primeira divisão (variantes de Rehden); nenhum participante ficou de fora.
+ * Modelo europeu (9.53): o pack declara `modelo: "europeia"` — temporada
+ * 2027-08-01 → 2028-05-31, virada reabrindo em 2028-08-01.
  */
 describe("piloto Alemanha ponta a ponta (9.32)", () => {
   it("importa os 18 clubes com estádios, joga 306 partidas, vira e recarrega sem duplicar", async () => {
@@ -34,8 +36,12 @@ describe("piloto Alemanha ponta a ponta (9.32)", () => {
     );
     expect(arena[0]).toEqual({ nome: "Allianz Arena", cidade: "München" });
 
-    const temporadas = await abrirTemporadas(repositorios, "2027-01-01", 42);
+    const temporadas = await abrirTemporadas(repositorios, "2027-08-01", 42);
     expect(temporadas.map((t) => t.competicao.nome)).toEqual(["Bundesliga"]);
+    expect(temporadas[0]?.competicao.modelo).toBe("europeia");
+    expect(temporadas[0]?.calendario.inicio).toBe("2027-08-01");
+    expect(temporadas[0]?.calendario.fim).toBe("2028-05-31");
+    expect(temporadas[0]?.calendario.datasDasRodadas[0]).toBe("2027-08-14");
     const participacoes = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM participacoes",
     );
@@ -65,7 +71,7 @@ describe("piloto Alemanha ponta a ponta (9.32)", () => {
       }
     };
 
-    let data = "2027-01-01";
+    let data = "2027-08-01";
     for (let passo = 0; passo < 300; passo++) {
       await jogarPendente(data);
       let avanco;
@@ -85,11 +91,14 @@ describe("piloto Alemanha ponta a ponta (9.32)", () => {
     expect(partidas).toHaveLength(306);
     expect(partidas.filter((p) => p.status === "AGENDADA")).toEqual([]);
 
+    expect(partidas[0]?.data.startsWith("2027-08")).toBe(true);
+    expect(partidas.every((p) => p.data <= "2028-05-31")).toBe(true);
+
     const virada = await virarTemporada(
       repositorios,
       repositorios.obterBanco,
       temporadas,
-      "2027-12-31",
+      "2028-05-31",
       42,
     );
     expect(virada.anoNovo).toBe(2028);
@@ -100,7 +109,9 @@ describe("piloto Alemanha ponta a ponta (9.32)", () => {
     );
     expect(titulos[0]?.total).toBe(1);
 
-    const de2028 = await abrirTemporadas(repositorios, "2028-01-01", 42);
+    const de2028 = await abrirTemporadas(repositorios, "2028-08-01", 42);
+    expect(de2028[0]?.calendario.inicio).toBe("2028-08-01");
+    expect(de2028[0]?.calendario.fim).toBe("2029-05-31");
     expect(de2028.map((t) => t.competicao.nome)).toEqual(["Bundesliga"]);
     const totalParticipacoes = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM participacoes",

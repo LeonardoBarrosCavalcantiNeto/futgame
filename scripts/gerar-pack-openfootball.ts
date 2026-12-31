@@ -112,6 +112,8 @@ const PILOTOS: Record<string, ConfigPiloto> = {
     arquivoSaida: "src/packs/pack-alemanha-piloto.json",
     reputacaoTopo: 85,
     reputacaoBase: 66,
+    // Modelo europeu (9.53): Bundesliga real é Ago–Mai.
+    modelo: "europeia",
   },
   franca: {
     arquivoJogos: "fr.1.json",
