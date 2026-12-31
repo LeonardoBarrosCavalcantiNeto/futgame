@@ -146,7 +146,7 @@ const PILOTOS: Record<string, ConfigPiloto> = {
     arquivoJogos: "fr.1.json",
     arquivoClubes: "fr.clubs.txt",
     arquivosClubesExtras: ["mc.clubs.txt"],
-    conjuntoJogos: "2025-26/fr.1.json",
+    conjuntoJogos: "2025-26/fr.1.json + 2025-26/fr.2.json",
     conjuntoClubes: "europe/france/fr.clubs.txt + europe/monaco/mc.clubs.txt",
     paisId: "franca",
     paisNome: "França",
@@ -157,6 +157,19 @@ const PILOTOS: Record<string, ConfigPiloto> = {
     reputacaoBase: 65,
     // Modelo europeu (9.54): Ligue 1 real é Ago–Mai.
     modelo: "europeia",
+    // Segunda divisão (9.58): Ligue 2 real sobe 2 diretos + playoff; o piloto
+    // modela 3↑/3↓ diretos (divergência como Itália/Espanha/Alemanha).
+    descem: 3,
+    divisoesExtras: [
+      {
+        arquivoJogos: "fr.2.json",
+        nome: "Ligue 2",
+        sobem: 3,
+        descem: 0,
+        reputacaoTopo: 65,
+        reputacaoBase: 51,
+      },
+    ],
   },
   italia: {
     arquivoJogos: "it.1.json",
