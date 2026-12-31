@@ -15,7 +15,7 @@ import type {
   TitulosDoClube,
 } from "../../data/estatisticas-jogadores";
 import { TopoNavegacao } from "../TopoNavegacao";
-import { descreverEvento, formatarData } from "./formatacao";
+import { descreverEvento, formatarData, rotuloDaTemporada } from "./formatacao";
 
 /** Clube que o treinador pode assumir na troca de clube (9.21). */
 export interface ClubeParaAssumir {
@@ -144,7 +144,10 @@ export function TelaPrincipal({
               background: TEMA.destaqueSuave,
             }}
           >
-            A temporada de {virada.anoAnterior} acabou e já começou {virada.anoNovo}:{" "}
+            A temporada de{" "}
+            {rotuloDaTemporada(virada.anoAnterior, virada.temporadas[0]?.competicao.modelo)} acabou
+            e já começou{" "}
+            {rotuloDaTemporada(virada.anoNovo, virada.temporadas[0]?.competicao.modelo)}:{" "}
             {virada.movimentacoes.length > 0
               ? `${virada.movimentacoes.length} clubes mudaram de divisão (veja em Competições).`
               : "nenhum clube mudou de divisão."}

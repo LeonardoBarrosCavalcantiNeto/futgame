@@ -1,4 +1,12 @@
-import type { EventoCalendario } from "../../core/calendario/calendario-temporada";
+import type {
+  EventoCalendario,
+  ModeloDeCalendario,
+} from "../../core/calendario/calendario-temporada";
+
+/** Rótulo da temporada (9.50): europeia vira "2027-28"; civil, o ano seco. */
+export function rotuloDaTemporada(ano: number, modelo?: ModeloDeCalendario | null): string {
+  return modelo === "europeia" ? `${ano}-${String(ano + 1).slice(2)}` : `${ano}`;
+}
 
 /** "2027-04-04" -> "04/04/2027" (sem Date, para não depender de fuso). */
 export function formatarData(data: string): string {

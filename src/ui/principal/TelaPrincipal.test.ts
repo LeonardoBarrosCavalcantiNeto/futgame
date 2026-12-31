@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { descreverEvento, formatarData } from "./formatacao";
+import { descreverEvento, formatarData, rotuloDaTemporada } from "./formatacao";
+
+describe("rotuloDaTemporada", () => {
+  it("europeia vira AAAA-AA; civil/ausente, o ano seco (9.50)", () => {
+    expect(rotuloDaTemporada(2027, "europeia")).toBe("2027-28");
+    expect(rotuloDaTemporada(2027, "ano-civil")).toBe("2027");
+    expect(rotuloDaTemporada(2027)).toBe("2027");
+    expect(rotuloDaTemporada(2099, "europeia")).toBe("2099-00");
+  });
+});
 
 describe("formatarData", () => {
   it("converte AAAA-MM-DD para DD/MM/AAAA", () => {

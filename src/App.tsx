@@ -1,5 +1,5 @@
 import { useEffect, useState, type ChangeEvent } from "react";
-import { proximoEvento } from "./core/calendario/calendario-temporada";
+import { anoDaTemporadaEm, proximoEvento } from "./core/calendario/calendario-temporada";
 import { sugerirEscalacao } from "./engine/assistente-escalacao";
 import type { Jogador } from "./core/modelos/jogador";
 import type { Partida } from "./core/modelos/partida";
@@ -39,7 +39,6 @@ import { expandirEstadio } from "./data/servico-estadio";
 import { criarEstadioRepositorio } from "./data/repositorios/estadio-repositorio";
 import type { InstrucaoIndividual } from "./engine/instrucoes";
 import {
-  anoDaData,
   avancarCarreira,
   carregarCarreira,
   escalacaoDoTreinadorNoBanco,
@@ -470,9 +469,10 @@ function App() {
         nome: competicao.nome,
         ehCopa: competicao.tipo === "COPA",
       }));
-      // Copa do Brasil do ano (fora de `temporadas`, que só tem ligas).
-      const ano = anoDaData(carreira.save.dataJogo);
+      // Copa do Brasil do ano (fora de `temporadas`, que só tem ligas):
+      // o ano é o da temporada em curso NO MODELO da copa (9.50).
       const copa = (await repositoriosDoJogo.competicoes.listar()).find((c) => c.tipo === "COPA");
+      const ano = anoDaTemporadaEm(carreira.save.dataJogo, copa?.modelo);
       if (copa && (await repositoriosDoJogo.temporadas.buscar(copa.id, ano))) {
         resumos.push({ nome: copa.nome, ehCopa: true });
       }
@@ -502,8 +502,8 @@ function App() {
           nomesDosClubes,
         );
       } else {
-        const ano = anoDaData(carreira.save.dataJogo);
         const copa = (await repositoriosDoJogo.competicoes.listar()).find((c) => c.nome === nome);
+        const ano = anoDaTemporadaEm(carreira.save.dataJogo, copa?.modelo);
         if (!copa) throw new Error(`Competição ${nome} não encontrada.`);
         const temporadaCopa = await repositoriosDoJogo.temporadas.buscar(copa.id, ano);
         if (!temporadaCopa) throw new Error(`Temporada da ${nome} não encontrada.`);
@@ -724,7 +724,7 @@ function App() {
       const atual = await valorAtualDoJogador(banco, jogadorId, carreira.save.dataJogo);
       if (!atual) throw new Error("Jogador não está disponível no mercado.");
       const salario = salarioSugerido(valor);
-      const fimContrato = `${anoDaData(carreira.save.dataJogo) + 2}-12-31`;
+      const fimContrato = `${anoDaTemporadaEm(carreira.save.dataJogo, carreira.temporadas[0]?.competicao.modelo) + 2}-12-31`;
       await fecharContratacao(banco, carreira.temporadas, {
         jogadorId,
         clubeCompradorId: carreira.clubeId,
@@ -756,7 +756,7 @@ function App() {
         valor: 0,
         salario: salarioSugerido(livre.valor),
         dataInicio: carreira.save.dataJogo,
-        dataFim: `${anoDaData(carreira.save.dataJogo) + 2}-12-31`,
+        dataFim: `${anoDaTemporadaEm(carreira.save.dataJogo, carreira.temporadas[0]?.competicao.modelo) + 2}-12-31`,
       });
       await abrirMercado();
     } catch (e) {
@@ -1070,7 +1070,7 @@ function App() {
         valor,
         salario: salarioSugerido(valor),
         dataInicio: carreira.save.dataJogo,
-        dataFim: `${anoDaData(carreira.save.dataJogo) + 2}-12-31`,
+        dataFim: `${anoDaTemporadaEm(carreira.save.dataJogo, carreira.temporadas[0]?.competicao.modelo) + 2}-12-31`,
       });
       setEscalacao(null);
       setJogadorSelecionado(null);
