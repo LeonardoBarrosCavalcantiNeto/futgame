@@ -72,11 +72,12 @@ export function criarCalendarioDaCompeticao(
   ano: number,
   quantidadeDeRodadas: number,
 ): CalendarioTemporada {
-  return criarCalendarioDaTemporada(
-    ano,
-    quantidadeDeRodadas,
-    competicao.tipo === "ESTADUAL" ? { mesDaPrimeiraRodada: 2, diaDaSemana: 3 } : undefined,
-  );
+  return criarCalendarioDaTemporada(ano, quantidadeDeRodadas, {
+    // Modelo do país (9.48): europeia muda início/fim/janelas; o estadual
+    // mantém fevereiro/quartas por cima (nenhum pack europeu tem estadual).
+    modelo: competicao.modelo ?? "ano-civil",
+    ...(competicao.tipo === "ESTADUAL" ? { mesDaPrimeiraRodada: 2, diaDaSemana: 3 } : {}),
+  });
 }
 
 export function quantidadeDeRodadasDoFormato(

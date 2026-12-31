@@ -119,6 +119,9 @@ const paisSchema = z.strictObject({
   id: z.string().min(1),
   nome: z.string().min(1),
   confederacaoId: z.string().min(1).nullable().optional(),
+  // Modelo de temporada do país (9.48): declarado aqui, persistido por
+  // competição na importação. Ausente = `ano-civil` (packs atuais intactos).
+  modelo: z.enum(["ano-civil", "europeia"]).optional(),
 });
 
 const estadioSchema = z.strictObject({

@@ -25,6 +25,7 @@ import {
   partidaPendenteEmQualquerCompeticao,
   type ResultadoDoAvanco,
 } from "./servico-avanco";
+import { anoDaTemporadaEm } from "../core/calendario/calendario-temporada";
 import { carregarJogo, recomecarJogo, salvarJogo } from "./servico-jogo";
 import { virarTemporada } from "./servico-virada";
 import { abrirCopaDoAno } from "./servico-copa";
@@ -154,10 +155,12 @@ export async function abrirTemporadas(
   dataJogo: string,
   seed: number,
 ): Promise<TemporadaIniciada[]> {
-  const ano = anoDaData(dataJogo);
   const ligas = (await repositorios.competicoes.listar()).filter(
     (c) => c.tipo === "LIGA" || c.tipo === "ESTADUAL",
   );
+  // shortcut: fatia 1 (9.48) assume UM modelo por carreira (o da primeira
+  // liga); modelos diferentes convivendo por país são a fatia (b) da 9.47.
+  const ano = anoDaTemporadaEm(dataJogo, ligas[0]?.modelo);
 
   // Backfill de patrocínios (9.19): carreira nova e saves antigos ganham
   // contrato pela fórmula da reputação (idempotente).
@@ -239,8 +242,9 @@ export interface ResultadoDoAvancoCarreira {
 
 /**
  * Avança até o próximo compromisso e grava a data nova no save.
- * Se o evento for FIM_TEMPORADA, em vez de só gravar 31/dez a temporada vira:
- * aplica acesso/rebaixamento, abre o ano seguinte e a data vai para 1/jan.
+ * Se o evento for FIM_TEMPORADA, em vez de só gravar o fim a temporada vira:
+ * aplica acesso/rebaixamento, abre o ano seguinte e a data vai para 1/jan
+ * (civil) ou 1/ago do ano novo (europeia, 9.48).
  */
 export async function avancarCarreira(carreira: Carreira): Promise<ResultadoDoAvancoCarreira> {
   const avanco = await avancar(
@@ -259,7 +263,11 @@ export async function avancarCarreira(carreira: Carreira): Promise<ResultadoDoAv
       avanco.data,
       Date.now() % 2 ** 32,
     );
-    const dataNova = `${virada.anoNovo}-01-01`;
+    // Virada (9.48): europeia recomeça em 1/ago do ano novo; civil, em 1/jan.
+    const dataNova =
+      carreira.temporadas[0]?.competicao.modelo === "europeia"
+        ? `${virada.anoNovo}-08-01`
+        : `${virada.anoNovo}-01-01`;
     await salvarJogo(dataNova);
     return {
       carreira: {

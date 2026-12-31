@@ -19,6 +19,8 @@ import { virarTemporada } from "./servico-virada";
  * mesmo script do piloto inglês — 12 clubes em turno e returno (132 jogos).
  * Divergência registrada: o formato real tem grupo de campeonato após as
  * 22 rodadas; o piloto modela só a fase regular em turno e returno.
+ * Modelo europeu (9.48): o pack declara `modelo: "europeia"` — temporada
+ * 2027-08-01 → 2028-05-31, virada recomeçando em 2028-08-01.
  */
 describe("piloto Áustria ponta a ponta (IA-3)", () => {
   it("importa os 12 clubes com estádios, joga 132 partidas, vira e recarrega sem duplicar", async () => {
@@ -34,8 +36,13 @@ describe("piloto Áustria ponta a ponta (IA-3)", () => {
     );
     expect(allianz[0]).toEqual({ nome: "Allianz Stadion", cidade: "Wien" });
 
-    const temporadas = await abrirTemporadas(repositorios, "2027-01-01", 42);
+    const temporadas = await abrirTemporadas(repositorios, "2027-08-01", 42);
     expect(temporadas.map((t) => t.competicao.nome)).toEqual(["Bundesliga"]);
+    // O modelo do país foi persistido na competição e rege o calendário.
+    expect(temporadas[0]?.competicao.modelo).toBe("europeia");
+    expect(temporadas[0]?.calendario.inicio).toBe("2027-08-01");
+    expect(temporadas[0]?.calendario.fim).toBe("2028-05-31");
+    expect(temporadas[0]?.calendario.datasDasRodadas[0]).toBe("2027-08-14");
     const participacoes = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM participacoes",
     );
@@ -65,7 +72,7 @@ describe("piloto Áustria ponta a ponta (IA-3)", () => {
       }
     };
 
-    let data = "2027-01-01";
+    let data = "2027-08-01";
     for (let passo = 0; passo < 300; passo++) {
       await jogarPendente(data);
       let avanco;
@@ -85,11 +92,14 @@ describe("piloto Áustria ponta a ponta (IA-3)", () => {
     expect(partidas).toHaveLength(132);
     expect(partidas.filter((p) => p.status === "AGENDADA")).toEqual([]);
 
+    expect(partidas[0]?.data.startsWith("2027-08")).toBe(true);
+    expect(partidas.every((p) => p.data <= "2028-05-31")).toBe(true);
+
     const virada = await virarTemporada(
       repositorios,
       repositorios.obterBanco,
       temporadas,
-      "2027-12-31",
+      "2028-05-31",
       42,
     );
     expect(virada.anoNovo).toBe(2028);
@@ -100,7 +110,9 @@ describe("piloto Áustria ponta a ponta (IA-3)", () => {
     );
     expect(titulos[0]?.total).toBe(1);
 
-    const de2028 = await abrirTemporadas(repositorios, "2028-01-01", 42);
+    const de2028 = await abrirTemporadas(repositorios, "2028-08-01", 42);
+    expect(de2028[0]?.calendario.inicio).toBe("2028-08-01");
+    expect(de2028[0]?.calendario.fim).toBe("2029-05-31");
     expect(de2028.map((t) => t.competicao.nome)).toEqual(["Bundesliga"]);
     const totalParticipacoes = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM participacoes",

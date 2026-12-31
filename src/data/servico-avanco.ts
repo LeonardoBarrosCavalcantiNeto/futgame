@@ -1,4 +1,5 @@
 import {
+  anoDaTemporadaEm,
   eventosDoCalendario,
   type EventoCalendario,
 } from "../core/calendario/calendario-temporada";
@@ -125,11 +126,13 @@ export async function partidaPendenteEmQualquerCompeticao(
   clubeId: number,
   dataAtual: string,
 ): Promise<Partida | null> {
-  const ano = Number(dataAtual.slice(0, 4));
   const { partidas, temporadas } = repositorios;
   let melhor: Partida | null = null;
 
   for (const competicao of await repositorios.competicoes.listar()) {
+    // Chave da temporada em curso NESTA competição (9.48): europeia em
+    // jan–mai pertence à temporada iniciada no agosto anterior.
+    const ano = anoDaTemporadaEm(dataAtual, competicao.modelo);
     const temporada = await temporadas.buscar(competicao.id, ano);
     if (!temporada) continue;
     // Consulta filtrada no banco (8.7-1): só as agendadas vencidas DESTE

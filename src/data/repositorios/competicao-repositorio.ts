@@ -1,3 +1,4 @@
+import type { ModeloDeCalendario } from "../../core/calendario/calendario-temporada";
 import type { Competicao, TipoCompeticao } from "../../core/modelos/competicao";
 import type { Banco } from "../banco";
 
@@ -14,6 +15,7 @@ interface LinhaCompeticao {
   sobem?: number | null;
   descem?: number | null;
   classifica_para?: string | null;
+  modelo_calendario?: string | null;
 }
 
 function paraCompeticao(linha: LinhaCompeticao): Competicao {
@@ -30,6 +32,7 @@ function paraCompeticao(linha: LinhaCompeticao): Competicao {
     sobem: linha.sobem ?? null,
     descem: linha.descem ?? null,
     classificaPara: linha.classifica_para ?? null,
+    modelo: (linha.modelo_calendario as ModeloDeCalendario | null) ?? "ano-civil",
   };
 }
 

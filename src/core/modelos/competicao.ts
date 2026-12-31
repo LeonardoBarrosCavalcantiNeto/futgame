@@ -1,3 +1,5 @@
+import type { ModeloDeCalendario } from "../calendario/calendario-temporada";
+
 export type TipoCompeticao = "LIGA" | "COPA" | "ESTADUAL";
 
 export interface Competicao {
@@ -24,4 +26,9 @@ export interface Competicao {
    * divisão (quantidade no `sobem`). Nulo fora dos estaduais declarados.
    */
   classificaPara?: string | null;
+  /**
+   * Modelo de calendário (9.48): vem do país da competição no pack
+   * (`pais.modelo`), persistido na importação. Ausente/nulo = `ano-civil`.
+   */
+  modelo?: ModeloDeCalendario | null;
 }

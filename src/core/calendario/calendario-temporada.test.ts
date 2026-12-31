@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { gerarTurnoEReturno } from "../competicoes/round-robin";
 import {
+  anoDaTemporadaEm,
   criarCalendarioDaTemporada,
   dataDaRodada,
   eventosDoCalendario,
@@ -36,6 +37,25 @@ describe("criarCalendarioDaTemporada", () => {
   it("recusa zero rodadas e rodadas demais para caber no ano", () => {
     expect(() => criarCalendarioDaTemporada(2027, 0)).toThrow();
     expect(() => criarCalendarioDaTemporada(2027, 60)).toThrow();
+  });
+
+  it("modelo europeia (9.48): 2º sábado de agosto, fim em 31/mai do ano seguinte", () => {
+    const europeu = criarCalendarioDaTemporada(2027, 42, { modelo: "europeia" });
+    expect(europeu.inicio).toBe("2027-08-01");
+    expect(europeu.fim).toBe("2028-05-31");
+    expect(europeu.datasDasRodadas[0]).toBe("2027-08-14");
+    expect(diaDaSemana(europeu.datasDasRodadas[0] ?? "")).toBe(6);
+    expect(europeu.datasDasRodadas[41]?.startsWith("2028-05")).toBe(true);
+    expect(europeu.janelas).toEqual([
+      { inicio: "2027-07-01", fim: "2027-08-31" },
+      { inicio: "2028-01-01", fim: "2028-03-31" },
+    ]);
+    // 42 rodadas não cabem no ano-civil (limite 39), mas cabem na europeia.
+    expect(() => criarCalendarioDaTemporada(2027, 42)).toThrow();
+    expect(anoDaTemporadaEm("2027-08-01", "europeia")).toBe(2027);
+    expect(anoDaTemporadaEm("2028-02-15", "europeia")).toBe(2027);
+    expect(anoDaTemporadaEm("2028-02-15", "ano-civil")).toBe(2028);
+    expect(anoDaTemporadaEm("2028-02-15")).toBe(2028);
   });
 });
 

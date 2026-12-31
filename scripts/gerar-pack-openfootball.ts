@@ -50,6 +50,8 @@ interface ConfigPiloto {
   divisoesExtras?: DivisaoExtra[];
   /** Copa nacional do país declarada no pack (9.5): 1ª divisão entra só na chave. */
   copaNacional?: string;
+  /** Modelo de temporada do país (9.48): ausente = ano-civil. */
+  modelo?: "ano-civil" | "europeia";
 }
 
 const PILOTOS: Record<string, ConfigPiloto> = {
@@ -78,6 +80,8 @@ const PILOTOS: Record<string, ConfigPiloto> = {
     arquivoSaida: "src/packs/pack-austria-piloto.json",
     reputacaoTopo: 78,
     reputacaoBase: 64,
+    // Piloto do modelo europeu (9.48): temporada Ago–Mai declarada no país.
+    modelo: "europeia",
   },
   espanha: {
     arquivoJogos: "es.1.json",
@@ -268,6 +272,9 @@ const pack = gerarPackDePais(
   },
   seed,
 );
+
+// Modelo de temporada (9.48) por cima do molde, como manifesto/identidade abaixo.
+if (config.modelo && pack.paises?.[0]) pack.paises[0].modelo = config.modelo;
 
 // Identidade/estádio da fonte por cima do molde (o molde não emite esses campos).
 const porNome = new Map(

@@ -82,12 +82,15 @@ export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<Resumo
     );
   }
 
+  // Modelo de calendário (9.48): declarado por país no pack, gravado por
+  // competição — sem país (formato 1) ou sem declaração, `ano-civil`.
+  const modeloPorPais = new Map((pack.paises ?? []).map((pais) => [pais.id, pais.modelo]));
   const idCompeticao = new Map<string, number>();
   for (const competicao of pack.competicoes) {
     const r = await db.execute(
       `INSERT INTO competicoes
-         (nome, tipo, nivel, formato_id, pais_id, confederacao_id, organizador_id, etapas_json, sobem, descem, classifica_para)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+         (nome, tipo, nivel, formato_id, pais_id, confederacao_id, organizador_id, etapas_json, sobem, descem, classifica_para, modelo_calendario)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
       [
         competicao.nome,
         competicao.tipo,
@@ -100,6 +103,7 @@ export async function importarPackNoBanco(db: Banco, pack: Pack): Promise<Resumo
         competicao.sobem ?? null,
         competicao.descem ?? null,
         competicao.classificaPara ?? null,
+        (competicao.paisId ? modeloPorPais.get(competicao.paisId) : undefined) ?? "ano-civil",
       ],
     );
     idCompeticao.set(competicao.nome, r.lastInsertId as number);

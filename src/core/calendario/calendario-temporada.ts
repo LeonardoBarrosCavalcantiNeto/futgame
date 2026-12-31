@@ -1,8 +1,29 @@
 import type { Rodada } from "../competicoes/round-robin";
 import type { NovaPartida } from "../modelos/partida";
-import { adicionarDias, compararDatas, montarData, primeiroDiaDaSemanaDoMes } from "./datas";
+import {
+  adicionarDias,
+  compararDatas,
+  diaDaSemana,
+  montarData,
+  primeiroDiaDaSemanaDoMes,
+} from "./datas";
 
 export type TipoEventoCalendario = "JANELA_ABRE" | "JANELA_FECHA" | "RODADA" | "FIM_TEMPORADA";
+
+/**
+ * Modelo de temporada (9.47/9.48), declarado por país no pack: `ano-civil`
+ * (1/jan–31/dez, padrão histórico) ou `europeia` (1/ago do ano A a 31/mai de
+ * A+1, com a temporada chaveada pelo ano de início). Ausente = `ano-civil`.
+ */
+export type ModeloDeCalendario = "ano-civil" | "europeia";
+
+/** Ano da chave da temporada em curso numa data, conforme o modelo (9.48). */
+export function anoDaTemporadaEm(data: string, modelo?: ModeloDeCalendario | null): number {
+  diaDaSemana(data); // valida formato e existência da data
+  const ano = Number(data.slice(0, 4));
+  const mes = Number(data.slice(5, 7));
+  return modelo === "europeia" && mes < 8 ? ano - 1 : ano;
+}
 
 export interface EventoCalendario {
   data: string;
@@ -28,12 +49,16 @@ export const DOMINGO = 0;
 const MES_DA_PRIMEIRA_RODADA = 4;
 const DIAS_ENTRE_RODADAS = 7;
 
+export const SABADO = 6;
+
 /** Padrões por tipo (9.41): liga de abril aos domingos; estadual de fevereiro às quartas. */
 export interface OpcoesDoCalendario {
   /** Mês (1–12) da primeira rodada. */
   mesDaPrimeiraRodada?: number;
   /** Dia da semana (0 = domingo, 3 = quarta). */
   diaDaSemana?: number;
+  /** Modelo da temporada (9.48); ausente = `ano-civil`. Mês/dia explícitos vencem o padrão do modelo. */
+  modelo?: ModeloDeCalendario;
 }
 
 const ORDEM_DO_TIPO: Record<TipoEventoCalendario, number> = {
@@ -46,7 +71,8 @@ const ORDEM_DO_TIPO: Record<TipoEventoCalendario, number> = {
 /**
  * Calendário de uma temporada de liga: rodadas aos domingos, a cada 7 dias, a partir do primeiro
  * domingo de abril, todos os jogos da rodada no mesmo dia. Janelas de transferência: 1/jan a 31/mar
- * e 1/jul a 31/ago. A temporada vai de 1/jan a 31/dez.
+ * e 1/jul a 31/ago. A temporada vai de 1/jan a 31/dez. Com `modelo: "europeia"` (9.48): segundo
+ * sábado de agosto, janelas jul–ago e jan–mar do ano seguinte, temporada de 1/ago a 31/mai.
  */
 export function criarCalendarioDaTemporada(
   ano: number,
@@ -57,16 +83,21 @@ export function criarCalendarioDaTemporada(
     throw new Error("A temporada precisa de pelo menos uma rodada.");
   }
 
-  const primeira = primeiroDiaDaSemanaDoMes(
+  const europeia = opcoes?.modelo === "europeia";
+  let primeira = primeiroDiaDaSemanaDoMes(
     ano,
-    opcoes?.mesDaPrimeiraRodada ?? MES_DA_PRIMEIRA_RODADA,
-    opcoes?.diaDaSemana ?? DOMINGO,
+    opcoes?.mesDaPrimeiraRodada ?? (europeia ? 8 : MES_DA_PRIMEIRA_RODADA),
+    opcoes?.diaDaSemana ?? (europeia ? SABADO : DOMINGO),
   );
+  // Europeia sem ajuste explícito: SEGUNDO sábado de agosto (9.47).
+  if (europeia && opcoes?.mesDaPrimeiraRodada === undefined && opcoes?.diaDaSemana === undefined) {
+    primeira = adicionarDias(primeira, DIAS_ENTRE_RODADAS);
+  }
   const datasDasRodadas = Array.from({ length: quantidadeDeRodadas }, (_, indice) =>
     adicionarDias(primeira, indice * DIAS_ENTRE_RODADAS),
   );
 
-  const fim = montarData(ano, 12, 31);
+  const fim = europeia ? montarData(ano + 1, 5, 31) : montarData(ano, 12, 31);
   const ultima = datasDasRodadas[datasDasRodadas.length - 1] ?? primeira;
   if (compararDatas(ultima, fim) >= 0) {
     throw new Error(`${quantidadeDeRodadas} rodadas não cabem na temporada de ${ano}.`);
@@ -74,13 +105,18 @@ export function criarCalendarioDaTemporada(
 
   return {
     ano,
-    inicio: montarData(ano, 1, 1),
+    inicio: europeia ? montarData(ano, 8, 1) : montarData(ano, 1, 1),
     fim,
     datasDasRodadas,
-    janelas: [
-      { inicio: montarData(ano, 1, 1), fim: montarData(ano, 3, 31) },
-      { inicio: montarData(ano, 7, 1), fim: montarData(ano, 8, 31) },
-    ],
+    janelas: europeia
+      ? [
+          { inicio: montarData(ano, 7, 1), fim: montarData(ano, 8, 31) },
+          { inicio: montarData(ano + 1, 1, 1), fim: montarData(ano + 1, 3, 31) },
+        ]
+      : [
+          { inicio: montarData(ano, 1, 1), fim: montarData(ano, 3, 31) },
+          { inicio: montarData(ano, 7, 1), fim: montarData(ano, 8, 31) },
+        ],
   };
 }
 

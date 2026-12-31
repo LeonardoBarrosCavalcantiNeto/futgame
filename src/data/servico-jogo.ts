@@ -5,6 +5,14 @@ import type { Pack } from "../core/pack/schema-pack";
 import type { Save } from "../core/modelos/save";
 
 const DATA_INICIAL = "2027-01-01";
+const DATA_INICIAL_EUROPEIA = "2027-08-01";
+
+/** Estreia da carreira (9.48): pack europeu começa em 1/ago; demais, 1/jan. */
+export function dataInicialDoPack(pack: Pack): string {
+  return pack.paises?.some((pais) => pais.modelo === "europeia")
+    ? DATA_INICIAL_EUROPEIA
+    : DATA_INICIAL;
+}
 
 /** Mensagem amigável para erros de save (slot vazio/corrompido/versão), sem jargão de banco. */
 export function mensagemAmigavelDeSave(erro: unknown): string {
@@ -44,7 +52,7 @@ export async function novoJogo(
       slot,
       nomeTreinador,
       clubeId: clubes[0].id,
-      dataJogo: DATA_INICIAL,
+      dataJogo: dataInicialDoPack(pack),
       versaoSchema: VERSAO_SCHEMA,
     });
   } catch (erro) {

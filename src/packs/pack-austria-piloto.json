@@ -33,7 +33,8 @@
     {
       "id": "austria",
       "nome": "Áustria",
-      "confederacaoId": "uefa"
+      "confederacaoId": "uefa",
+      "modelo": "europeia"
     }
   ],
   "competicoes": [
