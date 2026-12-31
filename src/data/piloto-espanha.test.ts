@@ -19,16 +19,20 @@ import { virarTemporada } from "./servico-virada";
  * dos pilotos inglês/austríaco — 20 clubes em turno e returno (380 jogos),
  * elencos procedurais `origem: "gerado"`. A fonte traz 1 slug duplicado fora
  * da primeira divisão (`extremadura`); nenhum participante ficou de fora.
+ * Segunda divisão ✅ (9.56): LaLiga2 (22 clubes, 42 rodadas Ago–Mai) do
+ * es.2.json — FC Andorra vem do arquivo OF europe/andorra (padrão Mônaco),
+ * Real Sociedad B do satélite `ii)` do cadastro espanhol, e o AD Ceuta FC
+ * de complemento local mínimo (sem entrada no OF clubs — ver script).
  * Modelo europeu (9.52): o pack declara `modelo: "europeia"` — temporada
  * 2027-08-01 → 2028-05-31, virada reabrindo em 2028-08-01.
  */
 describe("piloto Espanha ponta a ponta (9.31)", () => {
-  it("importa os 20 clubes com estádios, joga 380 partidas, vira e recarrega sem duplicar", async () => {
+  it("importa os 42 clubes com estádios, joga 842 partidas, vira 3↑/3↓ e recarrega sem duplicar", async () => {
     const banco = await criarBancoDeTeste();
     const repositorios = criarRepositoriosDaTemporada(async () => banco);
     const relatorio = await importarPackOrquestrado(banco, packEspanha as unknown as Pack);
-    expect(relatorio.clubes).toBe(20);
-    expect(relatorio.jogadores).toBe(400);
+    expect(relatorio.clubes).toBe(42);
+    expect(relatorio.jogadores).toBe(840);
 
     const bernabeu = await banco.select<{ nome: string; cidade: string | null }[]>(
       `SELECT e.nome, c.cidade FROM clubes c JOIN estadios e ON e.id = c.estadio_id
@@ -37,7 +41,7 @@ describe("piloto Espanha ponta a ponta (9.31)", () => {
     expect(bernabeu[0]).toEqual({ nome: "Estadio Santiago Bernabéu", cidade: "Madrid" });
 
     const temporadas = await abrirTemporadas(repositorios, "2027-08-01", 42);
-    expect(temporadas.map((t) => t.competicao.nome)).toEqual(["La Liga"]);
+    expect(temporadas.map((t) => t.competicao.nome).sort()).toEqual(["La Liga", "LaLiga2"]);
     expect(temporadas[0]?.competicao.modelo).toBe("europeia");
     expect(temporadas[0]?.calendario.inicio).toBe("2027-08-01");
     expect(temporadas[0]?.calendario.fim).toBe("2028-05-31");
@@ -45,7 +49,7 @@ describe("piloto Espanha ponta a ponta (9.31)", () => {
     const participacoes = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM participacoes",
     );
-    expect(participacoes[0]?.total).toBe(20);
+    expect(participacoes[0]?.total).toBe(42);
 
     const escalacaoDoClube: EscalacaoDoClube = async (clubeId) =>
       montarEscalacao(await jogadorRepositorio.listarPorClube(clubeId, banco), "4-3-3", clubeId);
@@ -87,8 +91,13 @@ describe("piloto Espanha ponta a ponta (9.31)", () => {
       if (avanco.evento.tipo === "FIM_TEMPORADA") break;
     }
 
-    const partidas = await repositorios.partidas.listarDaTemporada(temporadas[0]!.temporada.id);
-    expect(partidas).toHaveLength(380);
+    const partidas = (
+      await Promise.all(
+        temporadas.map((t) => repositorios.partidas.listarDaTemporada(t.temporada.id)),
+      )
+    ).flat();
+    // 380 da La Liga + 462 da LaLiga2 (22 clubes, 42 rodadas).
+    expect(partidas).toHaveLength(842);
     expect(partidas.filter((p) => p.status === "AGENDADA")).toEqual([]);
 
     expect(partidas[0]?.data.startsWith("2027-08")).toBe(true);
@@ -102,20 +111,22 @@ describe("piloto Espanha ponta a ponta (9.31)", () => {
       42,
     );
     expect(virada.anoNovo).toBe(2028);
-    expect(virada.movimentacoes).toEqual([]);
+    // Escada do piloto: 3 descem da La Liga, 3 sobem da LaLiga2 (9.56).
+    expect(virada.movimentacoes).toHaveLength(6);
 
     const titulos = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM titulos",
     );
-    expect(titulos[0]?.total).toBe(1);
+    expect(titulos[0]?.total).toBe(2);
 
     const de2028 = await abrirTemporadas(repositorios, "2028-08-01", 42);
     expect(de2028[0]?.calendario.inicio).toBe("2028-08-01");
     expect(de2028[0]?.calendario.fim).toBe("2029-05-31");
-    expect(de2028.map((t) => t.competicao.nome)).toEqual(["La Liga"]);
+    expect(de2028.map((t) => t.competicao.nome).sort()).toEqual(["La Liga", "LaLiga2"]);
     const totalParticipacoes = await banco.select<{ total: number }[]>(
       "SELECT COUNT(*) AS total FROM participacoes",
     );
-    expect(totalParticipacoes[0]?.total).toBe(40);
-  });
+    expect(totalParticipacoes[0]?.total).toBe(84);
+    // 842 partidas ponta a ponta: teto folgado como no piloto da Itália.
+  }, 120000);
 });

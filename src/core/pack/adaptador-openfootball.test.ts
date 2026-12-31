@@ -60,6 +60,11 @@ describe("extrairClubesDaFonte", () => {
       },
     ]);
   });
+
+  it("equipe satélite perde o marcador romano (ii) do cadastro espanhol)", () => {
+    const clubes = extrairClubesDaFonte("Real Sociedad, San Sebastián\nii) Real Sociedad B\n");
+    expect(clubes.map((c) => c.nome)).toEqual(["Real Sociedad", "Real Sociedad B"]);
+  });
 });
 
 describe("extrairParticipantesDoTxt", () => {

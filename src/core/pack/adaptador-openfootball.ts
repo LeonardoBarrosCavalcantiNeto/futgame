@@ -62,7 +62,9 @@ export function extrairClubesDaFonte(texto: string): ClubeDaFonte[] {
 
     const [nomeBruto, ...resto] = linha.split(",");
     const clube: ClubeDaFonte = {
-      nome: nomeBruto!.trim(),
+      // Equipes satélite/B listadas sob o clube-mãe com marcador romano
+      // (`ii) Real Sociedad B` no cadastro espanhol): o marcador não é nome.
+      nome: nomeBruto!.trim().replace(/^[ivx]+\)\s*/i, ""),
       cidade: null,
       estadioNome: null,
       anoFundacao: null,
