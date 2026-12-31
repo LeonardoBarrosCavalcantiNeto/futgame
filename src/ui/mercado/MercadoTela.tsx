@@ -268,6 +268,72 @@ export function MercadoTela({
                       </button>
                     </>
                   )}
+                  {proposta.tipo === "EMPRESTIMO" &&
+                    proposta.comOpcao &&
+                    proposta.valorOpcao !== null &&
+                    onContrapropor && (
+                      <>
+                        <input
+                          type="number"
+                          aria-label={`Contraproposta de opção para ${proposta.jogadorNome}`}
+                          value={
+                            contraValores[proposta.id] ??
+                            String(Math.round((proposta.valorOpcao * 1.1) / 1000) * 1000)
+                          }
+                          min={proposta.valorOpcao + 1}
+                          disabled={ocupado}
+                          onChange={(e) =>
+                            setContraValores((anterior) => ({
+                              ...anterior,
+                              [proposta.id]: e.target.value,
+                            }))
+                          }
+                          style={{
+                            width: 120,
+                            padding: "6px 8px",
+                            borderRadius: 8,
+                            border: `1px solid ${TEMA.borda}`,
+                            background: TEMA.painelClaro,
+                            color: TEMA.texto,
+                          }}
+                        />
+                        <button
+                          type="button"
+                          disabled={
+                            ocupado ||
+                            !Number.isInteger(
+                              Number(
+                                contraValores[proposta.id] ??
+                                  Math.round((proposta.valorOpcao * 1.1) / 1000) * 1000,
+                              ),
+                            ) ||
+                            Number(
+                              contraValores[proposta.id] ??
+                                Math.round((proposta.valorOpcao * 1.1) / 1000) * 1000,
+                            ) <= proposta.valorOpcao
+                          }
+                          onClick={() => {
+                            void (async () => {
+                              // Guardado acima: comOpcao implica valorOpcao não nulo.
+                              const valorOpcao = proposta.valorOpcao!;
+                              const valor = Number(
+                                contraValores[proposta.id] ??
+                                  Math.round((valorOpcao * 1.1) / 1000) * 1000,
+                              );
+                              const mensagem = await onContrapropor(proposta.id, valor);
+                              if (mensagem) setRespostaContraproposta(mensagem);
+                            })();
+                          }}
+                          style={{
+                            ...estiloBotaoSecundario,
+                            padding: "6px 12px",
+                            cursor: ocupado ? "wait" : "pointer",
+                          }}
+                        >
+                          Contrapropor opção
+                        </button>
+                      </>
+                    )}
                 </span>
               </div>
             ))}

@@ -905,8 +905,12 @@ function App() {
       const resultado = await contrapropor(banco, propostaId, valor, carreira.save.dataJogo);
       const proposta = propostas.find((p) => p.id === propostaId);
       await abrirMercado();
+      const alvo =
+        proposta?.tipo === "EMPRESTIMO"
+          ? `a opção de compra por ${proposta?.jogadorNome ?? "o jogador"}`
+          : `${proposta?.jogadorNome ?? "o jogador"}`;
       return resultado.aceita
-        ? `${proposta?.clubeProponenteNome ?? "O clube"} aceitou ${formatarMoeda(valor)} por ${proposta?.jogadorNome ?? "o jogador"} — aceite a proposta para fechar.`
+        ? `${proposta?.clubeProponenteNome ?? "O clube"} aceitou ${formatarMoeda(valor)} em ${alvo} — aceite a proposta para fechar.`
         : `${proposta?.clubeProponenteNome ?? "O clube"} recusou ${formatarMoeda(valor)} e manteve a proposta original.`;
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));

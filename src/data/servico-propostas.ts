@@ -266,13 +266,39 @@ export interface ResultadoDaContraproposta {
 }
 
 /**
- * Contrapropõe um valor maior numa proposta de transferência pendente (9.24,
- * negociação por mensagens do Marco 4): a CPU aceita se o pedido não passar do
- * teto dela — o menor entre o orçamento de transferências do proponente e
- * `FATOR_MAXIMO_CONTRAPROPOSTA` × valor de mercado na data do jogo — e a
- * proposta segue pendente já com o valor novo; recusada, ela fica como está
- * (não morre: ainda dá para aceitar o valor original). Determinístico: sem
- * sorteio, a mesma contraproposta na mesma data tem a mesma resposta.
+ * Teto da CPU para a negociação (transferência ou opção de compra de
+ * empréstimo): o menor entre o orçamento de transferências do proponente e
+ * o FATOR_MAXIMO_CONTRAPROPOSTA × valor de mercado na data do jogo.
+ */
+async function tetoDaProposta(
+  banco: Banco,
+  proposta: LinhaProposta,
+  dataJogo: string,
+): Promise<number> {
+  const jogador = await jogadorRepositorio.buscarPorId(proposta.jogador_id, banco);
+  const proponente = await clubeRepositorio.buscarPorId(proposta.clube_proponente_id, banco);
+  const destinatario = await clubeRepositorio.buscarPorId(proposta.clube_destinatario_id, banco);
+  if (!jogador || !proponente || !destinatario) {
+    throw new Error("Proposta inconsistente: jogador ou clube não encontrado.");
+  }
+  return Math.min(
+    proponente.orcamentoTransferencias,
+    arredondarMilhar(
+      valorDeMercado(jogador, destinatario.reputacao, dataJogo) * FATOR_MAXIMO_CONTRAPROPOSTA,
+    ),
+  );
+}
+
+/**
+ * Contrapropõe um valor maior numa proposta pendente (9.24/9.45, negociação
+ * por mensagens do Marco 4): em transferência, negocia o valor; em
+ * empréstimo COM opção, negocia o valor da opção. A CPU aceita se o pedido
+ * não passar do teto dela (o menor entre o orçamento de transferências do
+ * proponente e `FATOR_MAXIMO_CONTRAPROPOSTA` × valor de mercado na data do
+ * jogo — `tetoDaProposta`) e a proposta segue pendente já com o valor novo;
+ * recusada, ela fica como está (não morre: ainda dá para aceitar o valor
+ * original). Determinístico: sem sorteio, a mesma contraproposta na mesma
+ * data tem a mesma resposta.
  */
 export async function contrapropor(
   banco: Banco,
@@ -285,32 +311,26 @@ export async function contrapropor(
   if (compararDatas(dataJogo, proposta.data_expiracao) > 0) {
     throw new Error("Esta proposta expirou no fim da janela.");
   }
-  if (proposta.tipo !== "TRANSFERENCIA") {
-    throw new Error(
-      "Contraproposta vale só para compra; em empréstimo, aceite ou recuse a proposta.",
-    );
+  const ehTransferencia = proposta.tipo === "TRANSFERENCIA";
+  if (!ehTransferencia && proposta.com_opcao !== 1) {
+    throw new Error("Este empréstimo não tem opção de compra para negociar.");
   }
-  if (!Number.isInteger(novoValor) || novoValor <= proposta.valor) {
-    throw new Error("A contraproposta precisa ser maior que o valor da proposta.");
+  const valorVigente = ehTransferencia ? proposta.valor : (proposta.valor_opcao ?? 0);
+  if (!Number.isInteger(novoValor) || novoValor <= valorVigente) {
+    throw new Error("A contraproposta precisa ser maior que o valor vigente da proposta.");
   }
 
-  const jogador = await jogadorRepositorio.buscarPorId(proposta.jogador_id, banco);
-  const proponente = await clubeRepositorio.buscarPorId(proposta.clube_proponente_id, banco);
-  const destinatario = await clubeRepositorio.buscarPorId(proposta.clube_destinatario_id, banco);
-  if (!jogador || !proponente || !destinatario) {
-    throw new Error("Proposta inconsistente: jogador ou clube não encontrado.");
-  }
-  const teto = Math.min(
-    proponente.orcamentoTransferencias,
-    arredondarMilhar(
-      valorDeMercado(jogador, destinatario.reputacao, dataJogo) * FATOR_MAXIMO_CONTRAPROPOSTA,
-    ),
-  );
+  const teto = await tetoDaProposta(banco, proposta, dataJogo);
   const aceita = novoValor <= teto;
   if (aceita) {
-    await banco.execute("UPDATE propostas SET valor = $1 WHERE id = $2", [novoValor, propostaId]);
+    await banco.execute(
+      ehTransferencia
+        ? "UPDATE propostas SET valor = $1 WHERE id = $2"
+        : "UPDATE propostas SET valor_opcao = $1 WHERE id = $2",
+      [novoValor, propostaId],
+    );
   }
-  return { aceita, valor: aceita ? novoValor : proposta.valor };
+  return { aceita, valor: aceita ? novoValor : valorVigente };
 }
 
 export async function recusarProposta(banco: Banco, propostaId: number): Promise<void> {

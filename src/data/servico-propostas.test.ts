@@ -179,15 +179,15 @@ describe("propostas da CPU (9.14)", () => {
     expect((await listarPropostasPendentes(banco, meuClubeId, JANELA))[0]?.valor).toBe(pedido);
   });
 
-  it("contraproposta recusa valor menor/igual, empréstimo e proposta expirada (9.24)", async () => {
+  it("contraproposta recusa valor menor/igual, empréstimo sem opção e proposta expirada (9.24)", async () => {
     const { banco, meuClubeId, cpuId, craqueId } = await preparar();
-    const inserir = (tipo: string, valor: number, expiracao: string) =>
+    const inserir = (tipo: string, valor: number, expiracao: string, comOpcao = 0) =>
       banco.execute(
         `INSERT INTO propostas
            (jogador_id, clube_proponente_id, clube_destinatario_id, tipo, valor, salario,
-            status, data_janela, data_expiracao, criada_em)
-         VALUES ($1, $2, $3, $4, $5, 1000, 'PENDENTE', '2027-01-01', $6, $7)`,
-        [craqueId, cpuId, meuClubeId, tipo, valor, expiracao, JANELA],
+            com_opcao, valor_opcao, status, data_janela, data_expiracao, criada_em)
+         VALUES ($1, $2, $3, $4, $5, 1000, $6, NULL, 'PENDENTE', '2027-01-01', $7, $8)`,
+        [craqueId, cpuId, meuClubeId, tipo, valor, comOpcao, expiracao, JANELA],
       );
     const compra = (await inserir("TRANSFERENCIA", 100000, "2027-03-31")).lastInsertId as number;
     const emprestimo = (await inserir("EMPRESTIMO", 0, "2027-03-31")).lastInsertId as number;
@@ -195,7 +195,45 @@ describe("propostas da CPU (9.14)", () => {
 
     await expect(contrapropor(banco, compra, 100000, JANELA)).rejects.toThrow(/maior que/);
     await expect(contrapropor(banco, compra, 50000, JANELA)).rejects.toThrow(/maior que/);
-    await expect(contrapropor(banco, emprestimo, 100000, JANELA)).rejects.toThrow(/só para compra/);
+    await expect(contrapropor(banco, emprestimo, 100000, JANELA)).rejects.toThrow(/não tem opção/);
     await expect(contrapropor(banco, vencida, 200000, JANELA)).rejects.toThrow(/expirou/);
+  });
+
+  it("contraproposta em empréstimo com opção negocia o valor da opção (9.45)", async () => {
+    const { banco, meuClubeId, cpuId, craqueId } = await preparar();
+    const r = await banco.execute(
+      `INSERT INTO propostas
+         (jogador_id, clube_proponente_id, clube_destinatario_id, tipo, valor, salario,
+          meses, com_opcao, valor_opcao, status, data_janela, data_expiracao, criada_em)
+       VALUES ($1, $2, $3, 'EMPRESTIMO', 0, 1000, 12, 1, 400000, 'PENDENTE', '2027-01-01', '2027-03-31', $4)`,
+      [craqueId, cpuId, meuClubeId, JANELA],
+    );
+    const propostaId = r.lastInsertId as number;
+    const craque = await jogadorRepositorio.buscarPorId(craqueId, banco);
+    if (!craque) throw new Error("Craque sumiu.");
+    const teto = Math.round((valorDeMercado(craque, 70, JANELA) * 1.15) / 1000) * 1000;
+    expect(teto).toBeGreaterThan(500000);
+
+    // Dentro do teto: a opção sobe e a proposta segue pendente.
+    expect(await contrapropor(banco, propostaId, 500000, JANELA)).toEqual({
+      aceita: true,
+      valor: 500000,
+    });
+    const linhas = await banco.select<{ valor_opcao: number; status: string }[]>(
+      "SELECT valor_opcao, status FROM propostas WHERE id = $1",
+      [propostaId],
+    );
+    expect(linhas[0]).toEqual({ valor_opcao: 500000, status: "PENDENTE" });
+
+    // Acima do teto: recusa, opção intacta.
+    expect(await contrapropor(banco, propostaId, teto + 100000, JANELA)).toEqual({
+      aceita: false,
+      valor: 500000,
+    });
+    const depois = await banco.select<{ valor_opcao: number }[]>(
+      "SELECT valor_opcao FROM propostas WHERE id = $1",
+      [propostaId],
+    );
+    expect(depois[0]?.valor_opcao).toBe(500000);
   });
 });
