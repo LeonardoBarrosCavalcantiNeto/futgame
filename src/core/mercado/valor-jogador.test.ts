@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Jogador } from "../modelos/jogador";
 import {
   AMPLITUDE_VOLATILIDADE,
+  fatorTempoDeContrato,
   fatorVolatilidadeDoValor,
   idadeNaData,
   salarioSugerido,
@@ -76,6 +77,18 @@ describe("valorDeMercado", () => {
       if (fator !== fatorVolatilidadeDoValor(id, "2027-02-01")) mudou = true;
     }
     expect(mudou).toBe(true);
+  });
+
+  it("fatorTempoDeContrato: fim próximo desconta, vínculo longo agrega (9.44)", () => {
+    // ≤6 meses = 0,9 (vendedor pode perdê-lo de graça); ≥24 meses = 1,1.
+    expect(fatorTempoDeContrato("2027-06-30", "2027-01-15")).toBe(0.9);
+    expect(fatorTempoDeContrato("2029-01-15", "2027-01-15")).toBe(1.1);
+    // Monotônico no meio (15 meses = 1,0) e sem contrato desconta.
+    expect(fatorTempoDeContrato("2028-04-15", "2027-01-15")).toBeCloseTo(1.0, 5);
+    expect(fatorTempoDeContrato("2028-06-15", "2027-01-15")).toBeGreaterThan(
+      fatorTempoDeContrato("2027-08-15", "2027-01-15"),
+    );
+    expect(fatorTempoDeContrato(null, "2027-01-15")).toBe(0.9);
   });
 
   it("idadeNaData conta anos completos", () => {

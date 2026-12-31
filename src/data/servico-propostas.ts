@@ -1,7 +1,11 @@
 import { Aleatorio } from "../core/aleatorio";
 import { compararDatas } from "../core/calendario/datas";
 import { DURACOES_DE_EMPRESTIMO, type DuracaoEmprestimo } from "../core/mercado/emprestimo";
-import { salarioSugerido, valorDeMercado } from "../core/mercado/valor-jogador";
+import {
+  fatorTempoDeContrato,
+  salarioSugerido,
+  valorDeMercado,
+} from "../core/mercado/valor-jogador";
 import type { Banco } from "./banco";
 import { clubeRepositorio } from "./repositorios/clube-repositorio";
 import { criarEmprestimoRepositorio } from "./repositorios/emprestimo-repositorio";
@@ -126,7 +130,9 @@ export async function gerarPropostasDaJanela(
     const chance = jogador.sinalizadoVenda ? 0.85 : 0.3;
     if (!aleatorio.chance(chance)) continue;
 
-    const valorMercado = valorDeMercado(jogador, meuClube.reputacao, dataJogo);
+    const valorMercado =
+      valorDeMercado(jogador, meuClube.reputacao, dataJogo) *
+      fatorTempoDeContrato(contrato.dataFim, dataJogo);
     const ehEmprestimo = aleatorio.chance(0.3);
     const valor = arredondarMilhar(valorMercado * (0.85 + aleatorio.proximo() * 0.3));
     const proponente = ehEmprestimo

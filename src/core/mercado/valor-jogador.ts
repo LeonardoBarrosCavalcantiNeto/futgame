@@ -11,6 +11,24 @@ const IDADE_DE_PICO = 27;
 /** Amplitude da oscilação semestral do valor (9.25): o fator fica em [0,9; 1,1]. */
 export const AMPLITUDE_VOLATILIDADE = 0.1;
 
+/**
+ * Fator pelo tempo de contrato restante (9.44, item 3.2 do Marco 4): quem
+ * está no fim do contrato vale menos (o vendedor pode perdê-lo de graça) e
+ * quem tem contrato longo vale mais (reposição custa caro). Monotônico:
+ * ≤6 meses = 0,9; ≥24 meses = 1,1; linear no meio. Provisório.
+ */
+export function fatorTempoDeContrato(
+  dataFimDoContrato: string | null,
+  dataReferencia: string,
+): number {
+  if (dataFimDoContrato === null) return 0.9;
+  const mesesRestantes =
+    (Number(dataFimDoContrato.slice(0, 4)) - Number(dataReferencia.slice(0, 4))) * 12 +
+    (Number(dataFimDoContrato.slice(5, 7)) - Number(dataReferencia.slice(5, 7)));
+  const mesesNoIntervalo = Math.min(24, Math.max(6, mesesRestantes));
+  return 0.9 + ((mesesNoIntervalo - 6) / 18) * 0.2;
+}
+
 /** djb2 da chave texto → seed do mulberry32 (mesma família do seed de propostas). */
 function seedDe(chave: string): number {
   let hash = 5381;

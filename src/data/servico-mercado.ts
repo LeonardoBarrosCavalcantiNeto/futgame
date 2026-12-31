@@ -4,7 +4,7 @@ import {
 } from "../core/calendario/calendario-temporada";
 import { compararDatas } from "../core/calendario/datas";
 import type { Contrato } from "../core/modelos/jogador";
-import { valorDeMercado } from "../core/mercado/valor-jogador";
+import { fatorTempoDeContrato, valorDeMercado } from "../core/mercado/valor-jogador";
 import { elencoCheio, LIMITE_MAXIMO_ELENCO } from "../core/mercado/limite-elenco";
 import type { Banco } from "./banco";
 import { clubeRepositorio } from "./repositorios/clube-repositorio";
@@ -201,7 +201,12 @@ export async function valorAtualDoJogador(
   if (!jogador) return null;
   const dono = await clubeRepositorio.buscarPorId(contrato.clubeId, banco);
   return {
-    valor: valorDeMercado(jogador, dono?.reputacao ?? 50, dataReferencia),
+    // Valor de mercado com o fator de tempo de contrato (9.44): fim de
+    // contrato próximo barateia, vínculo longo encarece.
+    valor: Math.round(
+      valorDeMercado(jogador, dono?.reputacao ?? 50, dataReferencia) *
+        fatorTempoDeContrato(contrato.dataFim, dataReferencia),
+    ),
     clubeId: contrato.clubeId,
   };
 }

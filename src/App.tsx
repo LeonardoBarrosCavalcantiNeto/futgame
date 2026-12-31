@@ -92,7 +92,11 @@ import { MercadoTela, type JogadorDoMercado } from "./ui/mercado/MercadoTela";
 import { FinancasTela } from "./ui/financas/FinancasTela";
 import { formatarMoeda, TEMA } from "./ui/tema";
 import { financaDoJogo, type LancamentoFinanca } from "./data/repositorios/financa-repositorio";
-import { valorDeMercado, salarioSugerido } from "./core/mercado/valor-jogador";
+import {
+  fatorTempoDeContrato,
+  salarioSugerido,
+  valorDeMercado,
+} from "./core/mercado/valor-jogador";
 import {
   contratarJogadorLivre,
   assinarPreContrato,
@@ -673,7 +677,12 @@ function App() {
             jogador,
             clubeNome: clube.nome,
             clubeId: clube.id,
-            valor: valorDeMercado(jogador, clube.reputacao, carreira.save.dataJogo),
+            // Valor com o fator de tempo de contrato (9.44): fim de vínculo
+            // próximo barateia o jogador na lista do mercado.
+            valor: Math.round(
+              valorDeMercado(jogador, clube.reputacao, carreira.save.dataJogo) *
+                fatorTempoDeContrato(jogador.contrato?.dataFim ?? null, carreira.save.dataJogo),
+            ),
             salarioAtual: jogador.contrato?.salario ?? 0,
             preContratavel:
               jogador.contrato !== null &&
